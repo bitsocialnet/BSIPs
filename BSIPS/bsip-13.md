@@ -63,7 +63,7 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 | Parameter | Value |
 | --- | --- |
 | Chain | Ethereum mainnet (chain ID 1) |
-| Registry address | TBD at deployment |
+| Registry address | [`0x85085e9074542F7608D6B54F1151448f0f54b011`](https://etherscan.io/address/0x85085e9074542F7608D6B54F1151448f0f54b011#code), deployed on 2026-11-30 in block 26527619 |
 | Upstream | [`lucadonnoh/gwei-names`](https://github.com/lucadonnoh/gwei-names) `src/NameNFT.sol` at commit `8e094ab343d0bfdbd9ec948594fc48f20bed6e5d` |
 | TLD node | `namehash("bso")` = `0xe07ef0fd54600878e8c5c0087ff379e0fb9e1c49dfcc763bdada48721f534a20` |
 | Fee recipient | Safe multisig `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E` |
@@ -73,6 +73,7 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 | Seed root | `SEED_ROOT` = `0xab167d09136f4ee8dc77c5005235e879e63173d069baf7b48ebdbd8ff3040bee` |
 | Seeding window | from deployment until `SEED_END`, 7 days later |
 | Opening of public registration | `openAt`, one hour (`OPEN_DELAY`) after every entry is seeded, or `SEED_END`, whichever comes first |
+| Deployed values | `SEED_END` = 1796640815 (2026-12-07 10:53:35 UTC); `openAt` = 1796039879 (2026-11-30 11:57:59 UTC), set when the last entry was seeded in block 26527641 |
 | Sunset notice | 30 days |
 
 Every TBD value MUST be filled in before this BSIP moves to Review, and the registry address MUST be
