@@ -46,7 +46,8 @@ is merged.
 
 Centralized products built *on top of* Bitsocial are out of scope. A hosted RPC provider, a managed
 build service such as Bitsocial Forge, or any swappable operator product is not the subject of a
-BSIP. BSIPs describe what independent implementations must share.
+BSIP. BSIPs describe what independent implementations must share. [BSIP-23](./bsip-23.md) defines
+which programs are Bitsocial clients, including how far a client may be tied to such a product.
 
 ## BSIP Rationale
 

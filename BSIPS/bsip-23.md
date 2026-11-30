@@ -1,0 +1,286 @@
+---
+bsip: 23
+title: Bitsocial Clients
+description: Defines a Bitsocial client as one that opens any community by address and leaves users their keys and their choice of node.
+author: Tommaso Casaburi (@tomcasaburi)
+discussions-to: https://github.com/bitsocialnet/BSIPs/issues
+status: Draft
+type: Meta
+created: 2026-11-30
+requires: 2, 3, 4, 5, 10, 11, 16, 17
+---
+
+## Abstract
+
+This BSIP defines the term **Bitsocial client**, also written **Bitsocial app**. A Bitsocial client
+opens any community by its address, publishes to any community it can open, keeps the author's key
+with the user and lets them take it to another client, and lets the user choose the node and the
+other network endpoints it depends on. A client may curate what it shows by default and may block
+specific communities, but it may not open only the communities on a list.
+
+A program that reads or writes Bitsocial records without meeting these requirements uses the
+Bitsocial protocol, but it is not a Bitsocial client and should not be described as one. This BSIP
+defines the term and gives a way to check a client against it. It grants and restricts no legal right
+to the name.
+
+## Motivation
+
+The other BSIPs say how records are formed, verified, fetched, and published. None says what a
+program must let its users do. [BSIP-20](./bsip-20.md#apps-above-the-protocol) observes that a
+community created in one app can be opened in another, but it states this as a fact about today's
+apps, not as a requirement.
+
+That leaves room for an app that implements every record format correctly and is still a centralized
+platform. It connects only to its operator's node, opens only the communities its operator runs, and
+keeps each user's key where the user cannot take it out. Each piece is valid under the Core BSIPs.
+Together they give the user none of what the protocol exists to provide: they cannot read a
+community the operator did not approve, cannot leave with their identity, and lose everything if the
+operator shuts down or bans them.
+
+When such an app is called a Bitsocial client, users are misled about what they have, and the name
+stops telling anyone anything. A person who creates a community or a profile on their own node
+expects to open it in every Bitsocial client. This BSIP makes that expectation a requirement and
+gives implementers, users, and anyone who lists clients a definition to check an app against.
+
+## Specification
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT",
+"RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as
+described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
+[RFC 8174](https://www.rfc-editor.org/rfc/rfc8174).
+
+### Terminology
+
+- **Client**: a program through which a person reads communities, and usually publishes to them.
+  "App" means the same. This is wider than the client of [BSIP-17](./bsip-17.md#terminology), which
+  is whatever program is connected to a node.
+- **Full client**: a client that fetches and verifies records itself, over any transport of
+  [BSIP-16](./bsip-16.md#transports) other than the RPC protocol.
+- **Thin client**: a client that reaches the network through a node over the RPC protocol
+  ([BSIP-17](./bsip-17.md)).
+- **Operator**: whoever distributes a client or hosts an instance of it, such as the publisher of an
+  app-store build or the owner of the domain a web client is served from.
+- **Address**: a key address or a name ([BSIP-10](./bsip-10.md#terminology)).
+- **Endpoint**: a server a client depends on to load, resolve, or publish: an RPC node, a gateway, an
+  HTTP router ([BSIP-16](./bsip-16.md#terms)), a pubsub provider, or a chain provider used to resolve
+  names ([BSIP-10](./bsip-10.md#name-resolution)).
+- **Bitsocial client**: a client that meets every requirement in [Requirements](#requirements).
+
+### Scope
+
+This BSIP applies to programs described as Bitsocial clients or Bitsocial apps, in their own
+materials or by others.
+
+It does not apply to nodes, seeders, gateways, HTTP routers, bots, archives, indexers, moderation
+tools, or libraries. Those are bound by the BSIPs for what they do, and none of them needs to meet
+this BSIP, provided it is not described as a Bitsocial client.
+
+A hosted RPC node, or any other operator service a client can be pointed away from, remains outside
+the BSIPs ([BSIP-1](./bsip-1.md#what-is-the-bitsocial-protocol)). This BSIP constrains the client,
+including how firmly it is tied to such a service, and not the service.
+
+### Requirements
+
+#### 1. Any community opens by its address
+
+1. A Bitsocial client MUST let the user open a community by its key address
+   ([BSIP-10](./bsip-10.md#key-addresses)), both by entering the address and by following a link to
+   it that the client handles.
+2. For every TLD the client resolves, it MUST do the same for names
+   ([BSIP-10](./bsip-10.md#names)). A Bitsocial client SHOULD resolve `.bso` names.
+3. The client MUST load the community as the Core BSIPs specify and MUST show its posts and their
+   replies in a form the user can read: at least each comment's `title`, `content`, and `link`
+   ([BSIP-2](./bsip-2.md)), its author, and its timestamp. A client built around one kind of content,
+   such as video or images, MAY show other communities in a plainer view than its own.
+4. Whether a community opens MUST NOT depend on who runs the community's node, on the community
+   being registered with the operator, or on its presence in any list. The only refusals permitted
+   are those of [Curation and blocking](#5-curation-and-blocking).
+
+A profile is a community ([BSIP-14](./bsip-14.md#a-configuration-not-a-type)), so these rules cover
+profiles without further requirements. A client that does not implement BSIP-14 still opens a
+profile as the community it is.
+
+#### 2. Publishing reaches any community
+
+1. A Bitsocial client MAY be read-only.
+2. A client that lets users publish MUST let them publish to every community it opens, through the
+   challenge exchange of [BSIP-4](./bsip-4.md), directly or through its node. The community's own
+   challenges and rules decide whether the publication is accepted; the client and its operator do
+   not.
+3. A record the client signs MUST be valid under the Core BSIPs, so that every other client and node
+   reads it the same way.
+
+#### 3. The user holds the author key
+
+1. A Bitsocial client MUST sign publications with a key that stays under the user's control. It MUST
+   NOT send the author's private key to the operator, to a node, or to any other endpoint. A user MAY
+   choose to back the key up or sync it through a service; the client MUST NOT make that a condition
+   of use.
+2. The client MUST let the user export each author private key it holds, in a documented form, and
+   MUST let the user import a key exported by another client. Export MUST NOT depend on the
+   operator's permission or on the operator's servers being reachable.
+
+The key of a community the user runs is held by the node that runs it
+([BSIP-17](./bsip-17.md#running-local-communities)). Keeping a community's identity independent of
+that node is the subject of [BSIP-11](./bsip-11.md), not of this BSIP.
+
+#### 4. The user chooses the endpoints
+
+1. A thin client MUST let the user set the node it connects to, including an auth key
+   ([BSIP-17](./bsip-17.md#connection-and-authentication)), and MUST meet requirements 1 to 3 with any
+   node that conforms to BSIP-17. It MUST NOT depend, for those requirements, on a method or behavior
+   only its operator's node provides.
+2. A full client MUST let the user replace every endpoint it ships with: gateways, HTTP routers,
+   pubsub providers, and chain providers. A full client that needs none of a kind has nothing to offer
+   for that kind.
+3. Shipping default endpoints is permitted, including the operator's own. The settings that replace
+   them MUST be reachable from the client's interface without the operator's permission.
+4. A client MUST NOT change an endpoint because a link, a page, or a record asked it to, unless the
+   user confirms the change ([Security Considerations](#security-considerations)).
+
+A client is not required to be a full client. A thin client that meets item 1 is a Bitsocial client.
+
+#### 5. Curation and blocking
+
+1. A Bitsocial client MAY choose what it shows by default: default subscriptions, community lists
+   ([BSIP-15](./bsip-15.md)), directories ([BSIP-19](./bsip-19.md)), search, ranking, and branding,
+   including a client built and branded around a single community.
+2. A client MAY refuse to open specific communities, to show specific authors or comments, or to
+   show content that a stated policy excludes, for example to comply with law or with the rules of an
+   app store. A refusal MUST rest on a decision about that community, author, or content.
+3. A client MUST NOT refuse a community because it is absent from a list. A client that opens only
+   listed communities, only communities run by named nodes, or only communities that registered with
+   its operator is not a Bitsocial client, and neither is one whose blocking leaves the same result.
+4. When a client refuses to open a community it has blocked, it MUST tell the user that the client
+   blocked it. It MUST NOT present the community as missing, offline, or failed to load.
+5. A client that blocks SHOULD publish the policy it blocks under. It need not publish the blocked
+   addresses.
+
+A block in one client has no effect on the community, which stays reachable from every other client.
+
+### Describing a program
+
+- A program that meets the requirements MAY be described as a Bitsocial client or a Bitsocial app.
+- A program that reads or writes Bitsocial records and does not meet them SHOULD NOT be described
+  that way, by its authors or by others. It can say accurately what it does, for example that it
+  displays communities from the Bitsocial network.
+- Lists of clients that the Bitsocial project maintains SHOULD include only Bitsocial clients.
+- A hosted instance or store build of a client is judged as shipped. If an operator removes the
+  setting that changes the node, that instance is not a Bitsocial client, though the software it was
+  built from is.
+
+No editor, company, or vote certifies clients. The requirements are written to be checked by anyone
+from outside the program, as [Checking a client](#checking-a-client) describes.
+
+### Checking a client
+
+A person with a node of their own can check a client without its source code:
+
+1. Create a community on the node, unrelated to the client's operator and absent from every list.
+   Open it in the client by its key address. Its posts and replies appear (requirement 1).
+2. Publish a post and a reply to it from the client. They appear in the community's records,
+   subject only to the community's challenge (requirement 2).
+3. Export the author key and import it into a second client. Publish from there; the community sees
+   the same author (requirement 3).
+4. For a thin client, point it at the person's own node and repeat steps 1 and 2. For a full client,
+   replace its default endpoints and repeat them (requirement 4).
+5. Open a community the client is known to block, if there is one. The client says that it blocked
+   it (requirement 5).
+
+Passing these steps shows that the requirements a user can observe are met. It does not show that
+the client keeps the key private; see [Security Considerations](#security-considerations).
+
+## Rationale
+
+- **Lock-in is the test, not transport.** Browsers and phones can do little of what a full node does,
+  and many web and mobile clients reach the network through a node
+  ([BSIP-17](./bsip-17.md#motivation)). Requiring every client to join the peer-to-peer network
+  itself would exclude them. What makes an app a centralized platform is that the user cannot leave:
+  one node, one set of communities, a key they do not hold. A thin client that lets the user change
+  its node gives up none of the protocol's guarantees for good, because the user can stop trusting
+  the default at any time.
+- **Reading is the floor.** A community that cannot be opened is invisible to that client's users,
+  and a network where each client sees a different subset is several networks. Publishing is
+  required only of clients that publish at all, since a read-only viewer does no harm to that
+  property.
+- **Blocking is allowed, allowlists are not.** Operators of hosted instances and store builds answer
+  to laws and store rules, and a definition that forbade all blocking would be one nobody
+  distributing a client could meet. A block is a decision about one community, and the community
+  remains reachable elsewhere. An allowlist is a decision about every community that will ever
+  exist, made in advance by the operator. The first is moderation of one client; the second is a
+  closed platform.
+- **Blocks are disclosed.** A client that silently fails to load a community it blocked makes the
+  network look broken and hides the operator's decision. Saying so costs the operator nothing and
+  tells the user to look elsewhere.
+- **The key is exportable.** An identity the user cannot move belongs to the app. Custody alone is
+  not enough: a key that lives on the device but cannot be taken out ties the user to that client as
+  firmly as an account on a server.
+- **Curation stays unrestricted.** Defaults, ranking, and branding are how clients differ, and
+  Application BSIPs are opt-in for that reason ([BSIP-1](./bsip-1.md#bsip-types)). A client for one
+  community is welcome, provided another address still opens.
+- **A Meta BSIP.** The definition changes no record or message, so it is not Standards Track. An
+  Informational BSIP is one implementers are free to ignore, which would make the definition
+  optional for exactly the apps it is written for.
+- **No certification.** A body that approved clients would be the central gatekeeper the protocol
+  avoids, and [BSIP-1](./bsip-1.md#deciding-status) already rejects deciding the protocol's rules by
+  vote. A definition that anyone can test needs no authority: a claim that an app is a Bitsocial
+  client is true or false, and anyone can show which.
+- **No legal effect.** A BSIP is a public-domain specification. Whether the name is protected, and
+  on what terms, is a separate matter for whoever holds rights in it. A policy of that kind can
+  refer to this definition; this BSIP does not depend on one.
+
+### Open questions
+
+- **Account export format.** Requirement 3 asks for a documented form, not a shared one. A common
+  account file, so that an export from one client imports into any other without conversion, needs
+  its own BSIP.
+- **Specialized clients.** Requirement 1 asks a video or imageboard client to show a text community
+  in a plain view. Clients that use Bitsocial records for content that is not social media, such as
+  code or model weights, may need a narrower rule or a different name.
+- **Names.** `.bso` resolution is RECOMMENDED, not REQUIRED, because key addresses work with no chain
+  ([BSIP-20](./bsip-20.md#names-token-and-chain)). It may become REQUIRED once
+  [BSIP-13](./bsip-13.md) is Final.
+- **Existing clients.** No client has been checked against this draft. That check, and any change to
+  the requirements it prompts, comes before Review.
+
+## Backwards Compatibility
+
+This BSIP changes no record, message, or interface. A client that does not meet it keeps
+interoperating exactly as before; what changes is whether it is accurately called a Bitsocial
+client.
+
+## Security Considerations
+
+- **Abuse and spam.** Opening any address means a client can be pointed at a community that hosts
+  illegal or harmful content, and a link can lead a user there. Requirement 5 exists so that a
+  client can refuse such communities without leaving the definition. Opening a community is not
+  endorsing it, and clients SHOULD make clear which community the user is in. This BSIP lets nothing
+  new be published, forged, or replayed: publications still pass the community's challenge
+  ([BSIP-4](./bsip-4.md)).
+- **Exported keys.** An exported author key is the identity. Anyone who obtains the file can publish
+  as the user, in every community, and nothing revokes it short of the user moving to a new key
+  ([BSIP-10](./bsip-10.md#key-migration)). Export MUST be started by the user, and a client SHOULD
+  warn what the file is and SHOULD offer to encrypt it.
+- **Changing endpoints.** The node a thin client uses sees everything the user reads and publishes
+  and can forge what the client displays ([BSIP-17](./bsip-17.md#security-considerations)); a chain
+  provider can make any name verify for any key ([BSIP-10](./bsip-10.md#security-considerations)). A
+  link or page that could switch them silently would hand an attacker that position, which is why
+  requirement 4 demands confirmation. A client SHOULD show which endpoints are in use and SHOULD tell
+  the user what a custom one will be able to see.
+- **Conformance is not an audit.** The checks in [Checking a client](#checking-a-client) observe
+  behavior. A client can pass them and still copy the author key to its operator, which only its
+  source code or its network traffic reveals. Users who depend on requirement 3 need a client whose
+  source they or someone they trust can read.
+- **Privacy and metadata exposure.** A default endpoint the operator runs sees its users' reading,
+  their publications, and their network addresses; requirement 4 is what lets a user stop that. A
+  client that checks each address against a blocklist on the operator's server tells the operator
+  every community the user opens, so a client SHOULD apply its blocklist on the device. Opening an
+  arbitrary community also loads whatever media its comments link to, which reveals the user's
+  network address to the hosts of that media.
+- **Resource cost.** This BSIP adds no record and no traffic. Opening an address that does not exist
+  costs the reader a resolution timeout ([BSIP-16](./bsip-16.md#failures)), as it does today, and a
+  peer cannot inflate that cost through anything defined here.
+
+## Copyright
+
+Copyright and related rights waived via [CC0](../LICENSE.md).
