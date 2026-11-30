@@ -402,9 +402,11 @@ The API is `pkc.createCommunityList({ signer, title, description, author, commun
 followed by `publish()`, and `pkc.createCommunityList({ cid })` followed by `update()`, or the
 one-shot `pkc.getCommunityList({ cid })`. Creation rejects unknown members, so a typo is never
 signed into an immutable record. A revision is built from the loaded list's raw signed record with
-`signature` and `timestamp` removed; the loaded instance itself cannot be passed back, because
-options that carry a `cid` mean "load this list". Publishing needs a kubo RPC client or a PKC RPC
-server; instances that use only gateways or libp2p-js can load lists but not publish them.
+`signature`, `timestamp` and `protocolVersion` removed, along with any member this version does not
+know, which a loaded record may carry and creation would reject; the loaded instance itself cannot
+be passed back, because options that carry a `cid` mean "load this list". Publishing needs a kubo
+RPC client or a PKC RPC server; instances that use only gateways or libp2p-js can load lists but not
+publish them.
 `author.nameResolved` is `true` when the name is verified, `false` when it is refuted or when no
 configured resolver handles its TLD (which [BSIP-10](./bsip-10.md#verification-outcomes) classifies
 as unknown, not refuted), and absent until settled.

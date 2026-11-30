@@ -125,7 +125,8 @@ A record MUST NOT carry a name reserved for runtime use: `cid`, `shortCid`, `upd
 `shortUpdateCid`, `shortAddress`, `nameResolved`, `ipnsHops`, `ipnsName`, `ipnsPubsubTopic`,
 `ipnsPubsubTopicRoutingCid`, `raw`, `shortCommunityAddress`, `deleted`, `signer`, `state`,
 `clients`, `startedState`, `settings`, `editable`, `publishingState`, `updatingState`, `started`,
-`exports`, or `abortSignal`. As with the reserved names of
+`exports`, `abortSignal`, `_pendingWarmStartKeyMigration`, `_lastRefusedRecordUpdatedAt`, or
+`_nameToResolveBeforeFirstRecord`. As with the reserved names of
 [BSIP-2](./bsip-2.md#reserved-names), these names exist for the benefit of the reference
 implementation, the list is frozen, and it is a candidate for removal in a later revision.
 

@@ -104,9 +104,10 @@ A **notification** is a message from the node with no `id`:
   its payload, always a JSON object.
 - Clients MUST route a notification by `params.subscription` and `params.event`. The `method` name is
   informational and not consistent across subscription types
-  ([Subscriptions](#subscriptions)). It follows three patterns, which are frozen as they are:
-  `<method>Notification` for most subscriptions and publications, `startCommunity` for
-  `startCommunity` and `startedCommunitySubscribe`, and `exportschange` for exports.
+  ([Subscriptions](#subscriptions)). The names are frozen as they are: a publish method's name
+  followed by `Notification` (`publishCommentNotification`), a `Subscribe` method's name with
+  `Subscribe` replaced by `Notification` (`communityUpdateNotification`), `startCommunity` for
+  `startCommunity` and `startedCommunitySubscribe`, and `exportschange` for `exportsSubscribe`.
 - A node sends a subscription's notifications in the order their events occurred. It MAY send them
   before the response that returns the subscription id; every subscription that has a current state
   sends it that way ([Subscriptions](#subscriptions)). A client MUST therefore buffer notifications

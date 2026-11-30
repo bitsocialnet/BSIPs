@@ -193,6 +193,11 @@ community record replaces it. The only way to move a community to a new key is t
 migration of [BSIP-10](./bsip-10.md#key-migration), and a community without a name cannot change
 its key. A mechanism for changing the key in band is left to a future BSIP.
 
+The `anchor` claim of a delegated community is not such a change. A reader that reached the record
+through the minter sets the identity key to the proven anchor
+([BSIP-11, Adopting the record](./bsip-11.md#adopting-the-record)); the anchor was the community's
+identity key already, and the reader learned it from the record.
+
 After a rename from `N` to `M`:
 
 1. The node's next record carries `"name": M`, and every new publication to the community MUST carry

@@ -249,7 +249,8 @@ A comment publication additionally MUST NOT carry the community-set fields of
 In addition, some member names are **forbidden**: any name that starts with `_`, and `__proto__`,
 `constructor`, `prototype`, `hasOwnProperty`, `isPrototypeOf`, `propertyIsEnumerable`, `toString`,
 `toLocaleString`, and `valueOf`. A publication of any type or a comment record that carries a
-forbidden name as a top-level member, or as a member of its `author` object, is invalid.
+forbidden name as a top-level member, or as a member of its `author` object, is invalid. The same
+holds for a comment update ([BSIP-5](./bsip-5.md#fields)).
 
 The forbidden names and the runtime, method, and storage names above exist for the benefit of the
 reference implementation. They are frozen as listed: the lists will not grow, and they are
