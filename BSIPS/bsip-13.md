@@ -68,8 +68,9 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 | TLD node | `namehash("bso")` = `0xe07ef0fd54600878e8c5c0087ff379e0fb9e1c49dfcc763bdada48721f534a20` |
 | Fee recipient | Safe multisig `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E` |
 | Fee recipient signers and threshold | 4 keys held by 3 people, threshold 3, at launch; 6 keys held by 4 people, threshold 4, once complete ([Fee recipient](#fee-recipient)) |
-| Snapshot block `S` | TBD, shortly before deployment |
-| Seed entries | `SEED_COUNT`, TBD: the number of entries in the seed list |
+| Snapshot block `S` | 26526547 (2026-11-30 07:18:47 UTC), hash `0xb96e7fc34ab4584c6c468dc5a1d180a712bf28d035a6651b6042bc8c3631d6f4` |
+| Seed entries | `SEED_COUNT` = 138, the number of entries in the seed list |
+| Seed root | `SEED_ROOT` = `0xab167d09136f4ee8dc77c5005235e879e63173d069baf7b48ebdbd8ff3040bee` |
 | Seeding window | from deployment until `SEED_END`, 7 days later |
 | Opening of public registration | `openAt`, one hour (`OPEN_DELAY`) after every entry is seeded, or `SEED_END`, whichever comes first |
 | Sunset notice | 30 days |
