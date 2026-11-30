@@ -326,7 +326,8 @@ challenge 1. The conditions are:
 - `names` — the publication's `author.name` is equivalent to a name in this list and resolves to the
   signing key ([BSIP-10](./bsip-10.md)).
 - `roles` — the author holds one of these [roles](#roles).
-- `challenges` — every challenge at these indexes in `challenges` succeeded.
+- `challenges` — every challenge at these indexes in `challenges` succeeded. An empty array does not
+  set this group and never matches.
 - `community` — `{ addresses, maxCommentCids, postScore?, replyScore?, firstCommentTimestamp? }`: among
   the first `maxCommentCids` (default 3) CIDs the publisher listed in `challengeCommentCids`
   ([BSIP-4](./bsip-4.md)), at least one is a comment in one of `addresses`, signed by the same key as
@@ -400,10 +401,10 @@ entry's DAG size as if it were a separate file, which undercounts a page of a fe
 entries by more than the 1 KiB margin they kept. They still checked the whole page's DAG size before
 publishing it, so such a page was never published: the generation failed with
 `ERR_PAGE_GENERATED_IS_OVER_EXPECTED_SIZE`, and the community kept its previous record until a later
-cycle packed its pages differently. A community on a version before 0.0.140 can therefore stop
-publishing new records for a while, but it does not publish pages over these limits. Versions before
-0.0.127 did not stop doubling page sizes at 32 MiB, so their communities could publish larger pages,
-which pkc-js readers refuse since 0.0.127.
+cycle packed its pages differently. A community on a version from 0.0.127 to 0.0.139 can therefore
+stop publishing new records for a while, but it does not publish pages over these limits. Versions
+before 0.0.127 did not stop doubling page sizes at 32 MiB, so their communities could publish larger
+pages, which pkc-js readers refuse since 0.0.127.
 
 ## Security Considerations
 
