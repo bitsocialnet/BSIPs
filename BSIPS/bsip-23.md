@@ -1,7 +1,7 @@
 ---
 bsip: 23
 title: Bitsocial Clients
-description: Defines a Bitsocial client as one that opens any community by address and leaves users their keys and their choice of node.
+description: Defines a Bitsocial client as one that opens any community of its kind by address and leaves users their keys and their choice of node.
 author: Tommaso Casaburi (@tomcasaburi)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues
 status: Draft
@@ -13,10 +13,12 @@ requires: 2, 3, 4, 5, 10, 11, 16, 17
 ## Abstract
 
 This BSIP defines the term **Bitsocial client**, also written **Bitsocial app**. A Bitsocial client
-opens any community by its address, publishes to any community it can open, keeps the author's key
-with the user and lets them take it to another client, and lets the user choose the node and the
-other network endpoints it depends on. A client may curate what it shows by default and may block
-specific communities, but it may not open only the communities on a list.
+opens any community of the kind it is built for by its address, publishes to any such community,
+keeps the author's key with the user and lets them take it to another client, and lets the user
+choose the node and the other network endpoints it depends on. A client may limit itself to a kind
+of community, such as imageboards or video channels, judged only from the community's own records.
+It may curate what it shows by default and may block specific communities. It may not open only the
+communities on a list.
 
 A program that reads or writes Bitsocial records without meeting these requirements uses the
 Bitsocial protocol, but it is not a Bitsocial client and should not be described as one. This BSIP
@@ -39,8 +41,9 @@ operator shuts down or bans them.
 
 When such an app is called a Bitsocial client, users are misled about what they have, and the name
 stops telling anyone anything. A person who creates a community or a profile on their own node
-expects to open it in every Bitsocial client. This BSIP makes that expectation a requirement and
-gives implementers, users, and anyone who lists clients a definition to check an app against.
+expects to open it in every Bitsocial client built for that kind of community. This BSIP makes that
+expectation a requirement and gives implementers, users, and anyone who lists clients a definition
+to check an app against.
 
 ## Specification
 
@@ -64,6 +67,9 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 - **Endpoint**: a server a client depends on to load, resolve, or publish: an RPC node, a gateway, an
   HTTP router ([BSIP-16](./bsip-16.md#terms)), a pubsub provider, or a chain provider used to resolve
   names ([BSIP-10](./bsip-10.md#name-resolution)).
+- **Kind criteria**: the published tests by which a client decides whether a community is of the
+  kind it is built to show ([requirement 1](#1-any-community-of-its-kind-opens-by-its-address)). A
+  **general client** has none, and every community is of its kind.
 - **Bitsocial client**: a client that meets every requirement in [Requirements](#requirements).
 
 ### Scope
@@ -81,32 +87,52 @@ including how firmly it is tied to such a service, and not the service.
 
 ### Requirements
 
-#### 1. Any community opens by its address
+#### 1. Any community of its kind opens by its address
 
 1. A Bitsocial client MUST let the user open a community by its key address
    ([BSIP-10](./bsip-10.md#key-addresses)), both by entering the address and by following a link to
    it that the client handles.
 2. For every TLD the client resolves, it MUST do the same for names
    ([BSIP-10](./bsip-10.md#names)). A Bitsocial client SHOULD resolve `.bso` names.
-3. The client MUST load the community as the Core BSIPs specify and MUST show its posts and their
-   replies in a form the user can read: at least each comment's `title`, `content`, and `link`
-   ([BSIP-2](./bsip-2.md)), its author, and its timestamp. A client built around one kind of content,
-   such as video or images, MAY show other communities in a plainer view than its own.
-4. Whether a community opens MUST NOT depend on who runs the community's node, on the community
+3. A client MAY limit itself to one kind of community, such as imageboards or video channels, by
+   stating kind criteria. Kind criteria MUST:
+   - test only the community's own records: members of its community record
+     ([BSIP-3](./bsip-3.md#the-community-record)), such as `features` and `suggested.uiType`, or
+     properties of the comments in it;
+   - be ones the owner of any community can meet by configuring that community, on any node, with no
+     action by the client's operator or by any third party;
+   - be published with the client, precisely enough that an owner can tell what to set; and
+   - be applied the same way to every community.
+
+   Kind criteria MUST NOT refer to the community's address or name, to who owns or runs it, or to its
+   presence in a list, directory, or registry.
+4. The client MUST load every community of its kind as the Core BSIPs specify and MUST show its
+   posts and their replies in a form the user can read: at least each comment's `title`, `content`,
+   and `link` ([BSIP-2](./bsip-2.md)), its author, and its timestamp.
+5. For a community that is not of its kind, the client MAY decline to open it or MAY show it in a
+   plainer view. A client that declines MUST tell the user that the community is not of the kind the
+   client shows, and SHOULD say which criterion it does not meet. It MUST NOT present the community
+   as missing, offline, or failed to load.
+6. Whether a community opens MUST NOT depend on who runs the community's node, on the community
    being registered with the operator, or on its presence in any list. The only refusals permitted
-   are those of [Curation and blocking](#5-curation-and-blocking).
+   are those of item 5 and of [Curation and blocking](#5-curation-and-blocking).
+
+For example, an imageboard client can require a community whose `features` demand a media link on
+every post and set a `pseudonymityMode` ([BSIP-3](./bsip-3.md#features)). Any owner who configures a
+community that way can open it in that client, whether or not the client's developers have heard of
+it.
 
 A profile is a community ([BSIP-14](./bsip-14.md#a-configuration-not-a-type)), so these rules cover
-profiles without further requirements. A client that does not implement BSIP-14 still opens a
-profile as the community it is.
+profiles without further requirements. A general client that does not implement BSIP-14 still opens
+a profile as the community it is.
 
-#### 2. Publishing reaches any community
+#### 2. Publishing reaches any community of its kind
 
 1. A Bitsocial client MAY be read-only.
-2. A client that lets users publish MUST let them publish to every community it opens, through the
-   challenge exchange of [BSIP-4](./bsip-4.md), directly or through its node. The community's own
+2. A client that lets users publish MUST let them publish to every community of its kind, through
+   the challenge exchange of [BSIP-4](./bsip-4.md), directly or through its node. The community's own
    challenges and rules decide whether the publication is accepted; the client and its operator do
-   not.
+   not. A client MAY leave read-only a community it shows only in a plainer view.
 3. A record the client signs MUST be valid under the Core BSIPs, so that every other client and node
    reads it the same way.
 
@@ -150,7 +176,8 @@ A client is not required to be a full client. A thin client that meets item 1 is
    app store. A refusal MUST rest on a decision about that community, author, or content.
 3. A client MUST NOT refuse a community because it is absent from a list. A client that opens only
    listed communities, only communities run by named nodes, or only communities that registered with
-   its operator is not a Bitsocial client, and neither is one whose blocking leaves the same result.
+   its operator is not a Bitsocial client, and neither is one whose blocking or kind criteria leave
+   the same result.
 4. When a client refuses to open a community it has blocked, it MUST tell the user that the client
    blocked it. It MUST NOT present the community as missing, offline, or failed to load.
 5. A client that blocks SHOULD publish the policy it blocks under. It need not publish the blocked
@@ -176,8 +203,9 @@ from outside the program, as [Checking a client](#checking-a-client) describes.
 
 A person with a node of their own can check a client without its source code:
 
-1. Create a community on the node, unrelated to the client's operator and absent from every list.
-   Open it in the client by its key address. Its posts and replies appear (requirement 1).
+1. Create a community on the node, unrelated to the client's operator and absent from every list,
+   and configure it to meet the client's published kind criteria, if it has any. Open it in the
+   client by its key address. Its posts and replies appear (requirement 1).
 2. Publish a post and a reply to it from the client. They appear in the community's records,
    subject only to the community's challenge (requirement 2).
 3. Export the author key and import it into a second client. Publish from there; the community sees
@@ -186,6 +214,8 @@ A person with a node of their own can check a client without its source code:
    replace its default endpoints and repeat them (requirement 4).
 5. Open a community the client is known to block, if there is one. The client says that it blocked
    it (requirement 5).
+6. For a client with kind criteria, open a community that does not meet them. The client shows it in
+   a plainer view or says that it is not of its kind (requirement 1).
 
 Passing these steps shows that the requirements a user can observe are met. It does not show that
 the client keeps the key private; see [Security Considerations](#security-considerations).
@@ -200,9 +230,15 @@ the client keeps the key private; see [Security Considerations](#security-consid
   its node gives up none of the protocol's guarantees for good, because the user can stop trusting
   the default at any time.
 - **Reading is the floor.** A community that cannot be opened is invisible to that client's users,
-  and a network where each client sees a different subset is several networks. Publishing is
-  required only of clients that publish at all, since a read-only viewer does no harm to that
+  and a network where each operator picks the subset its client sees is several networks. Publishing
+  is required only of clients that publish at all, since a read-only viewer does no harm to that
   property.
+- **Kinds are decided by the community, not by the operator.** A video client has no sensible way to
+  show a text forum or to post to one, and requiring it would make clients worse without making the
+  network more open. What separates a kind from an allowlist is who decides. Under kind criteria the
+  owner decides, by configuring the community, and needs nobody's approval. Under a list the
+  operator decides. The cost is a narrower promise: a community opens in every client built for its
+  kind, not in every client. General clients remain where everything opens.
 - **Blocking is allowed, allowlists are not.** Operators of hosted instances and store builds answer
   to laws and store rules, and a definition that forbade all blocking would be one nobody
   distributing a client could meet. A block is a decision about one community, and the community
@@ -234,9 +270,11 @@ the client keeps the key private; see [Security Considerations](#security-consid
 - **Account export format.** Requirement 3 asks for a documented form, not a shared one. A common
   account file, so that an export from one client imports into any other without conversion, needs
   its own BSIP.
-- **Specialized clients.** Requirement 1 asks a video or imageboard client to show a text community
-  in a plain view. Clients that use Bitsocial records for content that is not social media, such as
-  code or model weights, may need a narrower rule or a different name.
+- **A shared vocabulary of kinds.** Each client publishes its own kind criteria, so an owner who
+  wants a community to open in two imageboard clients may have to meet two sets. Whether
+  `suggested.uiType` or another field should carry shared kind names, so that a community declares
+  its kind once, is open. The same applies to clients that use Bitsocial records for content that is
+  not social media, such as code or model weights.
 - **Names.** `.bso` resolution is RECOMMENDED, not REQUIRED, because key addresses work with no chain
   ([BSIP-20](./bsip-20.md#names-token-and-chain)). It may become REQUIRED once
   [BSIP-13](./bsip-13.md) is Final.
@@ -254,7 +292,10 @@ client.
 - **Abuse and spam.** Opening any address means a client can be pointed at a community that hosts
   illegal or harmful content, and a link can lead a user there. Requirement 5 exists so that a
   client can refuse such communities without leaving the definition. Opening a community is not
-  endorsing it, and clients SHOULD make clear which community the user is in. This BSIP lets nothing
+  endorsing it, and clients SHOULD make clear which community the user is in. Kind criteria read
+  values the community asserts about itself, which are not guarantees about its content
+  ([BSIP-3](./bsip-3.md#features)); a community can declare a kind to enter a client and then carry
+  anything, and requirement 5 is the answer to that as well. This BSIP lets nothing
   new be published, forged, or replayed: publications still pass the community's challenge
   ([BSIP-4](./bsip-4.md)).
 - **Exported keys.** An exported author key is the identity. Anyone who obtains the file can publish
