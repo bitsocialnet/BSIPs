@@ -7,7 +7,7 @@ discussions-to: https://github.com/bitsocialnet/BSIPs/issues
 status: Draft
 type: Meta
 created: 2026-11-30
-requires: 2, 3, 4, 5, 10, 11, 16, 17
+requires: 2, 3, 4, 5, 10, 11, 12, 16, 17
 ---
 
 ## Abstract
@@ -64,9 +64,9 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 - **Operator**: whoever distributes a client or hosts an instance of it, such as the publisher of an
   app-store build or the owner of the domain a web client is served from.
 - **Address**: a key address or a name ([BSIP-10](./bsip-10.md#terminology)).
-- **Endpoint**: a server a client depends on to load, resolve, or publish: an RPC node, a gateway, an
-  HTTP router ([BSIP-16](./bsip-16.md#terms)), a pubsub provider, or a chain provider used to resolve
-  names ([BSIP-10](./bsip-10.md#name-resolution)).
+- **Endpoint**: a server a client depends on to load, resolve, or publish: an RPC node, an IPFS node
+  reached over its RPC API, a gateway, an HTTP router ([BSIP-16](./bsip-16.md#terms)), a pubsub
+  provider, or a chain provider used to resolve names ([BSIP-10](./bsip-10.md#name-resolution)).
 - **Kind criteria**: the published tests by which a client decides whether a community is of the
   kind it is built to show ([requirement 1](#1-any-community-of-its-kind-opens-by-its-address)). A
   **general client** has none, and every community is of its kind.
@@ -108,7 +108,9 @@ including how firmly it is tied to such a service, and not the service.
    presence in a list, directory, or registry.
 4. The client MUST load every community of its kind as the Core BSIPs specify and MUST show its
    posts and their replies in a form the user can read: at least each comment's `title`, `content`,
-   and `link` ([BSIP-2](./bsip-2.md)), its author, and its timestamp.
+   `link`, and `gallery` items ([BSIP-2](./bsip-2.md)), its author, and its timestamp. For a comment
+   that carries a `crosspost` ([BSIP-12](./bsip-12.md)), the client MUST show the same members of
+   the embedded comment.
 5. For a community that is not of its kind, the client MAY decline to open it or MAY show it in a
    plainer view. A client that declines MUST tell the user that the community is not of the kind the
    client shows, and SHOULD say which criterion it does not meet. It MUST NOT present the community
@@ -129,11 +131,16 @@ a profile as the community it is.
 #### 2. Publishing reaches any community of its kind
 
 1. A Bitsocial client MAY be read-only.
-2. A client that lets users publish MUST let them publish to every community of its kind, through
-   the challenge exchange of [BSIP-4](./bsip-4.md), directly or through its node. The community's own
-   challenges and rules decide whether the publication is accepted; the client and its operator do
-   not. A client MAY leave read-only a community it shows only in a plainer view.
-3. A record the client signs MUST be valid under the Core BSIPs, so that every other client and node
+2. A client that lets users publish MUST let them publish to every community of its kind that
+   accepts publications, through the challenge exchange of [BSIP-4](./bsip-4.md), directly or
+   through its node. The community's own challenges and rules decide whether the publication is
+   accepted; the client and its operator do not. A client MAY leave read-only a community it shows
+   only in a plainer view.
+3. A community whose record carries no `pubsubTopic` is read-only
+   ([BSIP-3](./bsip-3.md#the-community-record)), as a feed-only profile is
+   ([BSIP-14](./bsip-14.md#feed-only-profiles)). Item 2 does not apply to it, and the client MUST NOT
+   attempt an exchange with it.
+4. A record the client signs MUST be valid under the Core BSIPs, so that every other client and node
    reads it the same way.
 
 #### 3. The user holds the author key
@@ -156,9 +163,9 @@ that node is the subject of [BSIP-11](./bsip-11.md), not of this BSIP.
    ([BSIP-17](./bsip-17.md#connection-and-authentication)), and MUST meet requirements 1 to 3 with any
    node that conforms to BSIP-17. It MUST NOT depend, for those requirements, on a method or behavior
    only its operator's node provides.
-2. A full client MUST let the user replace every endpoint it ships with: gateways, HTTP routers,
-   pubsub providers, and chain providers. A full client that needs none of a kind has nothing to offer
-   for that kind.
+2. A full client MUST let the user replace every endpoint it ships with: IPFS nodes reached over
+   their RPC API, gateways, HTTP routers, pubsub providers, and chain providers. A full client that
+   needs none of a kind has nothing to offer for that kind.
 3. Shipping default endpoints is permitted, including the operator's own. The settings that replace
    them MUST be reachable from the client's interface without the operator's permission.
 4. A client MUST NOT change an endpoint because a link, a page, or a record asked it to, unless the
@@ -201,24 +208,35 @@ from outside the program, as [Checking a client](#checking-a-client) describes.
 
 ### Checking a client
 
-A person with a node of their own can check a client without its source code:
+A person with a node of their own can check a client without its source code. The node has to be
+reachable by the client under test: dialable over a transport that client has, or seeded
+([BSIP-16](./bsip-16.md#making-records-reachable)). A client that reports the community as
+unreachable from this client ([BSIP-16](./bsip-16.md#failures)) is describing the node, and has not
+failed the check.
 
 1. Create a community on the node, unrelated to the client's operator and absent from every list,
    and configure it to meet the client's published kind criteria, if it has any. Open it in the
-   client by its key address. Its posts and replies appear (requirement 1).
-2. Publish a post and a reply to it from the client. They appear in the community's records,
-   subject only to the community's challenge (requirement 2).
-3. Export the author key and import it into a second client. Publish from there; the community sees
-   the same author (requirement 3).
-4. For a thin client, point it at the person's own node and repeat steps 1 and 2. For a full client,
-   replace its default endpoints and repeat them (requirement 4).
+   client by its key address. Its posts and replies appear (requirement 1). Do the same with a
+   second community at another address.
+2. If the client publishes, publish a post and a reply to it from the client. They appear in the
+   community's records, subject only to the community's challenge (requirement 2).
+3. If the client holds an author key, export it and import it into a second client. Publish from
+   there; the community sees the same author. Then export a key from the second client, import it
+   into the client under test, and publish with it; the community sees that author
+   (requirement 3).
+4. For a thin client, point it at the person's own node and repeat step 1, and step 2 where it
+   applies. For a full client, replace its default endpoints and repeat them (requirement 4).
 5. Open a community the client is known to block, if there is one. The client says that it blocked
    it (requirement 5).
 6. For a client with kind criteria, open a community that does not meet them. The client shows it in
    a plainer view or says that it is not of its kind (requirement 1).
 
-Passing these steps shows that the requirements a user can observe are met. It does not show that
-the client keeps the key private; see [Security Considerations](#security-considerations).
+A read-only client skips step 2 and the publishing in steps 3 and 4. A client that holds no author
+key skips step 3.
+
+Passing these steps is evidence for the communities and keys tested, not proof of conformance: a
+client can open the communities it was shown and refuse another. Nor does it show that the client
+keeps the key private; see [Security Considerations](#security-considerations).
 
 ## Rationale
 
@@ -299,9 +317,11 @@ client.
   new be published, forged, or replayed: publications still pass the community's challenge
   ([BSIP-4](./bsip-4.md)).
 - **Exported keys.** An exported author key is the identity. Anyone who obtains the file can publish
-  as the user, in every community, and nothing revokes it short of the user moving to a new key
-  ([BSIP-10](./bsip-10.md#key-migration)). Export MUST be started by the user, and a client SHOULD
-  warn what the file is and SHOULD offer to encrypt it.
+  as the user, in every community. A leaked author key cannot be revoked: its holder can keep
+  signing as that key address. An author who uses a name can point the name at a new key, after
+  which the leaked key no longer verifies for that name
+  ([BSIP-10](./bsip-10.md#verifying-an-author-name)). Export MUST be started by the user, and a
+  client SHOULD warn what the file is and SHOULD offer to encrypt it.
 - **Changing endpoints.** The node a thin client uses sees everything the user reads and publishes
   and can forge what the client displays ([BSIP-17](./bsip-17.md#security-considerations)); a chain
   provider can make any name verify for any key ([BSIP-10](./bsip-10.md#security-considerations)). A
