@@ -2,7 +2,7 @@
 bsip: 4
 title: Publishing and Challenges
 description: How publications are published to a community over pubsub, and the encrypted four-message challenge exchange that gates them against spam.
-author: Tommaso Casaburi (@tomcasaburi)
+author: Tommaso Casaburi (@tomcasaburi), Rinse (@Rinse12)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/8
 status: Draft
 type: Standards Track

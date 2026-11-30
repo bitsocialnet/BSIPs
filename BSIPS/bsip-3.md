@@ -2,7 +2,7 @@
 bsip: 3
 title: Communities and Pages
 description: The mutable community record — metadata, roles, anti-spam configuration, and paginated posts — and how it is addressed and signed.
-author: Tommaso Casaburi (@tomcasaburi)
+author: Tommaso Casaburi (@tomcasaburi), Rinse (@Rinse12)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/7
 status: Draft
 type: Standards Track

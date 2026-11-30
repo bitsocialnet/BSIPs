@@ -2,7 +2,7 @@
 bsip: 2
 title: Comments
 description: The format, addressing, and signing of Bitsocial comments — the posts and replies users publish to communities.
-author: Tommaso Casaburi (@tomcasaburi)
+author: Tommaso Casaburi (@tomcasaburi), Rinse (@Rinse12)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/6
 status: Draft
 type: Standards Track

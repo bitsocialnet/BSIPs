@@ -2,7 +2,7 @@
 bsip: 5
 title: Comment Updates
 description: The mutable, community-signed record that carries a comment's vote counts, replies, and moderation state.
-author: Tommaso Casaburi (@tomcasaburi)
+author: Tommaso Casaburi (@tomcasaburi), Rinse (@Rinse12)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/9
 status: Draft
 type: Standards Track

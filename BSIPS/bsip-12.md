@@ -2,7 +2,7 @@
 bsip: 12
 title: Crossposts
 description: How a comment reposts another comment by embedding its signed record verbatim, and how that embed is verified and shown.
-author: Tommaso Casaburi (@tomcasaburi)
+author: Tommaso Casaburi (@tomcasaburi), Rinse (@Rinse12)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/16
 status: Draft
 type: Standards Track
