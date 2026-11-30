@@ -33,21 +33,29 @@ To refresh the community-list names, run `node assets/bsip-13/collect-list-names
 on a clean checkout. To add a name an owner sent, add `{ "name": "x.bso" }` to `owners` in
 `supplied-names.json` and rebuild.
 
-## Preliminary list and announcement
+## Final list
+
+`seed-list.json` and `seed-tree.json` in this directory are the final seed list, at snapshot block
+`S` = 26526547 (2026-11-30 07:18:47 UTC).
+
+- It has 138 entries: 94 names in use, 1 ancestor and 43 reserved names. It has no unmapped nodes
+  and no candidate that needs manual review.
+- `SEED_ROOT` is `0xab167d09136f4ee8dc77c5005235e879e63173d069baf7b48ebdbd8ff3040bee` and
+  `SEED_COUNT` is 138.
+- The entries, and so the root, are the same as in the preliminary list's last revision: no name
+  came into use, changed holder or changed its record between the two blocks.
+
+### Preliminary list and announcement
 
 BSIP-13 requires the maintainers to publish and announce a preliminary seed list before the final
 one, and to leave owners time to supply missing names.
 
-- The preliminary list is `seed-list.json` and `seed-tree.json` in this directory, at block
-  26444681 (2026-11-18). It has no unmapped nodes.
+- The preliminary list was built at block 26444681 (2026-11-18). It had no unmapped nodes.
 - It was announced on 2026-11-26: <https://x.com/bitsocialnet/status/2125992727858823664>. The
-  announcement says the final snapshot is taken no earlier than 2026-11-29.
+  announcement said the final snapshot would be taken no earlier than 2026-11-29.
 - The announced list had 119 entries. On 2026-11-26, after the announcement, 19 reserved names were
-  added, which changes no name in use: the list has 138 entries since.
-- To report a missing or wrong name, open an issue on
-  [bitsocialnet/BSIPs](https://github.com/bitsocialnet/BSIPs/issues).
-
-The files are replaced by the final list once block `S` is fixed.
+  added, which changed no name in use: the list has had 138 entries since.
+- No owner supplied a name: `owners` in `supplied-names.json` is empty.
 
 ## How names are found
 
