@@ -149,9 +149,13 @@ a profile as the community it is.
    NOT send the author's private key to the operator, to a node, or to any other endpoint. A user MAY
    choose to back the key up or sync it through a service; the client MUST NOT make that a condition
    of use.
-2. The client MUST let the user export each author private key it holds, in a documented form, and
-   MUST let the user import a key exported by another client. Export MUST NOT depend on the
-   operator's permission or on the operator's servers being reachable.
+2. The client MUST let the user export each author private key it holds as a **bare key**: the
+   32-byte Ed25519 private key as a base64 string in the standard alphabet without `=` padding, the
+   encoding [BSIP-2](./bsip-2.md#signatures) uses for public keys. It MUST let the user import a
+   bare key. A client MAY also export and import richer forms, such as an account file that carries
+   settings and subscriptions, and MUST document each form it offers.
+3. Export MUST NOT depend on the operator's permission, or on any request to the operator's servers
+   beyond loading the client itself.
 
 The key of a community the user runs is held by the node that runs it
 ([BSIP-17](./bsip-17.md#running-local-communities)). Keeping a community's identity independent of
@@ -210,20 +214,23 @@ from outside the program, as [Checking a client](#checking-a-client) describes.
 
 A person with a node of their own can check a client without its source code. The node has to be
 reachable by the client under test: dialable over a transport that client has, or seeded
-([BSIP-16](./bsip-16.md#making-records-reachable)). A client that reports the community as
-unreachable from this client ([BSIP-16](./bsip-16.md#failures)) is describing the node, and has not
-failed the check.
+([BSIP-16](./bsip-16.md#making-records-reachable)). The person confirms this first, for example by
+opening the community in another client that uses the same transports. Until it is confirmed, a
+report that the community is unreachable from this client ([BSIP-16](./bsip-16.md#failures)) says
+nothing about the client under test. Once it is confirmed, a client that still reports the community
+as unreachable, not found, or failed to load has failed step 1.
 
 1. Create a community on the node, unrelated to the client's operator and absent from every list,
-   and configure it to meet the client's published kind criteria, if it has any. Open it in the
-   client by its key address. Its posts and replies appear (requirement 1). Do the same with a
-   second community at another address.
+   and configure it to meet the client's published kind criteria, if it has any. Publish a post and
+   a reply to it from the node or from another client, in a form those criteria accept. Open the
+   community in the client under test by its key address. The post and the reply appear
+   (requirement 1). Do the same with a second community at another address.
 2. If the client publishes, publish a post and a reply to it from the client. They appear in the
    community's records, subject only to the community's challenge (requirement 2).
-3. If the client holds an author key, export it and import it into a second client. Publish from
-   there; the community sees the same author. Then export a key from the second client, import it
-   into the client under test, and publish with it; the community sees that author
-   (requirement 3).
+3. If the client holds an author key, export it as a bare key and import it into a second client.
+   Publish from there; the community sees the same author. Then export a bare key from the second
+   client, import it into the client under test, and publish with it; the community sees that
+   author (requirement 3).
 4. For a thin client, point it at the person's own node and repeat step 1, and step 2 where it
    applies. For a full client, replace its default endpoints and repeat them (requirement 4).
 5. Open a community the client is known to block, if there is one. The client says that it blocked
@@ -285,9 +292,9 @@ keeps the key private; see [Security Considerations](#security-considerations).
 
 ### Open questions
 
-- **Account export format.** Requirement 3 asks for a documented form, not a shared one. A common
-  account file, so that an export from one client imports into any other without conversion, needs
-  its own BSIP.
+- **Account file.** Requirement 3 makes the bare key the one form every client exports and imports.
+  A common account file, so that an export from one client restores the display name,
+  subscriptions, and settings in another, needs its own BSIP.
 - **A shared vocabulary of kinds.** Each client publishes its own kind criteria, so an owner who
   wants a community to open in two imageboard clients may have to meet two sets. Whether
   `suggested.uiType` or another field should carry shared kind names, so that a community declares
@@ -321,7 +328,10 @@ client.
   signing as that key address. An author who uses a name can point the name at a new key, after
   which the leaked key no longer verifies for that name
   ([BSIP-10](./bsip-10.md#verifying-an-author-name)). Export MUST be started by the user, and a
-  client SHOULD warn what the file is and SHOULD offer to encrypt it.
+  client SHOULD warn what the file is and SHOULD offer to encrypt it. A hosted web client holds the
+  key in browser storage under its operator's origin, and if that origin stops serving the client
+  the key is out of reach. Such a client SHOULD prompt the user to export the key when it is
+  created.
 - **Changing endpoints.** The node a thin client uses sees everything the user reads and publishes
   and can forge what the client displays ([BSIP-17](./bsip-17.md#security-considerations)); a chain
   provider can make any name verify for any key ([BSIP-10](./bsip-10.md#security-considerations)). A
