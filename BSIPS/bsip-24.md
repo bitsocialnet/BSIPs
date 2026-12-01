@@ -110,7 +110,7 @@ and no others:
 
 | Member | Required | Meaning |
 | --- | --- | --- |
-| `chainId` | yes | The chain ID, as a JSON number that is a positive integer. Never a string |
+| `chainId` | yes | The chain ID, as a JSON number that is a positive integer of at most 9007199254740991 (2^53 − 1). Never a string |
 | `type` | yes | `"native"`, `"erc20"` or `"erc721"` |
 | `address` | for `erc20` and `erc721` | The token contract. MUST be absent for `native` |
 | `minAmount` | no | The smallest tip accepted. MUST be absent for `erc721` |
@@ -135,6 +135,8 @@ Rules for the whole list:
 - An address is `0x` followed by 40 hexadecimal digits, never a name. An address with letters in both
   cases MUST carry a valid [EIP-55](https://eips.ethereum.org/EIPS/eip-55) checksum. All lowercase is
   valid.
+- A chain ID above 2^53 − 1 cannot be used with this contract. JSON parsers disagree about numbers
+  above that limit, so two implementations could read two different chains from the same text.
 - There is no chain ticker anywhere in this contract. An entry that carries `chainTicker`, or any
   other member not listed above, makes the list invalid.
 
@@ -192,7 +194,7 @@ index of the tipping challenge, holding JSON text.
 
 | Member | Required | Meaning |
 | --- | --- | --- |
-| `chainId` | yes | The chain ID the transactions are on, as a JSON number |
+| `chainId` | yes | The chain ID the transactions are on, as a JSON number with the same limits as in the token list |
 | `txHash` | yes | The transaction that carries the tip: `0x` followed by 64 hexadecimal digits |
 | `feeTxHash` | no | The transaction that carries the fee, when it is not `txHash`. Absent when no fee is owed or the fee is in the tip's own transaction |
 
@@ -246,11 +248,16 @@ hold, and MUST reject the publication otherwise:
 A community SHOULD say which rule failed in the `challengeErrors` of the `CHALLENGEVERIFICATION`. The
 wording is not specified.
 
-A rejection marks no transaction as used. A client that is rejected for a reason that can pass later,
-such as too few confirmations, publishes the same signed publication again with the same claim. A
-community MAY hold a transaction for the publication that first claimed it for a limited time, so that
-a retry of that publication succeeds and a different publication claiming the same transaction does
-not.
+A rejection by the tipping challenge marks no transaction as used. A client that is rejected for a
+reason that can pass later, such as too few confirmations, publishes again with the same claim.
+
+A claim can pass the tipping challenge while the publication still fails, for example at another
+challenge. A community MAY hold the claimed transactions for that publication, so that a retry of it
+succeeds and a different publication claiming the same transaction does not. A hold MUST end no later
+than 15 minutes after it was placed unless the publication was accepted. This matters because a
+community rejects a publication whose `timestamp` is more than five minutes from its clock
+([BSIP-4](./bsip-4.md#publication-acceptance)), so a late retry has to be a newly signed publication,
+which a hold treats as a different one.
 
 On acceptance the community writes the [tip record](#the-tip-record). A reply that is accepted without
 a claim, or whose author is excused from the tipping challenge, gets no tip record.
@@ -372,12 +379,20 @@ reached the recipient.
 
 | Fee is paid in | Where the community looks |
 | --- | --- |
-| An ERC-20 | A `Transfer` event of that token from a proven wallet of the tipper to the fee recipient, in `feeTxHash` when given, else in `txHash`. It MUST be a different event from the tip |
+| An ERC-20 | The first `Transfer` event, in log order, of that token from a proven wallet of the tipper to the fee recipient, of at least the fee owed, that is not the tip's own event. It is looked for in `feeTxHash` when given, else in `txHash` |
 | The native coin | `feeTxHash` MUST be given and MUST differ from `txHash`. That transaction MUST be sent by a proven wallet of the tipper to the fee recipient with a value of at least the fee owed |
 
 The fee transaction MUST pass the checks the tip transaction passes: mined, succeeded,
 [sent by a proven wallet of the tipper](#the-sender), ending with the
 [parent binding](#the-parent-binding), and with the required [confirmations](#confirmations).
+
+The `fee.amount` of the tip record is the amount of that event, or the value of the native fee
+transaction.
+
+When the tip and its fee share a transaction, the tip's transfer MUST come before the fee's in log
+order. The tip is the first matching transfer ([Finding the tip](#finding-the-tip)), so when the fee
+recipient is also a proven wallet of the recipient, which happens when a community's owner is tipped,
+a fee placed first would be read as the tip.
 
 When no fee is owed, a community MUST ignore `feeTxHash`: it does not read that transaction, check it
 or mark it as used.
@@ -436,7 +451,25 @@ A client MAY offer a tip on a comment only when all of these hold:
 - the community has a [tipping challenge](#identifying-the-contract) with a valid token list;
 - the user has at least one proven wallet, and the client holds the key that sends from it;
 - the comment's author has a proven wallet to pay, chosen as below;
-- the comment was not signed by the user's own key.
+- the comment was not signed by the user's own key;
+- the user is not excused from the tipping challenge, as far as the client can tell (see below);
+- the community will not replace the user's identity on the reply (see below).
+
+**Excused authors.** The tipping challenge does not run for an author matched by one of its `exclude`
+items ([BSIP-3](./bsip-3.md#anti-spam-configuration)), and a reply it did not run for gets no tip
+record, however valid the payment. A client MUST NOT offer a tip when it can determine that the user
+matches an `exclude` item of the tipping challenge for a reply, for example by a role the user holds
+in the community. Some items depend on facts only the community knows. When the client cannot rule a
+match out, it SHOULD tell the user that the tip may not be recorded before any money is sent. A
+community SHOULD NOT configure `exclude` on its tipping challenge: the challenge prompts nobody, so
+excusing an author from it only stops that author's tips from being recorded.
+
+**Communities that replace author identities.** When a community sets `pseudonymityMode`
+([BSIP-2](./bsip-2.md#pseudonymity)), it stores and serves the reply of an author who is not an
+owner, admin or moderator under another key and without `author.wallets`. The community can accept
+such a tip, but no client can ever [wallet-check](#displaying-a-tip) it, so it is never displayed. A
+client MUST NOT offer a tip when the community sets `pseudonymityMode` and the user holds none of
+those roles.
 
 A client MUST verify the recipient's wallet proof itself before it sends money
 ([BSIP-22](./bsip-22.md#clients)). The community checks the same proof, but only after the money has
@@ -457,14 +490,17 @@ When no entry qualifies, the client MUST NOT offer a tip.
 - Every transaction MUST be [sent by a proven wallet of the user](#the-sender) and MUST end with the
   [parent binding](#the-parent-binding) built from the `cid` of the comment being tipped, exactly as
   it will appear in the reply's `parentCid`. Nothing follows the suffix.
+- The client MUST NOT send a tip below the token entry's `minAmount`. Such a tip reaches the
+  recipient and can never be accepted.
 - The fee owed is computed [with integers](#the-token-list).
 - A native tip and a native fee are two direct sends. A fee can share the tip's transaction only in a
-  batch that the client builds and the user's wallet sends.
+  batch that the client builds and the user's wallet sends, with the tip's transfer placed before the
+  fee's ([The fee](#the-fee)).
 - The client SHOULD simulate the tip transaction and the fee transaction, with the suffix in place,
   before it sends either, and SHOULD check that the wallet's balance covers both and their gas. A
   receiver with code, or a token contract that rejects trailing calldata, makes a transaction revert.
-- The client SHOULD send the fee first and the tip second, so that a tip is never out while its fee
-  cannot be paid. For a token fee the client SHOULD check that the receipt holds the fee's `Transfer`
+- When the fee is its own transaction, the client SHOULD send the fee transaction first and the tip
+  transaction second, so that a tip is never out while its fee cannot be paid. For a token fee the client SHOULD check that the receipt holds the fee's `Transfer`
   event: some tokens return `false` instead of reverting.
 
 A wallet's own send screen does not add the suffix, so under this contract the client builds and
@@ -476,11 +512,16 @@ sends the transactions itself, from a wallet whose key it holds.
   community requires on that chain ID, then publishes the reply with the
   [claim](#the-tip-claim) keyed by the index of the tipping challenge.
 - The client MUST NOT put a `tip` member in the comment.
-- When the publication is rejected for a reason that can pass later, the client publishes the same
-  signed publication again with the same claim. The community counts confirmations on its own
-  endpoint, which can be a block behind the client's.
-- The client SHOULD keep the transaction hashes until the reply is accepted. The claim can be
-  published at any later time.
+- When the publication is rejected for a reason that can pass later, the client publishes again with
+  the same claim. The community counts confirmations on its own endpoint, which can be a block behind
+  the client's.
+- A retry within five minutes of the reply's `timestamp` SHOULD be the same signed publication. After
+  that the community rejects it as too old ([BSIP-4](./bsip-4.md#publication-acceptance)), so the
+  client signs the reply again with a new `timestamp` and sends the same claim. If that is rejected
+  because the transaction is held for the earlier publication, the client retries once the
+  [hold](#acceptance) has ended, at most 15 minutes after the earlier attempt.
+- The client SHOULD keep the transaction hashes until the reply is accepted. The payment does not
+  expire: the claim can be published with a newly signed reply at any later time.
 
 #### Displaying a tip
 
@@ -558,6 +599,12 @@ acceptance again: the token list, `minAmount`, the fee and the fee recipient can
 tip was accepted, and a client MUST NOT fail a tip because the community's current options would not
 accept it. For the same reason a client cannot check that the fee was the fee owed, or that a record
 without `fee` owed none.
+
+For a token, the procedure shows that the token contract emitted the recorded `Transfer` event. It
+does not show that a balance moved: a contract can emit an event and move nothing. So a chain-verified
+token tip is worth as much as the client's trust in that token contract, which is one more reason to
+recognize tokens from a trusted source ([Totals and counts](#totals-and-counts)). A chain-verified
+native tip has no such limit: the value of a successful transaction did move.
 
 A tip record that the client tried to verify and that does not pass MUST NOT be displayed as
 chain-verified, whatever the comment update says, and SHOULD be left out of totals. A client that
@@ -661,8 +708,9 @@ private `rpcUrls` option, the checks made when settings are saved, state and log
 ## Security Considerations
 
 **What a displayed tip proves.** A tip record is the community's statement. Wallet-checked, it proves
-two addresses belong to two authors and nothing about money. Chain-verified, it proves a payment that
-the community cannot have invented. Clients that do not read the chain should make their displays
+two addresses belong to two authors and nothing about money. Chain-verified, it proves a transaction that
+the community cannot have invented: a native payment, or a `Transfer` event of the named token
+contract, which is a payment when that contract is an honest token. Clients that do not read the chain should make their displays
 match what they checked ([Displaying a tip](#displaying-a-tip)).
 
 **A community can hide a tip.** It can decline to write a tip record, or remove one. The payment has
@@ -702,10 +750,14 @@ there is no refund.
 
 **Authors hidden by the community.** A community that replaces author identities
 ([BSIP-2](./bsip-2.md#pseudonymity)) serves comments without the author's wallets. Such a comment has
-no proven wallet, so tipping does not work there.
+no proven wallet, so it cannot be tipped, and a tip paid by such an author is accepted but can never
+be displayed. Tipping there works only between owners, admins and moderators, whose identities are
+kept. The rule in [Offering a tip](#offering-a-tip) keeps a client from sending money into the second
+case.
 
 **Excused authors.** The tipping challenge does not run for an author the community excuses from it.
-Their tip gets no record, and the check in
+Their tip gets no record, which is why a client does not offer a tip to a user it knows is excused
+([Offering a tip](#offering-a-tip)), and the check in
 [A comment cannot carry `tip`](#a-comment-cannot-carry-tip) does not run for them, which is why
 clients read the comment update only.
 
