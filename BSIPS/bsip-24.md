@@ -489,6 +489,12 @@ A client reads a tip only from the `tip` field of a **comment update** whose sig
 itself, whatever its name: in a community that does not apply this BSIP, an author can sign a comment
 with any `tip` member they like.
 
+A tip record is judged by the contract it names. A client displays a `tipping/v1` record under this
+BSIP whether or not the community still publishes `tipping/v1/tokens`: the options say what a
+community accepts now, and a community that has moved to a later contract, or has stopped accepting
+tips, can still serve records it wrote under this one. A client that implements several versions
+applies to each record the BSIP its `contract` names.
+
 Before a client displays a tip record as a tip, the record MUST be **wallet-checked**. All of these
 hold:
 
