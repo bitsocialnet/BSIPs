@@ -2,7 +2,7 @@
 bsip: 24
 title: Tipping (tipping/v1)
 description: How a community verifies a wallet-to-wallet tip attached to a reply, and how clients pay, check and display it.
-author: Rinse (@Rinse12)
+author: Rinse (@Rinse12), Tommaso Casaburi (@tomcasaburi)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/70
 status: Draft
 type: Standards Track
@@ -20,11 +20,11 @@ between the two authors' proven wallets that names the tipped comment, accepts t
 **tip record** into the reply's comment update.
 
 This BSIP specifies that arrangement as a contract named `tipping/v1`: the options a community
-publishes to say which tokens it accepts, the claim a client sends, the rules a community applies to
-it, the record it writes, and what a client does to offer a tip, pay it, check it and display it.
-There is no tipping contract on any chain and no chain of its own. A payment is a native coin send, an
-ERC-20 transfer or an ERC-721 transfer on an existing EVM chain, with a 65-byte suffix that names the
-tipped comment.
+publishes to say which tokens it accepts and which fees a tip owes, the claim a client sends, the
+rules a community applies to it, the record it writes, and what a client does to offer a tip, pay it,
+check it and display it. There is no tipping contract on any chain and no chain of its own. A payment
+is a native coin send, an ERC-20 transfer or an ERC-721 transfer on an existing EVM chain, with a
+65-byte suffix that names the tipped comment.
 
 This BSIP defines `tipping/v1` only. A later version is a different contract and is specified in its
 own BSIP.
@@ -70,20 +70,32 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
   accepted.
 - **Proven wallet** — an address an author has proven under [BSIP-22](./bsip-22.md). See
   [Proven wallets](#proven-wallets).
+- **Fee** — a payment a token entry requires on top of a tip, to an address the entry names. See
+  [Fees](#fees).
+- **Fee recipient** — the address a fee is paid to.
+- **Burn address** — one of the two addresses in [Burn addresses](#burn-addresses).
 - **Chain ID** — the EIP-155 chain ID of an EVM chain, as a number.
 - **Smallest unit** — the unit in which a token contract counts balances, for example wei for ETH.
 
-Addresses are compared without regard to letter case everywhere in this BSIP.
+### Addresses
+
+An address is `0x` followed by 40 hexadecimal digits, never a name. An address with letters in both
+cases MUST carry a valid [EIP-55](https://eips.ethereum.org/EIPS/eip-55) checksum. All lowercase is
+valid.
+
+Addresses are compared without regard to letter case everywhere in this BSIP. Several objects in
+this BSIP are keyed by an address. An implementation MUST bring a key to one form, for example
+lowercase, before it looks the key up or compares it, whatever form the key was written in. Two keys
+of one object that are the same address in different forms make that object invalid.
 
 ### Identifying the contract
 
 A community that accepts tips publishes these `publicOptions` on its tipping challenge. Option values
-are strings ([BSIP-3](./bsip-3.md#anti-spam-configuration)); two of them hold JSON text.
+are strings ([BSIP-3](./bsip-3.md#anti-spam-configuration)) that hold JSON text.
 
 | Public option | Required | Value |
 | --- | --- | --- |
 | `tipping/v1/tokens` | yes | JSON text of the [token list](#the-token-list) |
-| `tipping/v1/feeRecipient` | when any token has a fee | The address that receives the community fee |
 | `tipping/v1/minConfirmations` | no | JSON text of an object from chain ID to the [confirmations](#confirmations) a claimed transaction needs |
 
 The key `tipping/v1/tokens` is what identifies the contract. A community MUST NOT publish it on a
@@ -96,10 +108,13 @@ The tipping challenge of a community is the first entry of `challenges`, in arra
 the value of that key is not a valid token list, the community accepts no tips, and a client MUST NOT
 treat the community as broken for it.
 
-`tipping/v1/feeRecipient` is `0x` followed by 40 hexadecimal digits. A community MUST publish it when
-any token has a fee and MUST NOT publish it otherwise. A community that requires more than one
-confirmation on any chain MUST publish `tipping/v1/minConfirmations`, so that a client knows how long
-to wait.
+A community that requires more than one confirmation on any chain MUST publish
+`tipping/v1/minConfirmations`, so that a client knows how long to wait.
+
+A community MUST NOT configure `exclude` on its tipping challenge. A challenge does not run for an
+author its `exclude` matches ([BSIP-3](./bsip-3.md#anti-spam-configuration)), so such an author's tip
+would be paid and never recorded, and the tipping challenge prompts nobody, so there is nothing to be
+excused from.
 
 A community MUST NOT publish the RPC endpoints it reads chains from. They often contain an API key.
 
@@ -114,27 +129,28 @@ and no others:
 | `type` | yes | `"native"`, `"erc20"` or `"erc721"` |
 | `address` | for `erc20` and `erc721` | The token contract. MUST be absent for `native` |
 | `minAmount` | no | The smallest tip accepted. MUST be absent for `erc721` |
-| `fee` | no | The community fee for a tip in this token. Absent when the community charges none |
+| `fees` | no | The [fees](#fees) a tip in this token owes. Absent when it owes none |
 
-`fee` is one of:
+`fees` is an object with one or two members. Each key is a fee recipient, and each value says what
+that recipient is owed:
 
-| Shape | Allowed for | Meaning |
+| Value | Allowed for | Meaning |
 | --- | --- | --- |
-| `{ "percent": "2.5" }` | `native`, `erc20` | A percentage of the tip, paid in the same token, on top of the tip |
-| `{ "amount": "500" }` | `native`, `erc20` | A flat amount per tip, paid in the same token |
-| `{ "amount": "1000000", "token": "0x…" }` | `erc721` | A flat amount per tip, paid in the named ERC-20 on the same chain. `token` is REQUIRED here and MUST be absent elsewhere |
+| `{ "percent": "2.5" }` | `native`, `erc20` | A percentage of the tip, paid in the tipped token |
+| `{ "amount": "500" }` | `native`, `erc20` | A flat amount per tip, paid in the tipped token |
+| `{ "amount": "500" }` | `erc721` | A flat amount per tip, paid in the chain's native coin |
+| `{ "amount": "1000000", "token": "0x…" }` | `erc721` | A flat amount per tip, paid in the named ERC-20 on the same chain. `token` MUST be absent on `native` and `erc20` entries |
 
 Rules for the whole list:
 
-- Every amount (`minAmount`, `fee.amount`) is a string holding an unsigned decimal integer in the
+- Every amount (`minAmount`, a fee's `amount`) is a string holding an unsigned decimal integer in the
   token's smallest unit. There are no decimal fractions, so nothing is rounded.
-- `fee.percent` is a string holding a decimal number with at most 4 digits after the point, greater
-  than 0 and at most 100.
+- A fee's `percent` is a string holding a decimal number with at most 4 digits after the point,
+  greater than 0 and at most 100.
 - A token appears once. Two entries with the same `chainId` and `address`, or two `native` entries
   with the same `chainId`, make the list invalid.
-- An address is `0x` followed by 40 hexadecimal digits, never a name. An address with letters in both
-  cases MUST carry a valid [EIP-55](https://eips.ethereum.org/EIPS/eip-55) checksum. All lowercase is
-  valid.
+- Every address, including each key of `fees`, follows [Addresses](#addresses). A `fees` object with
+  no member, with more than two, or with two keys that are the same address, makes the list invalid.
 - A chain ID above 2^53 − 1 cannot be used with this contract. JSON parsers disagree about numbers
   above that limit, so two implementations could read two different chains from the same text.
 - There is no chain ticker anywhere in this contract. An entry that carries `chainTicker`, or any
@@ -143,26 +159,24 @@ Rules for the whole list:
 A community MUST NOT publish a list that breaks these rules. A client MUST NOT offer a tip in a token
 whose entry it cannot read under these rules.
 
-The fee owed for a tip of `amount` is:
-
-- `fee.amount`, for a flat fee;
-- `floor(amount × percent / 100)`, for a percentage fee. With `percent` written as an integer count
-  of ten-thousandths (`"2.5"` is `25000`), that is `amount × count / 1000000` in integer division.
-
-Fees MUST be computed with integers. When the fee owed is 0, no fee is owed. Paying more than the fee
-owed is allowed.
-
 An ERC-20 `transfer` of 0 succeeds and emits a `Transfer` event, so on an `erc20` entry without
 `minAmount` it is a valid tip of `"0"`, and a percentage fee on it is 0. A community SHOULD set
 `minAmount` on every `native` and `erc20` entry.
 
-Example. The first ERC-20 is $BSO on Ethereum mainnet. The other contract addresses are placeholders:
+Example. The ERC-20 is $BSO on Ethereum mainnet: a tip in it owes 2.5% to one address and has 1%
+burned. The other addresses are placeholders:
 
 ```json
 [
-  { "chainId": 1, "type": "native", "minAmount": "1000000000000000", "fee": { "percent": "2" } },
-  { "chainId": 1, "type": "erc20", "address": "0xB50cea4c109dc223A10d44c14f521CaeD91DaB5A", "minAmount": "1000000000000000000", "fee": { "percent": "2.5" } },
-  { "chainId": 1, "type": "erc721", "address": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0001", "fee": { "amount": "1000000", "token": "0xB50cea4c109dc223A10d44c14f521CaeD91DaB5A" } },
+  { "chainId": 1, "type": "native", "minAmount": "1000000000000000",
+    "fees": { "0xcccccccccccccccccccccccccccccccccccc0001": { "percent": "1" } } },
+  { "chainId": 1, "type": "erc20", "address": "0xB50cea4c109dc223A10d44c14f521CaeD91DaB5A", "minAmount": "1000000000000000000",
+    "fees": {
+      "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001": { "percent": "2.5" },
+      "0x0000000000000000000000000000000000000000": { "percent": "1" }
+    } },
+  { "chainId": 1, "type": "erc721", "address": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0001",
+    "fees": { "0xcccccccccccccccccccccccccccccccccccc0001": { "amount": "100000000000000" } } },
   { "chainId": 8453, "type": "native" }
 ]
 ```
@@ -186,18 +200,27 @@ An author's proven wallets are the addresses of the entries of `author.wallets`
 
 A tip is a reply to the comment being tipped. The claim is a pre-emptive challenge answer
 ([BSIP-4](./bsip-4.md#the-exchange)): the entry of the request's `challengeAnswers` whose key is the
-index of the tipping challenge, holding JSON text.
+index of the tipping challenge, holding JSON text of this object:
 
 ```json
-{ "challengeAnswers": { "2": "{\"chainId\":1,\"txHash\":\"0x…\",\"feeTxHash\":\"0x…\"}" } }
+{
+  "chainId": 1,
+  "txHash": "0x…",
+  "feeTxHashes": { "0x0000000000000000000000000000000000000000": "0x…" }
+}
 ```
 
 | Member | Required | Meaning |
 | --- | --- | --- |
 | `chainId` | yes | The chain ID the transactions are on, as a JSON number with the same limits as in the token list |
 | `txHash` | yes | The transaction that carries the tip: `0x` followed by 64 hexadecimal digits |
-| `feeTxHash` | no | The transaction that carries the fee, when it is not `txHash`. Absent when no fee is owed or the fee is in the tip's own transaction |
+| `feeTxHashes` | no | An object from a fee recipient to the hash of the transaction that carries that recipient's fee, for each fee that is not in `txHash` |
 
+- A fee recipient that is not a key of `feeTxHashes`, or whose value equals `txHash`, has its fee
+  looked for in `txHash`. `feeTxHashes` is never an array and never holds `null`.
+- The keys follow [Addresses](#addresses). A community MUST reject a claim whose `feeTxHashes` has
+  more than two members or two keys that are the same address.
+- Two recipients MAY be given the same transaction.
 - A community MUST reject a claim that is not JSON text of an object, or that has a member other than
   these three.
 - A community reads the claim only at the tipping challenge's own index. A reply with no answer at
@@ -216,9 +239,8 @@ has a top-level member named `tip`. The tipping challenge applies this check fir
 it runs for, with or without a claim. A claim sent with such a comment is not verified, and its
 transactions are not marked as used.
 
-The check does not run for an author the community excuses from the tipping challenge with an
-`exclude` rule, and it never ran for comments accepted before the challenge was configured. So it does
-not replace the client rule in [Displaying a tip](#displaying-a-tip).
+The check never ran for comments accepted before the challenge was configured. So it does not replace
+the client rule in [Displaying a tip](#displaying-a-tip).
 
 ### Acceptance
 
@@ -241,9 +263,9 @@ hold, and MUST reject the publication otherwise:
 12. It moves an accepted token from a proven wallet of the tipper to a proven wallet of the
     recipient. See [Finding the tip](#finding-the-tip).
 13. The amount is at least the entry's `minAmount`, when set.
-14. The fee, when one is owed, was paid. See [The fee](#the-fee).
-15. Neither `txHash` nor the fee transaction has backed another accepted tip on that chain ID in this
-    community.
+14. Every fee the entry owes was paid. See [Fees](#fees).
+15. Neither `txHash` nor a transaction that carries one of the tip's fees has backed another accepted
+    tip on that chain ID in this community.
 
 A community SHOULD say which rule failed in the `challengeErrors` of the `CHALLENGEVERIFICATION`. The
 wording is not specified.
@@ -260,7 +282,7 @@ community rejects a publication whose `timestamp` is more than five minutes from
 which a hold treats as a different one.
 
 On acceptance the community writes the [tip record](#the-tip-record). A reply that is accepted without
-a claim, or whose author is excused from the tipping challenge, gets no tip record.
+a claim gets no tip record.
 
 ### The chain
 
@@ -295,9 +317,9 @@ that is later replaced can stay in the comment update with no payment behind it.
 
 ### The parent binding
 
-A plain transfer names no comment. So every transaction a claim names, the tip transaction and the
-fee transaction when there is one, MUST end with a fixed 65-byte suffix that names the parent
-comment. The binding is part of the contract: a community cannot turn it off.
+A plain transfer names no comment. So every transaction a claim names, the tip transaction and each
+transaction that carries a fee, MUST end with a fixed 65-byte suffix that names the parent comment.
+The binding is part of the contract: a community cannot turn it off.
 
 The suffix is an [ERC-8021](https://eip.tools/eip/8021) schema-2 suffix whose CBOR map
 holds one metadata entry, `m["bso-tip"]`, with the 32 bytes of a hash:
@@ -330,9 +352,9 @@ that carries anything after it, such as an ERC-8021 builder code, does not verif
 Where the suffix goes:
 
 - **Native coin.** The transaction's `data` is the suffix.
-- **ERC-20 and ERC-721.** The `transfer` or `transferFrom` calldata, followed by the suffix. The ABI
-  decoder ignores trailing calldata, so the call runs as usual. A token contract that rejects trailing
-  calldata cannot be tipped.
+- **A call to a token contract.** The calldata of `transfer`, `transferFrom` or `burn`, followed by
+  the suffix. The ABI decoder ignores trailing calldata, so the call runs as usual. A token contract
+  that rejects trailing calldata cannot be tipped.
 - **A batch.** The outer transaction's `input` ends with the suffix.
 
 ### The sender
@@ -371,36 +393,94 @@ proven wallets of the tipper.
 Native coin is recognized only as a direct send. Coin moved by an inner call emits no event and is
 not a tip under this contract.
 
-### The fee
+**The tip comes first in a shared transaction.** A fee recipient can also be a proven wallet of the
+recipient, for example when a community's owner, who receives a fee, is tipped. A batch then holds two
+transfers of one token between the same two addresses, the tip and the fee, and rule 2 can tell them
+apart only by position. So when a tip and one or more of its fees share a transaction, the tip's
+transfer MUST come before the fees' in log order. The fees can follow in any order. Transactions that
+are separate can be sent and mined in any order.
 
-The fee is a second transfer, on the same chain ID, from any proven wallet of the tipper to
-`tipping/v1/feeRecipient`, of at least the fee owed. It is paid on top of the tip: the tip is what
-reached the recipient.
+### Fees
 
-| Fee is paid in | Where the community looks |
+A token entry can require up to two fees. Each has its own recipient, the key it sits under in the
+entry's `fees`, and is paid on top of the tip: the tip is what reached the recipient of the tip, and
+the tipper pays the tip and every fee.
+
+**The amount owed.** Each fee is computed from the tip alone. No fee is a share of another.
+
+- A flat fee owes its `amount`.
+- A percentage fee owes `floor(tip × percent / 100)`. With `percent` written as an integer count of
+  ten-thousandths (`"2.5"` is `25000`), that is `tip × count / 1000000` in integer division.
+
+Fees MUST be computed with integers. A fee that comes to 0 is not owed. Paying more than a fee owes
+is allowed.
+
+**What a fee is paid in.**
+
+| Entry `type` | Fee value | Paid in |
+| --- | --- | --- |
+| `native` | either | The native coin |
+| `erc20` | either | The tipped ERC-20 |
+| `erc721` | `amount` without `token` | The native coin |
+| `erc721` | `amount` with `token` | That ERC-20 |
+
+**Where the community looks.** Every fee is a transfer of its own, on the claim's chain ID, from any
+proven wallet of the tipper to the fee's recipient, of at least the amount owed. The transaction that
+carries a fee is the one [`feeTxHashes`](#the-tip-claim) gives for its recipient, else `txHash`.
+
+| Fee is paid in | The fee is |
 | --- | --- |
-| An ERC-20 | The first `Transfer` event, in log order, of that token from a proven wallet of the tipper to the fee recipient, of at least the fee owed, that is not the tip's own event. It is looked for in `feeTxHash` when given, else in `txHash` |
-| The native coin | `feeTxHash` MUST be given and MUST differ from `txHash`. That transaction MUST be sent by a proven wallet of the tipper to the fee recipient with a value of at least the fee owed |
+| An ERC-20 | The first `Transfer` event of that token, in log order, in the fee's transaction, from a proven wallet of the tipper to the fee's recipient, of at least the amount owed, that is not the tip's own event |
+| The native coin | A transaction other than `txHash`, sent by a proven wallet of the tipper to the fee's recipient, with a value of at least the amount owed. `feeTxHashes` MUST therefore name it |
 
-The fee transaction MUST pass the checks the tip transaction passes: mined, succeeded,
-[sent by a proven wallet of the tipper](#the-sender), ending with the
-[parent binding](#the-parent-binding), and with the required [confirmations](#confirmations).
+- A transaction that carries a fee MUST pass the checks the tip transaction passes: mined, succeeded,
+  [sent by a proven wallet of the tipper](#the-sender), ending with the
+  [parent binding](#the-parent-binding), and with the required [confirmations](#confirmations).
+- Two ERC-20 fees MAY share a transaction, with each other or with the tip. A native fee is always a
+  transaction of its own, so a native tip with two fees is three transactions.
+- A key of `feeTxHashes` that is not the recipient of a fee the tip owes is ignored: the community
+  does not read that transaction, check it or mark it as used.
+- The amount written to the tip record is the amount of the event found, or the value of the native
+  transaction.
 
-The `fee.amount` of the tip record is the amount of that event, or the value of the native fee
-transaction.
+**A fee to the zero address.** An ERC-20 fee whose recipient is the zero address is paid by calling
+`burn(uint256)` on the token contract, with the suffix after its calldata. It is found like any other
+ERC-20 fee, by the `Transfer` event from a proven wallet of the tipper to the zero address. Nothing
+checks which function was called. See [Burn addresses](#burn-addresses).
 
-When the tip and its fee share a transaction, the tip's transfer MUST come before the fee's in log
-order. The tip is the first matching transfer ([Finding the tip](#finding-the-tip)), so when the fee
-recipient is also a proven wallet of the recipient, which happens when a community's owner is tipped,
-a fee placed first would be read as the tip.
+**A recipient with code.** A native fee carries the suffix as `data`. An address with code runs that
+code on a send that carries data and may revert. This includes many contract wallets, which accept a
+plain send and reject one with data, and a wallet that has delegated to a smart account through
+EIP-7702. Such a recipient cannot be paid a native fee directly. It can be paid through a contract
+that accepts any send and lets anyone forward the balance to it, and the address of that contract is
+then the fee's recipient. A community SHOULD check that each recipient of a native fee accepts a send
+that carries data.
 
-When no fee is owed, a community MUST ignore `feeTxHash`: it does not read that transaction, check it
-or mark it as used.
+This BSIP does not say who a fee's recipient is or should be. It can be the community's owner, a
+burn address, a fund, or anything else. What a client may conclude from a recipient is in
+[Totals and counts](#totals-and-counts).
 
-The native fee transaction carries the suffix as `data`. An address with code runs that code on a send
-that carries data and may revert, which includes a contract and a wallet that has delegated to a smart
-account through EIP-7702. A community that charges a native fee SHOULD set the fee recipient to an
-address that accepts such a send.
+### Burn addresses
+
+Two addresses are burn addresses under this BSIP. A fee whose recipient is one of them is a **burned
+fee**.
+
+| Address | What a payment to it does |
+| --- | --- |
+| `0x0000000000000000000000000000000000000000` | The zero address. Token contracts emit a `Transfer` to it when a holder destroys tokens. On a token whose `burn(uint256)` does so, the tokens stop existing and the total supply falls |
+| `0x000000000000000000000000000000000000dEaD` | An address for which no key is known. Any token can be transferred to it. The tokens stay there and the total supply does not change |
+
+A payment to either cannot be recovered, which is all that the rules of this BSIP rely on. They
+differ only in what happens to the supply. Native coin sent to either stays at that address.
+
+A community SHOULD use the zero address as an ERC-20 fee's recipient only for a token whose
+`burn(uint256)` emits `Transfer` from the holder to the zero address, lowers the total supply and
+accepts trailing calldata. Many such tokens revert on an ordinary `transfer` to the zero address, so
+`burn` is the only way to pay the fee. Some older tokens accept an ordinary `transfer` to the zero
+address, and there the tokens stay at that address as they would at the second one. For any other
+token a community SHOULD use the second address.
+
+A client MUST NOT describe a fee as burned unless its recipient is one of these two addresses.
 
 ### The tip record
 
@@ -418,20 +498,29 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
   "to": "0x…",              // the recipient's wallet it went to
   "amount": "5000000",      // native and erc20: smallest unit, as a string
   "tokenId": "4242",        // erc721 only, in place of amount
-  "fee": {                  // present only when a fee was owed
-    "txHash": "0x…",
-    "to": "0x…",            // the fee recipient
-    "amount": "125000",     // what was paid
-    "token": "0x…"          // the fee token; absent for a native fee
+  "fees": {                 // present only when at least one fee was owed
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001": {   // the fee's recipient, in lowercase
+      "token": "0x…",       // the ERC-20 the fee was paid in; absent for a native fee
+      "amount": "125000",   // what was paid
+      "txHash": "0x…"       // the transaction that carries it; can equal the tip's txHash
+    },
+    "0x0000000000000000000000000000000000000000": {
+      "token": "0x…",
+      "amount": "50000",
+      "txHash": "0x…"
+    }
   }
 }
 ```
 
 - `contract` is the exact string `tipping/v1`. It names the rules the tip was accepted under, not the
   software, so every implementation of this BSIP writes the same value.
-- Addresses are written with their EIP-55 checksum. Hashes are lowercase.
+- Address values are written with their EIP-55 checksum. The keys of `fees` are written in lowercase.
+  Hashes are lowercase.
 - `amount` and `tokenId` are strings holding unsigned decimal integers. Exactly one of them is
   present.
+- `fees` has one member for each fee that was owed and paid, and at most two. It is absent when no
+  fee was owed.
 - A community MUST NOT write a tip record for a reply it did not accept under
   [Acceptance](#acceptance).
 - A community MAY remove a tip record later. The reply itself is unaffected.
@@ -449,27 +538,12 @@ ignores the `tip` field ([BSIP-5](./bsip-5.md#fields)) and the options.
 A client MAY offer a tip on a comment only when all of these hold:
 
 - the community has a [tipping challenge](#identifying-the-contract) with a valid token list;
+- the tipping challenge's descriptor has no `exclude` items;
 - the user has at least one proven wallet, and the client holds the key that sends from it;
 - the comment's author has a proven wallet to pay, chosen as below;
 - the comment was not signed by the user's own key;
-- the user is not excused from the tipping challenge, as far as the client can tell (see below);
+- the client can pay every fee of the token's entry, including a fee to the zero address;
 - the community will not replace the user's identity on the reply (see below).
-
-**Excused authors.** The tipping challenge does not run for an author matched by one of its `exclude`
-items ([BSIP-3](./bsip-3.md#anti-spam-configuration)), and a reply it did not run for gets no tip
-record, however valid the payment. A client MUST NOT offer a tip when it can determine that the user
-matches an `exclude` item of the tipping challenge for a reply, for example by a role the user holds
-in the community. Some items depend on facts only the community knows. When the client cannot rule a
-match out, it SHOULD tell the user that the tip may not be recorded before any money is sent. A
-community SHOULD NOT configure `exclude` on its tipping challenge: the challenge prompts nobody, so
-excusing an author from it only stops that author's tips from being recorded.
-
-**Communities that replace author identities.** When a community sets `pseudonymityMode`
-([BSIP-2](./bsip-2.md#pseudonymity)), it stores and serves the reply of an author who is not an
-owner, admin or moderator under another key and without `author.wallets`. The community can accept
-such a tip, but no client can ever [wallet-check](#displaying-a-tip) it, so it is never displayed. A
-client MUST NOT offer a tip when the community sets `pseudonymityMode` and the user holds none of
-those roles.
 
 A client MUST verify the recipient's wallet proof itself before it sends money
 ([BSIP-22](./bsip-22.md#clients)). The community checks the same proof, but only after the money has
@@ -483,25 +557,38 @@ MUST choose by this rule, leaving out any entry whose address is a proven wallet
 
 When no entry qualifies, the client MUST NOT offer a tip.
 
+**Communities that replace author identities.** When a community sets `pseudonymityMode`
+([BSIP-2](./bsip-2.md#pseudonymity)), it stores and serves the reply of an author who is not an
+owner, admin or moderator under another key and without `author.wallets`. The community can accept
+such a tip, but no client can ever [wallet-check](#displaying-a-tip) it, so it is never displayed. A
+client MUST NOT offer a tip when the community sets `pseudonymityMode` and the user holds none of
+those roles.
+
 #### Paying
 
 - The client MUST confirm that the endpoint it sends through reports the token entry's `chainId`
   before it sends. A transfer on another chain cannot be verified, and the money has moved anyway.
+- The client MUST NOT send a tip below the token entry's `minAmount`. Such a tip reaches the
+  recipient and can never be accepted.
 - Every transaction MUST be [sent by a proven wallet of the user](#the-sender) and MUST end with the
   [parent binding](#the-parent-binding) built from the `cid` of the comment being tipped, exactly as
   it will appear in the reply's `parentCid`. Nothing follows the suffix.
-- The client MUST NOT send a tip below the token entry's `minAmount`. Such a tip reaches the
-  recipient and can never be accepted.
-- The fee owed is computed [with integers](#the-token-list).
-- A native tip and a native fee are two direct sends. A fee can share the tip's transaction only in a
-  batch that the client builds and the user's wallet sends, with the tip's transfer placed before the
-  fee's ([The fee](#the-fee)).
-- The client SHOULD simulate the tip transaction and the fee transaction, with the suffix in place,
-  before it sends either, and SHOULD check that the wallet's balance covers both and their gas. A
-  receiver with code, or a token contract that rejects trailing calldata, makes a transaction revert.
-- When the fee is its own transaction, the client SHOULD send the fee transaction first and the tip
-  transaction second, so that a tip is never out while its fee cannot be paid. For a token fee the client SHOULD check that the receipt holds the fee's `Transfer`
-  event: some tokens return `false` instead of reverting.
+- The fees owed are computed [with integers](#fees), and the client reads the keys of `fees`
+  whatever form they are written in ([Addresses](#addresses)).
+- Before it sends anything, the client SHOULD show the user the tip, each fee and the address each
+  fee goes to, and SHOULD say when a fee is [burned](#burn-addresses).
+- An ERC-20 fee to the zero address is paid by calling `burn(uint256)` on the token
+  ([Fees](#fees)).
+- A native tip and each native fee are separate direct sends. An ERC-20 fee can share the tip's
+  transaction only in a batch that the client builds and the user's wallet sends, with the tip's
+  transfer placed [before the fees'](#finding-the-tip).
+- Separate transactions can be sent at the same time. The client SHOULD submit the fee transactions
+  before the tip transaction, so that a tip is never out while a fee cannot be paid.
+- The client SHOULD simulate every transaction, with the suffix in place, before it sends any, and
+  SHOULD check that the wallet's balance covers all of them and their gas. A receiver with code, or a
+  token contract that rejects trailing calldata, makes a transaction revert.
+- For an ERC-20 fee the client SHOULD check that the receipt holds the fee's `Transfer` event: some
+  tokens return `false` instead of reverting.
 
 A wallet's own send screen does not add the suffix, so under this contract the client builds and
 sends the transactions itself, from a wallet whose key it holds.
@@ -510,7 +597,8 @@ sends the transactions itself, from a wallet whose key it holds.
 
 - The client waits until every transaction is mined and has the [confirmations](#confirmations) the
   community requires on that chain ID, then publishes the reply with the
-  [claim](#the-tip-claim) keyed by the index of the tipping challenge.
+  [claim](#the-tip-claim) keyed by the index of the tipping challenge. `feeTxHashes` names, for each
+  fee that is not in the tip's transaction, the transaction that carries it.
 - The client MUST NOT put a `tip` member in the comment.
 - When the publication is rejected for a reason that can pass later, the client publishes again with
   the same claim. The community counts confirmations on its own endpoint, which can be a block behind
@@ -518,7 +606,7 @@ sends the transactions itself, from a wallet whose key it holds.
 - A retry within five minutes of the reply's `timestamp` SHOULD be the same signed publication. After
   that the community rejects it as too old ([BSIP-4](./bsip-4.md#publication-acceptance)), so the
   client signs the reply again with a new `timestamp` and sends the same claim. If that is rejected
-  because the transaction is held for the earlier publication, the client retries once the
+  because a transaction is held for the earlier publication, the client retries once the
   [hold](#acceptance) has ended, at most 15 minutes after the earlier attempt.
 - The client SHOULD keep the transaction hashes until the reply is accepted. The payment does not
   expire: the claim can be published with a newly signed reply at any later time.
@@ -540,8 +628,8 @@ Before a client displays a tip record as a tip, the record MUST be **wallet-chec
 hold:
 
 1. `contract` is `tipping/v1`, and the record has the members and formats in
-   [The tip record](#the-tip-record). A client treats a record with another `contract` value as one
-   it cannot check.
+   [The tip record](#the-tip-record), including at most two fees. A client treats a record with
+   another `contract` value as one it cannot check.
 2. The tip reply and the parent comment have valid signatures and are signed by different keys.
 3. `from` is a proven wallet of the tip reply's author.
 4. `to` is a proven wallet of the parent comment's author, and is not a proven wallet of the tip
@@ -558,17 +646,18 @@ the following:
 - that the transaction exists on that chain and succeeded;
 - that the tipper sent it, and that it ends with the binding for this parent comment;
 - that it moved that token and that amount, or that token ID, between those two wallets;
-- that the fee in the record was paid;
-- that the transaction has not left the chain since, and that it backs no other tip.
+- that each fee in the record was paid, to the recipient it names;
+- that no transaction has left the chain since, and that none backs another tip.
 
 A client MUST NOT label a tip as verified, or describe it in words that say the client checked the
 payment, unless the tip is chain-verified.
 
 #### Verifying a tip against the chain
 
-Chain verification is OPTIONAL. A client that does it applies this procedure, with an endpoint of its
-own choosing for the record's `chainId`. A tip record is **chain-verified** when it is wallet-checked
-and all of these hold:
+A community can write anything into a tip record, so a client that wants to know that a tip was paid
+has to read the chain itself. Whether and when it does is the client's choice. A client that does
+applies this procedure, with an endpoint of its own choosing for the record's `chainId`. A tip record
+is **chain-verified** when it is wallet-checked and all of these hold:
 
 1. The client's endpoint reports the record's `chainId` (`eth_chainId`).
 2. The transaction `txHash` is mined, succeeded, and is as deep as the client requires. The client
@@ -583,22 +672,23 @@ and all of these hold:
      whose amount equals `amount`;
    - `erc721`: a `Transfer` event emitted by `token`, with three indexed arguments, from `from` to
      `to`, whose token ID equals `tokenId`.
-6. When the record has `fee`, the transaction `fee.txHash` passes checks 2 to 4 and carries the
-   recorded fee:
-   - a fee with `token`: a `Transfer` event emitted by `fee.token`, from a proven wallet of the tip
-     reply's author to `fee.to`, whose amount equals `fee.amount`, and which is not the event of
-     check 5;
-   - a fee without `token`: `fee.txHash` differs from `txHash`, and that transaction was sent to
-     `fee.to` with a value equal to `fee.amount`.
-7. No other reply the client has loaded has a tip record that names `txHash` or `fee.txHash`, on the
-   same `chainId`, as its tip transaction or its fee transaction. When one does, every record that
-   names the shared transaction fails this check.
+6. For each member of `fees`, with its key as the recipient, the fee's `txHash` passes checks 2 to 4
+   and carries the recorded fee:
+   - a fee with `token`: a `Transfer` event emitted by that `token`, from a proven wallet of the tip
+     reply's author to the recipient, whose amount equals the fee's `amount`, and which is not the
+     event of check 5. A burned fee to the zero address is this same event;
+   - a fee without `token`: the fee's `txHash` differs from the tip's `txHash`, and that transaction
+     was sent to the recipient with a value equal to the fee's `amount`.
+7. No other reply the client has loaded has a tip record that names the tip's `txHash`, or the
+   `txHash` of one of its fees, on the same `chainId`, as its own tip transaction or as the
+   transaction of one of its own fees. When one does, every record that names the shared transaction
+   fails this check. Two fees of one record can share a transaction.
 
 The procedure checks the record against the chain. It does not apply the community's rules of
-acceptance again: the token list, `minAmount`, the fee and the fee recipient can all change after a
+acceptance again: the token list, `minAmount`, the fees and their recipients can all change after a
 tip was accepted, and a client MUST NOT fail a tip because the community's current options would not
-accept it. For the same reason a client cannot check that the fee was the fee owed, or that a record
-without `fee` owed none.
+accept it. For the same reason a client cannot check that a fee was the fee owed, or that a record
+without `fees` owed none.
 
 For a token, the procedure shows that the token contract emitted the recorded `Transfer` event. It
 does not show that a balance moved: a contract can emit an event and move nothing. So a chain-verified
@@ -612,8 +702,14 @@ cannot reach an endpoint has not verified the tip. It MAY show it as wallet-chec
 
 Check 7 is best effort. A client sees only the replies it has loaded.
 
-A client that uses tips to order comments, or to decide anything about an author, SHOULD use
-chain-verified tips only, and SHOULD require the chain's `finalized` block or a comparable depth.
+A tip with two fees is up to three transactions to read. The following is advice, not a requirement.
+A client can keep the cost down by verifying a tip when its post or reply is opened and not for
+every tip in a feed, by sending the reads for one tip, or for one page of tips, as one batched
+request, and by remembering a result, by `chainId` and transaction hash, once the block is final.
+Until a tip is verified the client shows it as not yet verified.
+
+A client that uses tipping to order comments, or to decide anything about an author, SHOULD use
+chain-verified records only, and SHOULD require the chain's `finalized` block or a comparable depth.
 
 #### Totals and counts
 
@@ -629,18 +725,26 @@ These rules apply where a client shows a total or a count of tips, or orders by 
    no value in another currency. A community can accept a token it created and named after a known
    one.
 5. A client SHOULD count ERC-721 tips as items, by `tokenId`, apart from amounts.
-6. A total is of what reached recipients. A client SHOULD NOT add `fee.amount` to it.
+6. A total is of what reached recipients. A client SHOULD NOT add the amount of a fee to it.
 7. A client that shows a number of tippers SHOULD count distinct `from` addresses, not distinct
    authors: one wallet can be proven by any number of author keys.
 8. A total covers the replies the client has loaded. A client SHOULD NOT present it as the complete
    total of a comment unless it has loaded every reply.
+9. A client MAY treat a fee as money its payer cannot get back when the fee's recipient is a
+   [burn address](#burn-addresses), or an address the client's own policy trusts not to return it.
+   For any other recipient it SHOULD NOT: nothing in a record shows who controls an address. Which
+   of an entry's fees it is makes no difference.
+10. A total or a count of tips costs little to inflate
+    ([Security Considerations](#security-considerations)). A client SHOULD NOT order comments,
+    authors or communities by one. A client that wants a number that is costly to inflate SHOULD use
+    the sum of the fees rule 9 allows, per `chainId` and token, from chain-verified records.
 
 ## Rationale
 
 **No contract on a chain.** The payment is an ordinary transfer, so the recipient holds the money
 before anything is published, the community never holds it, and tipping works on any EVM chain a
 community can read. The cost is that everything a contract would enforce is enforced by display: a
-tip that skips the fee still reaches the recipient, and the community just does not record it.
+tip that skips a fee still reaches the recipient, and the community just does not record it.
 
 **An option key names the contract.** A community record does not carry the name of the challenge
 implementation, only the options the owner published. A key of the form
@@ -659,8 +763,10 @@ only the community, which writes the result where it can also remove it.
 **The binding names the parent comment.** Without it, any past payment between the two wallets could
 be claimed as a tip, on any comment and in any community. The hash of the CID is used because a
 comment's CID is derived from content that includes the community's address, so one payment binds to
-one comment in one community. The suffix is valid ERC-8021, so existing indexers read it, and it is
-compared as bytes so that no implementation needs a CBOR decoder.
+one comment in one community. The binding is on fee transactions too: a fee recipient can be the same
+address in many communities, and a fee paid once could otherwise be claimed in each. The suffix is
+valid ERC-8021, so existing indexers read it, and it is compared as bytes so that no implementation
+needs a CBOR decoder.
 
 **The tipper sends the transaction.** If any account could submit it, a relayer could append a suffix
 the tipper never chose. The rule is strict on purpose: accepting other senders later would not
@@ -670,12 +776,35 @@ invalidate a tip that passes today, while the reverse is not true.
 transfer is part of the contract. Otherwise two implementations could record different amounts for
 one transaction.
 
-**Chain verification is optional, and its absence is named.** Requiring every client to read every
-chain would shut out clients with no endpoint. But a client that does not read the chain is trusting
-the community, and saying so costs nothing. The two levels, and the rule on the word "verified", keep
-a display from claiming more than the client checked.
+**Fees are keyed by their recipient.** A fee that goes to the address of the community's owner costs
+the owner nothing, so it puts no price on a tip the owner pays to itself. A fee to an address the
+owner does not control does. A token entry can therefore name more than one recipient, and the
+recipient is the key, in the token list, in the claim and in the record. A fee is found by its token
+and its recipient, so a recipient that appeared twice could not be told apart, and a key cannot
+appear twice. The claim is keyed the same way and not by position, so it has no empty slots and still
+matches when a community reorders its fees between the payment and the claim. Each fee is computed
+from the tip alone, so no rule is needed for rounding a split.
 
-**A client checks the record, not the rules.** A community changes its fee and its token list over
+**Two fees at most.** A fee in the native coin is a transaction of its own, so each fee can add a
+transaction for the tipper to send and for a verifying client to read. Two fees, one for the
+community and one for an address it does not control, keep a tip at three transactions.
+
+**A fee is judged by its recipient.** No fee is "the community's" or "the burned one" by its place.
+A client decides what a fee means from the address alone, which is the only thing a record proves.
+
+**Two burn addresses.** They are equally unrecoverable. The zero address is named as well because
+destroying tokens through the token's own `burn` lowers the supply, which is the point for some
+tokens, and the second address is named because it works for every token.
+
+**This BSIP prefers no token.** Which tokens a community accepts, who receives its fees, and which
+recipients a client trusts are choices of the community and of the client.
+
+**Chain verification is the client's choice, and its absence is named.** Requiring every client to
+read every chain would shut out clients with no endpoint. But a client that does not read the chain
+is trusting the community, and saying so costs nothing. The two levels, and the rule on the word
+"verified", keep a display from claiming more than the client checked.
+
+**A client checks the record, not the rules.** A community changes its fees and its token list over
 time. A client that applied today's options to an old tip would fail tips that were accepted
 correctly.
 
@@ -687,9 +816,8 @@ gets its own specification.
 
 This BSIP adds an opt-in convention and changes no existing record.
 
-- A client that does not implement it ignores the `tip` field of a comment update and the three
-  options, as [BSIP-5](./bsip-5.md#fields) and [BSIP-3](./bsip-3.md#anti-spam-configuration) already
-  allow.
+- A client that does not implement it ignores the `tip` field of a comment update and the options, as
+  [BSIP-5](./bsip-5.md#fields) and [BSIP-3](./bsip-3.md#anti-spam-configuration) already allow.
 - A comment published before a community configured the tipping challenge can carry its own `tip`
   member. Clients are unaffected because they read the comment update only.
 - A wallet entry signed with a string older than [BSIP-22](./bsip-22.md#backwards-compatibility) is
@@ -697,33 +825,40 @@ This BSIP adds an opt-in convention and changes no existing record.
 - The claim needs `challengeAnswers` to be a record keyed by challenge index
   ([BSIP-4](./bsip-4.md#the-exchange)). An implementation that sends a positional array cannot carry
   it.
+- Versions of the reference implementation up to 0.3.2 publish one fee per token as `fee`, with its
+  recipient in a `tipping/v1/feeRecipient` option, take `feeTxHash` in the claim and write `fee` in
+  the record. That shape was never specified by a BSIP. A token entry with a `fee` member is invalid
+  under this BSIP, and a record with a `fee` member is one a client cannot check.
 
 ## Reference Implementation
 
-[`@bitsocial/tipping-challenge`](https://github.com/bitsocialnet/tipping-challenge), version 0.3.2, a
-challenge for pkc-js. Its tests include an end-to-end run in which a community verifies tips paid on
-a local chain. Its README covers what this BSIP leaves to the implementation: installation, the
-private `rpcUrls` option, the checks made when settings are saved, state and logs.
+[`@bitsocial/tipping-challenge`](https://github.com/bitsocialnet/tipping-challenge), a challenge for
+pkc-js. Version 0.3.2 implements this BSIP except for [Fees](#fees): it has the earlier single-fee
+shape described under Backwards Compatibility. Its tests include an end-to-end run in which a
+community verifies tips paid on a local chain. Its README covers what this BSIP leaves to the
+implementation: installation, the private `rpcUrls` option, the checks made when settings are saved,
+state and logs.
 
 ## Security Considerations
 
 **What a displayed tip proves.** A tip record is the community's statement. Wallet-checked, it proves
-two addresses belong to two authors and nothing about money. Chain-verified, it proves a transaction that
-the community cannot have invented: a native payment, or a `Transfer` event of the named token
-contract, which is a payment when that contract is an honest token. Clients that do not read the chain should make their displays
-match what they checked ([Displaying a tip](#displaying-a-tip)).
+two addresses belong to two authors and nothing about money. Chain-verified, it proves a transaction
+that the community cannot have invented: a native payment, or a `Transfer` event of the named token
+contract, which is a payment when that contract is an honest token. Clients that do not read the
+chain should make their displays match what they checked ([Displaying a tip](#displaying-a-tip)).
 
 **A community can hide a tip.** It can decline to write a tip record, or remove one. The payment has
 already been made and is not affected.
 
 **A tip to yourself is cheap.** One person with two keys and two wallets passes every rule of
 [Acceptance](#acceptance). Nothing in a transfer tells this apart from a tip between two people. What
-it costs is gas, plus the community fee when the community charges one, unless that person is the
-community's owner, who receives the fee. A community owner can also accept a token it created. So a
-tip count or total says how much moved, not how many people valued a comment, and it carries as much
-weight as the reader gives the community. A community that sends its fee to an address nobody
-controls makes a self-tip cost the fee for everyone, its owner included, and a client can see that in
-`fee.to`. This BSIP defines no such address; that is left to a later version.
+it costs is gas plus the fees, and a fee costs the payer nothing when the payer controls its
+recipient, as a community's owner does for a fee paid to the owner. A community owner can also accept
+a token it created. So a tip count or total says how much moved, not how many people valued a
+comment. The only amount a self-tipper cannot get back is a fee to a recipient they do not control:
+a [burn address](#burn-addresses), or another address outside their reach. A record does not show who
+controls an address, so apart from the burn addresses, which recipients count is a judgment each
+client makes ([Totals and counts](#totals-and-counts), rules 9 and 10).
 
 **Reorganizations.** A tip accepted at a shallow depth can lose its transaction, and the record stays.
 Only a client that reads the chain, at a depth it chose, is protected.
@@ -748,6 +883,10 @@ skips a check in [Offering a tip](#offering-a-tip) or [Paying](#paying), such as
 wallet proof or its endpoint's chain ID, can send money that no community will record as a tip, and
 there is no refund.
 
+**Fees a tipper did not expect.** The tipper pays every fee on top of the tip, to addresses the
+community chose. A client that does not show them before sending
+([Paying](#paying)) lets a community take more than the user meant to spend.
+
 **Authors hidden by the community.** A community that replaces author identities
 ([BSIP-2](./bsip-2.md#pseudonymity)) serves comments without the author's wallets. Such a comment has
 no proven wallet, so it cannot be tipped, and a tip paid by such an author is accepted but can never
@@ -755,11 +894,10 @@ be displayed. Tipping there works only between owners, admins and moderators, wh
 kept. The rule in [Offering a tip](#offering-a-tip) keeps a client from sending money into the second
 case.
 
-**Excused authors.** The tipping challenge does not run for an author the community excuses from it.
-Their tip gets no record, which is why a client does not offer a tip to a user it knows is excused
-([Offering a tip](#offering-a-tip)), and the check in
-[A comment cannot carry `tip`](#a-comment-cannot-carry-tip) does not run for them, which is why
-clients read the comment update only.
+**Excused authors.** A challenge does not run for an author its `exclude` matches, so a tipping
+challenge with `exclude` would take that author's payment and record nothing. That is why a community
+must not configure it and why a client does not offer a tip when it is set
+([Identifying the contract](#identifying-the-contract), [Offering a tip](#offering-a-tip)).
 
 **Abuse and spam.** The tipping challenge is not an anti-spam measure: it passes every reply without a
 claim. A claim cannot be replayed on another comment or community because of the binding, or on
@@ -772,11 +910,11 @@ find the payments made for that comment, whether or not the reply was accepted o
 shown. The claim itself is seen only by the community. A client that verifies against the chain tells
 its endpoint which transactions it looks up, and so which threads its user reads.
 
-**Resource cost.** Each claim makes the community read up to two transactions and their receipts from
-an endpoint. The wallet checks of rules 5 and 6 need no network and come first, so a claim costs an
-endpoint request only when it comes with valid proofs. The community's other challenges and its rate
-limits apply as for any publication. A chain-verifying client pays the same reads for each tip it
-checks and can cache the result by `chainId` and `txHash` once the block is final.
+**Resource cost.** Each claim makes the community read up to three transactions and their receipts
+from an endpoint. The wallet checks of rules 5 and 6 need no network and come first, so a claim costs
+an endpoint request only when it comes with valid proofs. The community's other challenges and its
+rate limits apply as for any publication. A chain-verifying client pays the same reads for each tip
+it checks.
 
 ## Copyright
 
