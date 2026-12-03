@@ -668,8 +668,8 @@ is **chain-verified** when it is wallet-checked and all of these hold:
 5. It carries the recorded transfer:
    - `native`: `token` is absent, the transaction was sent by `from` to `to`, and its value equals
      `amount` and is above 0;
-   - `erc20`: a `Transfer` event emitted by `token`, with two indexed arguments, from `from` to `to`,
-     whose amount equals `amount`;
+   - `erc20`: the first `Transfer` event in the transaction, in log order, that is emitted by `token`,
+     has two indexed arguments and goes from `from` to `to`. Its amount equals `amount`;
    - `erc721`: a `Transfer` event emitted by `token`, with three indexed arguments, from `from` to
      `to`, whose token ID equals `tokenId`.
 6. For each member of `fees`, with its key as the recipient, the fee's `txHash` passes checks 2 to 4
@@ -684,7 +684,13 @@ is **chain-verified** when it is wallet-checked and all of these hold:
    transaction of one of its own fees. When one does, every record that names the shared transaction
    fails this check. Two fees of one record can share a transaction.
 
-The procedure checks the record against the chain. It does not apply the community's rules of
+Check 5 takes the first such event because [the tip comes first](#finding-the-tip) in a shared
+transaction. When a fee's recipient is also the `to` of the tip, the tip and that fee are two events
+of one token between the same two addresses. Without the order, a record that names the later event
+as the tip and the earlier one as its fee would pass, and a small tip with a large fee could be
+displayed as a large tip. Log order cannot change after acceptance, so a client can check it.
+
+The procedure checks the record against the chain. It does not apply the community's other rules of
 acceptance again: the token list, `minAmount`, the fees and their recipients can all change after a
 tip was accepted, and a client MUST NOT fail a tip because the community's current options would not
 accept it. For the same reason a client cannot check that a fee was the fee owed, or that a record
@@ -731,13 +737,23 @@ These rules apply where a client shows a total or a count of tips, or orders by 
 8. A total covers the replies the client has loaded. A client SHOULD NOT present it as the complete
    total of a comment unless it has loaded every reply.
 9. A client MAY treat a fee as money its payer cannot get back when the fee's recipient is a
-   [burn address](#burn-addresses), or an address the client's own policy trusts not to return it.
-   For any other recipient it SHOULD NOT: nothing in a record shows who controls an address. Which
-   of an entry's fees it is makes no difference.
+   [burn address](#burn-addresses), or an address the client's own policy trusts, on the record's
+   `chainId`, not to return it. For any other recipient it SHOULD NOT: nothing in a record shows who
+   controls an address. Which of an entry's fees it is makes no difference.
+
+   A client trusts a recipient for a `chainId`, not for every chain. The same address can have no
+   code, other code or another controller on a second chain. The two burn addresses are the only
+   recipients that hold on every chain.
 10. A total or a count of tips costs little to inflate
     ([Security Considerations](#security-considerations)). A client SHOULD NOT order comments,
     authors or communities by one. A client that wants a number that is costly to inflate SHOULD use
-    the sum of the fees rule 9 allows, per `chainId` and token, from chain-verified records.
+    the sum of the fees rule 9 allows, per `chainId` and token, from chain-verified records, and
+    SHOULD count only fees paid in the native coin or in a token it recognizes under rule 4.
+
+    A fee in any other token costs nothing. A community's owner can accept a token it created, with
+    a fee of 100% to a burn address, mint itself any amount and tip its own comments from a second
+    key. Every such record is chain-verified and every such fee passes rule 9. A token contract that
+    emits a `Transfer` and moves nothing gives the same result.
 
 ## Rationale
 
@@ -856,9 +872,11 @@ it costs is gas plus the fees, and a fee costs the payer nothing when the payer 
 recipient, as a community's owner does for a fee paid to the owner. A community owner can also accept
 a token it created. So a tip count or total says how much moved, not how many people valued a
 comment. The only amount a self-tipper cannot get back is a fee to a recipient they do not control:
-a [burn address](#burn-addresses), or another address outside their reach. A record does not show who
-controls an address, so apart from the burn addresses, which recipients count is a judgment each
-client makes ([Totals and counts](#totals-and-counts), rules 9 and 10).
+a [burn address](#burn-addresses), or another address outside their reach. Even that holds only for
+the native coin and for a token the self-tipper cannot create: a fee in a token they mint costs them
+nothing, burned or not. A record does not show who controls an address or who can mint a token, so
+which recipients and which tokens count is a judgment each client makes
+([Totals and counts](#totals-and-counts), rules 9 and 10).
 
 **Reorganizations.** A tip accepted at a shallow depth can lose its transaction, and the record stays.
 Only a client that reads the chain, at a depth it chose, is protected.
