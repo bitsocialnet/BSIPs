@@ -532,9 +532,10 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
 - `chainId` is a JSON number that is a positive integer of at most 9007199254740991 (2^53 − 1), as
   in [the token list](#the-token-list). A larger number is read differently by different clients.
 - A community writes address values with their EIP-55 checksum and the keys of `fees` in lowercase.
-  A client reading a record accepts any address that is valid under [Addresses](#addresses), in a
-  value or in a key, and compares it without regard to letter case: a record is not wrong because of
-  the case an address is written in. Hashes are lowercase.
+  A client reading a record accepts an address, in a value or in a key, exactly when it is valid
+  under [Addresses](#addresses): all lowercase, or with a valid checksum. It compares addresses
+  without regard to letter case. A record with an address in both cases and a wrong checksum does
+  not have the format. Hashes are lowercase.
 - `amount` and `tokenId` are strings holding unsigned decimal integers. Exactly one of them is
   present.
 - `fees` has one member for each fee that was owed and paid, and at most two. It is absent when no
@@ -666,8 +667,9 @@ Before a client displays a tip record as a tip, the record MUST be **wallet-chec
 hold:
 
 1. `contract` is `tipping/v1`, and the record has the members and formats in
-   [The tip record](#the-tip-record), including at most two fees. The letter case of an address
-   there is not part of the format. A client treats a record with
+   [The tip record](#the-tip-record), including at most two fees. An address there has the
+   format when it is valid under [Addresses](#addresses), whether it is written in lowercase or with
+   its checksum. A client treats a record with
    another `contract` value as one it cannot check.
 2. The tip reply and the parent comment have valid signatures and are signed by different keys.
 3. `from` is a proven wallet of the tip reply's author.
