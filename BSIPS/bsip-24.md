@@ -79,9 +79,14 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 
 ### Addresses
 
-An address is `0x` followed by 40 hexadecimal digits, never a name. An address with letters in both
-cases MUST carry a valid [EIP-55](https://eips.ethereum.org/EIPS/eip-55) checksum. All lowercase is
-valid.
+An address is `0x` followed by 40 hexadecimal digits, never a name. An address written in an object
+this BSIP defines (the token list, the tip claim, the tip record) that has letters in both cases MUST
+carry a valid [EIP-55](https://eips.ethereum.org/EIPS/eip-55) checksum. All lowercase is valid.
+
+The `address` of an `author.wallets` entry is not such an address. It is read as
+[BSIP-22](./bsip-22.md#verification) defines it, which accepts any letter case, and a wallet that is
+valid there is a proven wallet here whatever case its entry is written in. An implementation brings
+it to one form before it compares it, pays it or writes it to a tip record.
 
 Addresses are compared without regard to letter case everywhere in this BSIP. Several objects in
 this BSIP are keyed by an address. An implementation MUST bring a key to one form, for example
@@ -116,6 +121,11 @@ author its `exclude` matches ([BSIP-3](./bsip-3.md#anti-spam-configuration)), so
 would be paid and never recorded, and the tipping challenge prompts nobody, so there is nothing to be
 excused from.
 
+A community MUST NOT name its tipping challenge in the `challenges` of an `exclude` item of another
+challenge. Such an item excuses an author from that challenge when the challenges it names have
+succeeded, and the tipping challenge succeeds for every publication that carries no claim. The item
+would therefore excuse everyone who does not tip, and the other challenge would stop running.
+
 A community MUST NOT publish the RPC endpoints it reads chains from. They often contain an API key.
 
 ### The token list
@@ -145,6 +155,10 @@ Rules for the whole list:
 
 - Every amount (`minAmount`, a fee's `amount`) is a string holding an unsigned decimal integer in the
   token's smallest unit. There are no decimal fractions, so nothing is rounded.
+- A fee value is an object with exactly the members of one row of the table above: `percent` alone,
+  `amount` alone, or `amount` and `token` on an `erc721` entry. A value with both `percent` and
+  `amount`, with neither, with `percent` on an `erc721` entry, or with any other member makes the
+  list invalid.
 - A fee's `percent` is a string holding a decimal number with at most 4 digits after the point,
   greater than 0 and at most 100.
 - A token appears once. Two entries with the same `chainId` and `address`, or two `native` entries
@@ -301,8 +315,8 @@ community can therefore require more than one confirmation per chain ID:
 ```
 
 - `tipping/v1/minConfirmations` is JSON text of an object. Each key is a chain ID written as a decimal
-  string, and MUST be a chain ID that an entry of the token list uses. Each value is a JSON number
-  that is a positive integer.
+  string with no leading zero, no sign and no space (`"1"`, never `"01"`), and MUST be a chain ID that
+  an entry of the token list uses. Each value is a JSON number that is a positive integer.
 - A transaction has 1 confirmation while its block is the latest, and one more for each block after
   it: `latest block number − the transaction's block number + 1`.
 - A chain ID the option does not name needs 1. Without the option, every chain ID needs 1.
@@ -496,17 +510,17 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
   "token": "0x…",           // the token contract; absent for native
   "from": "0x…",            // the tipper's wallet the transfer came from
   "to": "0x…",              // the recipient's wallet it went to
-  "amount": "5000000",      // native and erc20: smallest unit, as a string
+  "amount": "5000000000000000000",   // native and erc20: smallest unit, as a string
   "tokenId": "4242",        // erc721 only, in place of amount
   "fees": {                 // present only when at least one fee was owed
     "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001": {   // the fee's recipient, in lowercase
       "token": "0x…",       // the ERC-20 the fee was paid in; absent for a native fee
-      "amount": "125000",   // what was paid
+      "amount": "125000000000000000",   // what was paid
       "txHash": "0x…"       // the transaction that carries it; can equal the tip's txHash
     },
     "0x0000000000000000000000000000000000000000": {
       "token": "0x…",
-      "amount": "50000",
+      "amount": "50000000000000000",
       "txHash": "0x…"
     }
   }
@@ -772,8 +786,9 @@ These rules apply where a client shows a total or a count of tips, or orders by 
     authors or communities by one. A client that wants a number that is costly to inflate SHOULD use
     the sum of the fees rule 9 allows, per `chainId` and token, from chain-verified records, and
     SHOULD count only fees paid in the native coin, or in a token that it recognizes under rule 4
-    and that its own policy trusts the payer cannot mint. Recognizing a token says what it is called,
-    not who can create it.
+    and that its own policy trusts to behave as an ordinary token: the payer cannot mint it, nobody
+    can take it back from a burn address, and a `Transfer` event of it means a balance moved.
+    Recognizing a token says what it is called, not how its contract behaves.
 
     A fee in any other token can cost nothing. A community's owner can accept a token it created, with
     a fee of 100% to a burn address, mint itself any amount and tip its own comments from a second
