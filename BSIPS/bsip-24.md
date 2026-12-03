@@ -565,7 +565,7 @@ A client MAY offer a tip on a comment only when all of these hold:
 - the community would accept a reply to the comment from the user
   ([BSIP-4](./bsip-4.md#publication-acceptance)): the comment and its thread's post are not removed,
   deleted, pending approval or disapproved, the post is not archived, it is not locked unless the
-  user holds a role, and the user is not banned.
+  user holds the `owner`, `admin` or `moderator` role, and the user is not banned.
 
 The client SHOULD check the last condition again just before it sends a transaction. The tip is paid
 before the reply is published, and a reply that the community rejects for one of these reasons
@@ -639,9 +639,13 @@ sends the transactions itself, from a wallet whose key it holds.
   because a transaction is held for the earlier publication, the client retries once the
   [hold](#acceptance) has ended, at most 15 minutes after the earlier attempt.
 - The client SHOULD keep the transaction hashes until the reply is accepted. The payment does not
-  expire: the claim can be published with a newly signed reply at any later time, for as long as the
-  community accepts a reply to the comment from the user. A thread that is locked, archived or
-  removed after the payment, or a ban, ends that, and the tip then stays paid and unrecorded.
+  expire by itself: the claim can be published with a newly signed reply at any later time. Two
+  things can still end it, and the tip then stays paid and unrecorded:
+  - the community no longer accepts a reply to the comment from the user, because the thread was
+    locked, archived or removed after the payment, or the user was banned;
+  - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
+    the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
+    the tip, or a fee was added or raised after the payment.
 
 #### Displaying a tip
 
