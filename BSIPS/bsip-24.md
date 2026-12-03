@@ -668,8 +668,9 @@ is **chain-verified** when it is wallet-checked and all of these hold:
 5. It carries the recorded transfer:
    - `native`: `token` is absent, the transaction was sent by `from` to `to`, and its value equals
      `amount` and is above 0;
-   - `erc20`: the first `Transfer` event in the transaction, in log order, that is emitted by `token`,
-     has two indexed arguments and goes from `from` to `to`. Its amount equals `amount`;
+   - `erc20`: take the first `Transfer` event in the transaction, in log order, that is emitted by
+     `token`, has two indexed arguments, and goes from any proven wallet of the tipper to any proven
+     wallet of the recipient. That event goes from `from` to `to`, and its amount equals `amount`;
    - `erc721`: a `Transfer` event emitted by `token`, with three indexed arguments, from `from` to
      `to`, whose token ID equals `tokenId`.
 6. For each member of `fees`, with its key as the recipient, the fee's `txHash` passes checks 2 to 4
@@ -679,16 +680,24 @@ is **chain-verified** when it is wallet-checked and all of these hold:
      event of check 5. A burned fee to the zero address is this same event;
    - a fee without `token`: the fee's `txHash` differs from the tip's `txHash`, and that transaction
      was sent to the recipient with a value equal to the fee's `amount`.
-7. No other reply the client has loaded has a tip record that names the tip's `txHash`, or the
-   `txHash` of one of its fees, on the same `chainId`, as its own tip transaction or as the
-   transaction of one of its own fees. When one does, every record that names the shared transaction
-   fails this check. Two fees of one record can share a transaction.
+7. No other reply the client has loaded has a tip record that passes checks 1 to 6 and names the
+   tip's `txHash`, or the `txHash` of one of its fees, on the same `chainId`, as its own tip
+   transaction or as the transaction of one of its own fees. When one does, every such record fails
+   this check. Two fees of one record can share a transaction.
 
 Check 5 takes the first such event because [the tip comes first](#finding-the-tip) in a shared
-transaction. When a fee's recipient is also the `to` of the tip, the tip and that fee are two events
-of one token between the same two addresses. Without the order, a record that names the later event
-as the tip and the earlier one as its fee would pass, and a small tip with a large fee could be
-displayed as a large tip. Log order cannot change after acceptance, so a client can check it.
+transaction. A fee's recipient can also be a proven wallet of the recipient of the tip, and the
+tipper can pay from more than one proven wallet. The tip and that fee are then two events of one
+token between the same two authors. Without the order, a record that names the later event as the
+tip and the earlier one as its fee would pass, and a small tip with a large fee could be displayed as
+a large tip. Log order cannot change after acceptance, so a client can check it. The check looks at
+the wallets of both authors, as [Finding the tip](#finding-the-tip) does, and not only at `from` and
+`to`: either author can have more than one proven wallet. It looks at the recorded `token` only,
+because the client cannot know which other tokens the community accepted at the time.
+
+Check 7 counts only records that pass checks 1 to 6. Anyone can read a tip's `txHash` from the chain
+and write it into a tip record of their own, in a community of their own. That record fails check 3
+or check 4, and it must not take the real tip down with it.
 
 The procedure checks the record against the chain. It does not apply the community's other rules of
 acceptance again: the token list, `minAmount`, the fees and their recipients can all change after a
@@ -725,7 +734,9 @@ These rules apply where a client shows a total or a count of tips, or orders by 
    tokens, or of the same contract address on two chains.
 2. A client SHOULD count only tips that passed the check it applies: wallet-checked at least.
 3. A client SHOULD leave out tips that share a transaction with another loaded reply's tip (check 7
-   above), whether or not it verifies against the chain.
+   above), whether or not it verifies against the chain. A client that does not verify against the
+   chain SHOULD compare a tip only with wallet-checked tips on replies to the same comment: a record
+   elsewhere that copies the transaction hash is not a second use of the payment.
 4. A client SHOULD take a token's name, symbol and decimals from a source it trusts, not from the
    token contract's own answers, and SHOULD show a token it does not recognize by its address, with
    no value in another currency. A community can accept a token it created and named after a known
@@ -743,14 +754,17 @@ These rules apply where a client shows a total or a count of tips, or orders by 
 
    A client trusts a recipient for a `chainId`, not for every chain. The same address can have no
    code, other code or another controller on a second chain. The two burn addresses are the only
-   recipients that hold on every chain.
+   recipients that need no such decision. A client MAY still leave out a chain on which either of
+   them has code.
 10. A total or a count of tips costs little to inflate
     ([Security Considerations](#security-considerations)). A client SHOULD NOT order comments,
     authors or communities by one. A client that wants a number that is costly to inflate SHOULD use
     the sum of the fees rule 9 allows, per `chainId` and token, from chain-verified records, and
-    SHOULD count only fees paid in the native coin or in a token it recognizes under rule 4.
+    SHOULD count only fees paid in the native coin, or in a token that it recognizes under rule 4
+    and that its own policy trusts the payer cannot mint. Recognizing a token says what it is called,
+    not who can create it.
 
-    A fee in any other token costs nothing. A community's owner can accept a token it created, with
+    A fee in any other token can cost nothing. A community's owner can accept a token it created, with
     a fee of 100% to a burn address, mint itself any amount and tip its own comments from a second
     key. Every such record is chain-verified and every such fee passes rule 9. A token contract that
     emits a `Transfer` and moves nothing gives the same result.
