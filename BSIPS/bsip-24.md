@@ -282,8 +282,8 @@ hold, and MUST reject the publication otherwise:
     recipient. See [Finding the tip](#finding-the-tip).
 13. The amount is at least the entry's `minAmount`, when set.
 14. Every fee the entry owes was paid. See [Fees](#fees).
-15. Neither `txHash` nor a transaction that carries one of the tip's fees has backed another accepted
-    tip on that chain ID in this community.
+15. Neither `txHash` nor a transaction that carries one of the tip's fees is used or held by another
+    publication on that chain ID in this community. See below.
 
 A community SHOULD say which rule failed in the `challengeErrors` of the `CHALLENGEVERIFICATION`. The
 wording is not specified.
@@ -291,11 +291,23 @@ wording is not specified.
 A rejection by the tipping challenge marks no transaction as used. A client that is rejected for a
 reason that can pass later, such as too few confirmations, publishes again with the same claim.
 
-A claim can pass the tipping challenge while the publication still fails, for example at another
-challenge. A community MAY hold the claimed transactions for that publication, so that a retry of it
-succeeds and a different publication claiming the same transaction does not. A hold MUST end no later
-than 15 minutes after it was placed unless the publication was accepted. This matters because a
-community rejects a publication whose `timestamp` is more than five minutes from its clock
+A community keeps track of the transactions that claims name, per chain ID:
+
+- When a claim passes rules 1 to 14, the community MUST check rule 15 and hold `txHash` and every
+  fee transaction for that publication in one step, so that two publications that arrive together
+  with one transaction cannot both pass.
+- A transaction is used once the community stores the publication, and a publication stored as
+  pending approval counts. It stays used for as long as the community stores that publication,
+  whatever happens to it later, such as being disapproved or removed. A community MAY accept the
+  transaction again once it no longer stores the publication, for example after it deleted a
+  disapproved reply.
+- A claim can pass the tipping challenge while the publication still fails, for example at another
+  challenge, and is then not stored. The community MAY keep the hold after that, so that a retry of
+  the same publication succeeds and a different publication claiming the same transaction does not.
+
+A hold MUST end no later than 15 minutes after it was placed unless the publication was stored. This
+matters because a community rejects a publication whose `timestamp` is more than five minutes from
+its clock
 ([BSIP-4](./bsip-4.md#publication-acceptance)), so a late retry has to be a newly signed publication,
 which a hold treats as a different one.
 
@@ -321,12 +333,16 @@ community can therefore require more than one confirmation per chain ID:
 - `tipping/v1/minConfirmations` is JSON text of an object. Each key is a chain ID written as a decimal
   string with no leading zero, no sign and no space (`"1"`, never `"01"`), and MUST be a chain ID that
   an entry of the token list uses. Each value is a JSON number that is a positive integer.
+- When the option is present and breaks one of these rules, the community accepts no tips, and a
+  client MUST NOT offer one, as with a token list that is not valid.
 - A transaction has 1 confirmation while its block is the latest, and one more for each block after
   it: `latest block number − the transaction's block number + 1`.
 - A chain ID the option does not name needs 1. Without the option, every chain ID needs 1.
 - The number applies to every transaction a claim names.
-- The count is of the block the transaction is in when the count is taken. A community MUST reject a
-  transaction that has left its block, or moved to another one, since the community first read it.
+- The count is of the block the transaction is in when the count is taken. While it verifies one
+  claim, a community MUST reject a transaction that has left its block, or moved to another one,
+  since the community first read it for that claim. A later retry of the claim is verified afresh,
+  from the block the transaction is in then.
 
 A count of blocks is not a check of finality, and a count is a length of time only at one block
 time. A community is not required to check an accepted tip again, so a tip accepted from a block
@@ -543,7 +559,8 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
 - `amount` and `tokenId` are strings holding unsigned decimal integers. Exactly one of them is
   present.
 - `fees` has one member for each fee that was owed and paid, and at most two. It is absent when no
-  fee was owed.
+  fee was owed. Two keys that are the same address in different letter case make the record
+  invalid, by the rule in [Addresses](#addresses).
 - A community MUST NOT write a tip record for a reply it did not accept under
   [Acceptance](#acceptance).
 - A community MAY remove a tip record later. The reply itself is unaffected.
@@ -647,9 +664,10 @@ sends the transactions itself, from a wallet whose key it holds.
   expire by itself: the claim can be published with a newly signed reply at any later time. Two
   things can still end it, and the tip then stays paid and unrecorded:
   - the community no longer accepts a reply to the comment from the user, by the last condition of
-    [Offering a tip](#offering-a-tip): the thread was archived or removed after the payment, it is
-    locked and the user holds none of the three roles, having lost one or never had one, or the user
-    was banned. A lock does not end the claim of a user who still holds one of them;
+    [Offering a tip](#offering-a-tip): the thread was archived or removed after the payment. A lock
+    or a ban does not end the claim but blocks it for as long as it applies: the claim cannot be
+    accepted while the thread is locked and the user holds none of the three roles, or while the
+    user is banned, and can be published again once the thread is unlocked or the ban is over;
   - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
     the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
     the tip, or a fee was added or raised after the payment.
