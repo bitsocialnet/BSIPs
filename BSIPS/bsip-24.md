@@ -671,8 +671,9 @@ is **chain-verified** when it is wallet-checked and all of these hold:
    - `erc20`: take the first `Transfer` event in the transaction, in log order, that is emitted by
      `token`, has two indexed arguments, and goes from any proven wallet of the tipper to any proven
      wallet of the recipient. That event goes from `from` to `to`, and its amount equals `amount`;
-   - `erc721`: a `Transfer` event emitted by `token`, with three indexed arguments, from `from` to
-     `to`, whose token ID equals `tokenId`.
+   - `erc721`: take the first `Transfer` event in the transaction, in log order, that is emitted by
+     `token`, has three indexed arguments, and goes from any proven wallet of the tipper to any proven
+     wallet of the recipient. That event goes from `from` to `to`, and its token ID equals `tokenId`.
 6. For each member of `fees`, with its key as the recipient, the fee's `txHash` passes checks 2 to 4
    and carries the recorded fee:
    - a fee with `token`: a `Transfer` event emitted by that `token`, from a proven wallet of the tip
@@ -693,7 +694,14 @@ tip and the earlier one as its fee would pass, and a small tip with a large fee 
 a large tip. Log order cannot change after acceptance, so a client can check it. The check looks at
 the wallets of both authors, as [Finding the tip](#finding-the-tip) does, and not only at `from` and
 `to`: either author can have more than one proven wallet. It looks at the recorded `token` only,
-because the client cannot know which other tokens the community accepted at the time.
+because the client cannot know which other tokens the community accepted at the time. The same
+holds for an ERC-721 tip: a transaction can move two items of one collection between the same two
+authors, and only the first is the tip.
+
+Check 6 asks for no order among fee events. At acceptance a fee is the first event of at least the
+amount owed, and the amount owed depends on options a client cannot read back. Nothing is lost by
+it: whichever event the record names, the tipper did pay that amount to that recipient, in a
+transaction bound to the comment.
 
 Check 7 counts only records that pass checks 1 to 6. Anyone can read a tip's `txHash` from the chain
 and write it into a tip record of their own, in a community of their own. That record fails check 3
