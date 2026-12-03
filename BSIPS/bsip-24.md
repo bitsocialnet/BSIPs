@@ -234,6 +234,10 @@ index of the tipping challenge, holding JSON text of this object:
   looked for in `txHash`. `feeTxHashes` is never an array and never holds `null`.
 - The keys follow [Addresses](#addresses). A community MUST reject a claim whose `feeTxHashes` has
   more than two members or two keys that are the same address.
+- A transaction hash is compared by its value, not as text. A client SHOULD write hashes in
+  lowercase. A community MUST bring every hash of a claim to lowercase before it compares one with
+  another, looks one up, or marks one as used, so that the same transaction written in two letter
+  cases is one transaction everywhere in [Acceptance](#acceptance).
 - Two recipients MAY be given the same transaction.
 - A community MUST reject a claim that is not JSON text of an object, or that has a member other than
   these three.
