@@ -561,7 +561,15 @@ A client MAY offer a tip on a comment only when all of these hold:
 - the comment's author has a proven wallet to pay, chosen as below;
 - the comment was not signed by the user's own key;
 - the client can pay every fee of the token's entry, including a fee to the zero address;
-- the community will not replace the user's identity on the reply (see below).
+- the community will not replace the user's identity on the reply (see below);
+- the community would accept a reply to the comment from the user
+  ([BSIP-4](./bsip-4.md#publication-acceptance)): the comment and its thread's post are not removed,
+  deleted, pending approval or disapproved, the post is not archived, it is not locked unless the
+  user holds a role, and the user is not banned.
+
+The client SHOULD check the last condition again just before it sends a transaction. The tip is paid
+before the reply is published, and a reply that the community rejects for one of these reasons
+cannot carry a claim.
 
 A client MUST verify the recipient's wallet proof itself before it sends money
 ([BSIP-22](./bsip-22.md#clients)). The community checks the same proof, but only after the money has
@@ -600,8 +608,12 @@ those roles.
 - A native tip and each native fee are separate direct sends. An ERC-20 fee can share the tip's
   transaction only in a batch that the client builds and the user's wallet sends, with the tip's
   transfer placed [before the fees'](#finding-the-tip).
-- Separate transactions can be sent at the same time. The client SHOULD submit the fee transactions
-  before the tip transaction, so that a tip is never out while a fee cannot be paid.
+- Separate transactions can be sent at the same time, without waiting for one to be mined before
+  the next is sent. The client SHOULD submit the fee transactions before the tip transaction. This
+  does not make a fee certain: a fee transaction that reverts still uses its nonce, and the tip
+  behind it is mined anyway. A fee that failed can be sent again, in a new transaction that ends
+  with the same suffix, and `feeTxHashes` then names that one. The simulation below is what catches
+  a fee that would fail every time, such as one to a recipient that rejects a send with data.
 - The client SHOULD simulate every transaction, with the suffix in place, before it sends any, and
   SHOULD check that the wallet's balance covers all of them and their gas. A receiver with code, or a
   token contract that rejects trailing calldata, makes a transaction revert.
@@ -627,7 +639,9 @@ sends the transactions itself, from a wallet whose key it holds.
   because a transaction is held for the earlier publication, the client retries once the
   [hold](#acceptance) has ended, at most 15 minutes after the earlier attempt.
 - The client SHOULD keep the transaction hashes until the reply is accepted. The payment does not
-  expire: the claim can be published with a newly signed reply at any later time.
+  expire: the claim can be published with a newly signed reply at any later time, for as long as the
+  community accepts a reply to the comment from the user. A thread that is locked, archived or
+  removed after the payment, or a ban, ends that, and the tip then stays paid and unrecorded.
 
 #### Displaying a tip
 
