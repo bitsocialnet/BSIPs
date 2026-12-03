@@ -24,13 +24,13 @@ included, is copied into the registry with the same owner and record, as long as
 accepts its label and its entry is seeded before public registration opens. Anyone can seed an
 entry, and the maintainers must seed them all. Names that come into use later are not copied. The registry is
 temporary: when Bitsocial Chain launches, the Ethereum registry freezes and its unexpired names are
-copied onto the chain. This BSIP replaces BSIP-10's `.bso` resolution, stops defining `.eth`
-resolution, and narrows BSIP-10's `.bso`/`.eth` equivalence.
+copied onto the chain. This BSIP replaces BSIP-10's ENS lookup for `.bso`. Community and author
+names follow BSIP-10's exact matching rules.
 
 ## Motivation
 
-Today `.bso` is an alias: `memes.bso` is resolved as `memes.eth`
-([BSIP-10](./bsip-10.md#resolving-bso-and-eth-names)). Every `.bso` name is therefore an ENS name,
+The legacy resolver looked up `memes.bso` as `memes.eth`
+([BSIP-10](./bsip-10.md#resolving-bso-and-eth-names)). This tied every `.bso` name to an ENS name
 bought at ENS prices and on ENS terms. In October 2026 a maintainer was quoted more than $20 for
 three years for a new community name under ENS v2. Most owners will not pay that to try out a
 community, so they run key-only communities, which are harder to find and cannot recover from a key
@@ -430,26 +430,14 @@ does not consult ENS for them.
 
 ### Name equivalence
 
-On activation, BSIP-10's [Name equivalence](./bsip-10.md#name-equivalence) rule 2 becomes: both
-spellings end in `.bso` (suffix compared case-insensitively) and they are identical after
-lowercasing. `bot.bso` and `Bot.BSO` are still the same name. `bot.bso` and `bot.eth` are different
-names, held in different registries, possibly by different owners. A `.eth` name, like a name under
-any other TLD, matches only exactly.
+[BSIP-10's exact name comparison](./bsip-10.md#name-equivalence) applies to `.bso` names. `bot.bso`
+and `bot.eth` can have different owners and different records. A publication can match a named
+identity-list entry only by carrying that exact name and verifying it with a configured resolver.
 
-An identity-list entry spelled with `.eth` cannot be verified by a client that has no resolver for
-`.eth`, so it grants nothing there. It is not an error, and the rest of the list applies as before.
-
-There is one exception, for comments signed while `.bso` was still an alias. When a client checks
-whether a stored comment belongs to a community (rule 2 of
-[Community membership of comments](./bsip-10.md#community-membership-of-comments)), the comment's
-`communityName` is the record's name with the other of the two suffixes, the comment's `timestamp`
-is before `SEED_END`, and its `communityPublicKey` is present and equals the community's identity
-key, the comment is a member. In every other case the new rule applies. A comment signed for
-`a.eth` before then, in a community that later renamed itself `a.bso` and kept its key, stays a
-member. A comment signed later, or under another community's key, never passes as a member of `a.bso`.
-Comments that lack `communityPublicKey`, or that were signed before a key migration, lose membership
-across the two suffixes. The exception compares stored spellings only. It does not need `.eth` to
-resolve, so it applies in every activated client.
+When a named community changes its name from `a.eth` to `a.bso`, a stored comment whose signed
+`communityName` is `a.eth` no longer belongs to the renamed community. This follows the same
+[community membership rule](./bsip-10.md#community-membership-of-comments) as any other rename.
+The comment's timestamp and community key do not change the result of the name comparison.
 
 ### Sunset and migration
 
@@ -571,23 +559,16 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   keys. Freezing everything but `withdraw()` keeps the Ethereum state and the imported state the
   same. The 30-day notice is enforced by the contract, so a sunset is public before it takes effect,
   and owners can renew or move names before the freeze.
-- **Stop defining `.eth`.** While `.bso` was an alias, resolving `x.eth` was the same lookup. With two
-  registries it is a second naming system that every client would have to carry, and a second
-  owner for every label: `memes.eth` and `memes.bso` can belong to different people. Bitsocial has
-  one namespace, so the BSIP defines one. A community or author that already signs
-  as `x.bso` pays nothing. One that signs as `x.eth` is forced to rename, and a renamed community
-  keeps only the comments the membership exception covers: comments without `communityPublicKey`,
-  which includes legacy ones, drop out of its pages for good
-  ([Backwards Compatibility](#backwards-compatibility)). A name the seed list misses is lost,
-  possibly with its readers ([Security Considerations](#security-considerations)). It is also easy to undo: no contract depends on it, and a client that
-  wants ENS names can add a resolver for them.
-- **Separate `.bso` and `.eth`.** Once the two registries can have different owners, equivalence would
-  let whoever holds `bot.bso` match identity-list entries written for `bot.eth`, and the reverse. The
-  membership exception keeps pages with comments from the alias era valid. Its `SEED_END` cutoff
-  stops it from applying to new comments. Its key check stops the holder of `a.bso` from showing
-  comments that were posted to a different community at `a.eth`, since those carry that community's
-  key. `timestamp` is set by the comment's author, so backdating only lets authors misfile their own
-  comments. The exception decides only which comments a community may show, not who holds authority.
+- **Use the registry for `.bso`.** The two registries can have different owners for the same label.
+  Separate resolution lets `.bso` work without ENS after activation, and clients can still add a
+  separate ENS resolver. Authors and communities that sign as `x.eth` need to use a `.bso` name to be
+  named in clients without an ENS resolver. See [Backwards Compatibility](#backwards-compatibility).
+- **Exact names for stored comments.** A historical exception was considered for comments that carry
+  the community's identity key and a timestamp before `SEED_END`. In the
+  [public-directory crawl](https://github.com/pkcprotocol/pkc-js/pull/640), all 720 comments signed
+  for the old `.eth` spelling lacked `communityPublicKey`, so the exception would have preserved none
+  of them. Authors set their own timestamps, which cannot establish that they signed before the
+  cutoff. Exact matching treats the change to `.bso` like any other rename.
 
 ## Backwards Compatibility
 
@@ -611,16 +592,14 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   - A community cannot be loaded by a `.eth` name.
   - A community whose signed record names it `x.eth` is rejected when it is loaded as `x.bso`,
     because the two are now different names and BSIP-10 requires the record's name to be the name
-    that was loaded ([Verifying a community name](./bsip-10.md#verifying-a-community-name)). Holding
-    the seeded or registered `x.bso` is not enough: the owner has to publish a record named `x.bso`.
-    Owners SHOULD do so before `SEED_END`, because comments signed for `x.eth` after it are not
-    covered by the exception in [Name equivalence](#name-equivalence).
+    that was loaded ([Verifying a community name](./bsip-10.md#verifying-a-community-name)). The
+    owner of the seeded or registered `x.bso` must publish a community record with that name.
   - A new publication whose `author.name` ends in `.eth` is rejected by a community node that
     verifies author names, because the outcome is **unknown**
     ([Verifying an author name](./bsip-10.md#verifying-an-author-name)). The author has to change
     `author.name` to a `.bso` name.
-  - `.eth` spellings no longer match `.bso` spellings, and identity-list entries spelled with `.eth`
-    grant nothing. Community owners SHOULD list the `.bso` spelling.
+  - An identity-list entry spelled with `.eth` grants nothing. Community owners SHOULD verify the
+    intended identity before updating the entry to a `.bso` name or key address.
   - A community whose record still names it `x.eth` cannot be verified by readers who loaded it by
     key: the outcome is **unknown**, and BSIP-10 never migrates on **unknown**. Those readers do not
     follow a [key migration](./bsip-10.md#key-migration) made by repointing `x.eth`, so the
@@ -628,15 +607,15 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
     `x.bso`.
 
   The maintainers MUST say all of this when they announce the deployment.
-- No signed record becomes invalid, but membership can be lost. Once a community publishes its record
-  as `x.bso`, comments signed for `x.eth` stay members only under the exception in
-  [Name equivalence](#name-equivalence): those signed before `SEED_END` that carry the community's
-  current identity key. Other comments signed for `x.eth` lose membership, and under BSIP-10 a page
-  that contains one is invalid as a whole for an activated client
-  ([Community membership of comments](./bsip-10.md#community-membership-of-comments)). A community
-  node that publishes its record as `x.bso` therefore has to apply the narrowed rule when it builds
-  pages and counts, and leave those comments out. Community records and author names spelled with
-  `.eth` have to be published again with the `.bso` spelling, as above.
+- A rename leaves the original signatures verifiable. Once a community publishes its record as
+  `x.bso`, comments signed for `x.eth` lose membership. A node building pages and counts for
+  `x.bso` must exclude those comments. Readers reject any page that includes one
+  ([BSIP-10 membership rules](./bsip-10.md#community-membership-of-comments)).
+- [pkc-js 0.0.169](https://github.com/pkcprotocol/pkc-js/releases/tag/v0.0.169) implements this
+  rule. Its database v50 migration removes comments signed for a nonmatching `.eth` community name
+  and their descendants. It also removes edits and moderations signed for such names, including
+  any bans that depend on those moderation records. This is a local storage decision. Operators
+  upgrading a pre-v50 data directory with pkc-js should back up the full directory first.
 
 ## Reference Implementation
 
@@ -694,9 +673,8 @@ To be written:
   - Drop the name and use the key address. Comments that carry the current identity key, or no
     `communityPublicKey`, stay members. Comments signed under an earlier key, before a key
     migration, do not.
-  - Take a different name. Every comment signed for `x.eth` stops being a member, since the
-    exception in [Name equivalence](#name-equivalence) covers the same label under the other suffix
-    and no other.
+  - Take a different name. Every comment signed for `x.eth` loses membership, including when the
+    new name is `x.bso`.
 
   Where the owner can still register `x.bso`, an activated reader without a `.eth` resolver loads
   the community only by its key address until the owner has registered it and published a record

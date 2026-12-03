@@ -3,5 +3,10 @@
   "installCommand": "corepack yarn install --immutable",
   "buildCommand": "corepack yarn build",
   "outputDirectory": "site/dist",
-  "framework": null
+  "framework": null,
+  "git": {
+    "deploymentEnabled": {
+      "codex/bsip-69-exact-name-matching": false
+    }
+  }
 }
