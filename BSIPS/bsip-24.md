@@ -641,8 +641,10 @@ sends the transactions itself, from a wallet whose key it holds.
 - The client SHOULD keep the transaction hashes until the reply is accepted. The payment does not
   expire by itself: the claim can be published with a newly signed reply at any later time. Two
   things can still end it, and the tip then stays paid and unrecorded:
-  - the community no longer accepts a reply to the comment from the user, because the thread was
-    locked, archived or removed after the payment, or the user was banned;
+  - the community no longer accepts a reply to the comment from the user, by the last condition of
+    [Offering a tip](#offering-a-tip): the thread was archived or removed after the payment, it is
+    locked and the user holds none of the three roles, having lost one or never had one, or the user
+    was banned. A lock does not end the claim of a user who still holds one of them;
   - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
     the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
     the tip, or a fee was added or raised after the payment.
