@@ -515,6 +515,8 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
 
 - `contract` is the exact string `tipping/v1`. It names the rules the tip was accepted under, not the
   software, so every implementation of this BSIP writes the same value.
+- `chainId` is a JSON number that is a positive integer of at most 9007199254740991 (2^53 − 1), as
+  in [the token list](#the-token-list). A larger number is read differently by different clients.
 - Address values are written with their EIP-55 checksum. The keys of `fees` are written in lowercase.
   Hashes are lowercase.
 - `amount` and `tokenId` are strings holding unsigned decimal integers. Exactly one of them is
@@ -762,8 +764,9 @@ These rules apply where a client shows a total or a count of tips, or orders by 
 
    A client trusts a recipient for a `chainId`, not for every chain. The same address can have no
    code, other code or another controller on a second chain. The two burn addresses are the only
-   recipients that need no such decision. A client MAY still leave out a chain on which either of
-   them has code.
+   recipients that need no decision about who controls them. A client SHOULD NOT treat a fee to
+   one of them as money its payer cannot get back on a chain where that address has code: code there
+   can forward or return a payment.
 10. A total or a count of tips costs little to inflate
     ([Security Considerations](#security-considerations)). A client SHOULD NOT order comments,
     authors or communities by one. A client that wants a number that is costly to inflate SHOULD use
