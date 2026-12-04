@@ -4,7 +4,7 @@ title: Interim .bso Name Registry
 description: An ownerless Ethereum mainnet registry for .bso names, how it launches from names already in use, and how it moves to Bitsocial Chain.
 author: Tommaso Casaburi (@tomcasaburi)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/17
-status: Draft
+status: Review
 type: Standards Track
 category: Appchain
 created: 2026-11-04
@@ -78,6 +78,22 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 
 Every TBD value MUST be filled in before this BSIP moves to Review, and the registry address MUST be
 added once the registry is deployed.
+
+### Deployment before Final
+
+The registry was deployed on 2026-11-30, while this BSIP was still Draft. Under
+[BSIP-1](./bsip-1.md#final-or-living), a BSIP that specifies an immutable contract completes Last
+Call and becomes Final before the contract is deployed. This BSIP went through neither Review nor
+Last Call first.
+
+The deployed code governs the parts of this BSIP it fixes: the values in
+[Deployment parameters](#deployment-parameters), the [Registry contract](#registry-contract) and its
+[Prices](#prices), the fee recipient's address and powers in [Fee recipient](#fee-recipient), the
+[Seed list](#seed-list), the behavior of `seed`, `seedBatch`, and the opening in [Seeding](#seeding),
+and the behavior of `sunset()` in [Sunset and migration](#sunset-and-migration). Those parts take
+only errata that make the text match the deployed code. The rest of this BSIP stays open to review,
+including the client rules, the maintainers' duties after the opening, and the move to Bitsocial
+Chain. This BSIP enters Last Call together with [BSIP-10](./bsip-10.md), which it requires.
 
 ### Registry contract
 
@@ -643,14 +659,17 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
 The seed-list builder, the reserved and supplied names, and the seed list it builds are in
 [`assets/bsip-13/`](../assets/bsip-13/README.md).
 
-To be written:
+The registry is [`bitsocialnet/bso-names`](https://github.com/bitsocialnet/bso-names) at commit
+[`1ce15d3`](https://github.com/bitsocialnet/bso-names/tree/1ce15d3b97f37f31e920b7ee2ffb67bc998e020a),
+a fork of the upstream commit with the changes in [Registry contract](#registry-contract) and tests
+for them. The contract at the registry address was deployed from that commit. Its source is verified
+on [Sourcify](https://repo.sourcify.dev/1/0x85085e9074542F7608D6B54F1151448f0f54b011) as an exact
+match for both the creation and the runtime bytecode.
 
-- the registry: a fork of `lucadonnoh/gwei-names` at the upstream commit with the changes in
-  [Registry contract](#registry-contract), with a test for each change, in a `bitsocialnet`
-  repository. The deployed upstream `NameNFT` is 19,682 bytes, 4,894 below the 24,576-byte limit of
-  [EIP-170](https://eips.ethereum.org/EIPS/eip-170), so the fork's size MUST be measured early;
-- `.bso` resolution through the registry in
-  [bso-resolver](https://github.com/bitsocialnet/bso-resolver).
+`.bso` resolution through the registry, as in [Resolving `.bso` names](#resolving-bso-names), is in
+[bso-resolver v0.2.0](https://github.com/bitsocialnet/bso-resolver/releases/tag/v0.2.0), published
+on npm as `@bitsocial/bso-resolver` 0.2.0.
+[bitsocial-cli](https://github.com/bitsocialnet/bitsocial-cli) ships it from version 0.21.0.
 
 ## Security Considerations
 
