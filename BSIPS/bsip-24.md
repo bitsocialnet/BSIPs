@@ -305,13 +305,13 @@ A community keeps track of the transactions that claims name, per chain ID:
   challenge, and is then not stored. The community MAY keep the hold after that, so that a retry of
   the same publication succeeds and a different publication claiming the same transaction does not.
 
-A hold MUST last for as long as the community can still store the publication, for example while
-its challenge exchange is open. Otherwise a second publication could pass with the same transaction
-and the first be stored after it, giving one payment two tip records. Once the community can no
-longer store the publication, the hold MUST end no later than 15 minutes after that. The limit
-matters because a community rejects a publication whose `timestamp` is more than five minutes from
-its clock ([BSIP-4](./bsip-4.md#publication-acceptance)), so a late retry has to be a newly signed
-publication, which a hold treats as a different one.
+A hold MUST last for as long as the publication's challenge exchange is open. Otherwise a second
+publication could pass with the same transaction and the first be stored after it, giving one payment
+two tip records. When the exchange ends without the publication being stored, the hold MUST end no
+later than 15 minutes after that. Sending the same signed publication again opens a new exchange, and
+the hold follows that one. The limit matters because a community rejects a publication whose
+`timestamp` is more than five minutes from its clock ([BSIP-4](./bsip-4.md#publication-acceptance)),
+so a late retry has to be a newly signed publication, which a hold treats as a different one.
 
 On acceptance the community writes the [tip record](#the-tip-record). A reply that is accepted without
 a claim gets no tip record.
@@ -593,7 +593,7 @@ A client MAY offer a tip on a comment only when all of these hold:
 - the user has at least one proven wallet, and the client holds the key that sends from it;
 - the comment's author has a proven wallet to pay, chosen as below;
 - the comment was not signed by the user's own key;
-- the client can pay every fee of the token's entry, including a fee to the zero address;
+- the client can pay every fee the tip [owes](#fees), including a fee to the zero address;
 - the community will not replace the user's identity on the reply (see below);
 - the community would accept a reply to the comment from the user
   ([BSIP-4](./bsip-4.md#publication-acceptance)): the comment and its thread's post are not removed,
@@ -611,11 +611,10 @@ moved.
 **Choosing the recipient's wallet.** The keys of `author.wallets` do not select a chain, so a client
 MUST choose by this rule, leaving out any entry whose address is a proven wallet of the user:
 
-1. the entry under the key `eth`, when it is valid;
-2. otherwise the first valid entry, taking the keys in ascending order of their UTF-16 code units.
-
-When a valid entry's address is the recipient of a fee of the token entry, the client SHOULD choose
-that entry ahead of this order, since that [fee is then not owed](#fees).
+1. the first valid entry whose address is the recipient of a fee of the token entry, taking the keys
+   in ascending order of their UTF-16 code units, since that [fee is then not owed](#fees);
+2. otherwise the entry under the key `eth`, when it is valid;
+3. otherwise the first valid entry, taking the keys in the same order.
 
 When no entry qualifies, the client MUST NOT offer a tip.
 
@@ -683,8 +682,8 @@ sends the transactions itself, from a wallet whose key it holds.
     [Offering a tip](#offering-a-tip). The claim can be published again if that changes;
   - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
     the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
-    the tip, or a fee was added or raised after the payment. It can pass again if the options change
-    back.
+    the tip, or a fee was added, or raised above what was paid for it, after the payment. It can
+    pass again if the options change back.
 
 #### Displaying a tip
 
