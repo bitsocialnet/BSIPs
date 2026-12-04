@@ -305,11 +305,13 @@ A community keeps track of the transactions that claims name, per chain ID:
   challenge, and is then not stored. The community MAY keep the hold after that, so that a retry of
   the same publication succeeds and a different publication claiming the same transaction does not.
 
-A hold MUST end no later than 15 minutes after it was placed unless the publication was stored. This
+A hold MUST last for as long as the community can still store the publication, for example while
+its challenge exchange is open. Otherwise a second publication could pass with the same transaction
+and the first be stored after it, giving one payment two tip records. Once the community can no
+longer store the publication, the hold MUST end no later than 15 minutes after that. The limit
 matters because a community rejects a publication whose `timestamp` is more than five minutes from
-its clock
-([BSIP-4](./bsip-4.md#publication-acceptance)), so a late retry has to be a newly signed publication,
-which a hold treats as a different one.
+its clock ([BSIP-4](./bsip-4.md#publication-acceptance)), so a late retry has to be a newly signed
+publication, which a hold treats as a different one.
 
 On acceptance the community writes the [tip record](#the-tip-record). A reply that is accepted without
 a claim gets no tip record.
@@ -659,18 +661,17 @@ sends the transactions itself, from a wallet whose key it holds.
   that the community rejects it as too old ([BSIP-4](./bsip-4.md#publication-acceptance)), so the
   client signs the reply again with a new `timestamp` and sends the same claim. If that is rejected
   because a transaction is held for the earlier publication, the client retries once the
-  [hold](#acceptance) has ended, at most 15 minutes after the earlier attempt.
+  [hold](#acceptance) has ended, at most 15 minutes after the earlier publication's challenge
+  exchange ended.
 - The client SHOULD keep the transaction hashes until the reply is accepted. The payment does not
   expire by itself: the claim can be published with a newly signed reply at any later time. Two
-  things can still end it, and the tip then stays paid and unrecorded:
-  - the community no longer accepts a reply to the comment from the user, by the last condition of
-    [Offering a tip](#offering-a-tip): the thread was archived or removed after the payment. A lock
-    or a ban does not end the claim but blocks it for as long as it applies: the claim cannot be
-    accepted while the thread is locked and the user holds none of the three roles, or while the
-    user is banned, and can be published again once the thread is unlocked or the ban is over;
+  things can still block it, and the tip stays paid and unrecorded for as long as one of them lasts:
+  - the community would reject a reply to the comment from the user, by the last condition of
+    [Offering a tip](#offering-a-tip). The claim can be published again if that changes;
   - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
     the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
-    the tip, or a fee was added or raised after the payment.
+    the tip, or a fee was added or raised after the payment. It can pass again if the options change
+    back.
 
 #### Displaying a tip
 
