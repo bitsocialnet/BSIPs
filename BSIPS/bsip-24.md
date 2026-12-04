@@ -451,6 +451,14 @@ the tipper pays the tip and every fee.
 Fees MUST be computed with integers. A fee that comes to 0 is not owed. Paying more than a fee owes
 is allowed.
 
+**A fee to the tip's own recipient.** A fee whose recipient is the address the tip is paid to, the
+`to` of the tip record, is not owed, whatever its amount: the tip already reaches that address. This
+happens when the fee's recipient, such as the community's owner, is the author being tipped. The
+community does not look for that fee and does not write it into the record. The entry's other fee,
+if it has one, is owed as usual. Without this rule a tip and a fee to one address could be told
+apart only by trusting the community, most of all for the native coin, where they are two plain
+sends.
+
 **What a fee is paid in.**
 
 | Entry `type` | Fee value | Paid in |
@@ -562,7 +570,8 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
   present.
 - `fees` has one member for each fee that was owed and paid, and at most two. It is absent when no
   fee was owed. Two keys that are the same address in different letter case make the record
-  invalid, by the rule in [Addresses](#addresses).
+  invalid, by the rule in [Addresses](#addresses). A record in which a key of `fees` is the same
+  address as `to` does not have the format, since [that fee is never owed](#fees).
 - A community MUST NOT write a tip record for a reply it did not accept under
   [Acceptance](#acceptance).
 - A community MAY remove a tip record later. The reply itself is unaffected.
@@ -605,6 +614,9 @@ MUST choose by this rule, leaving out any entry whose address is a proven wallet
 1. the entry under the key `eth`, when it is valid;
 2. otherwise the first valid entry, taking the keys in ascending order of their UTF-16 code units.
 
+When a valid entry's address is the recipient of a fee of the token entry, the client SHOULD choose
+that entry ahead of this order, since that [fee is then not owed](#fees).
+
 When no entry qualifies, the client MUST NOT offer a tip.
 
 **Communities that replace author identities.** When a community sets `pseudonymityMode`
@@ -624,7 +636,8 @@ those roles.
   [parent binding](#the-parent-binding) built from the `cid` of the comment being tipped, exactly as
   it will appear in the reply's `parentCid`. Nothing follows the suffix.
 - The fees owed are computed [with integers](#fees), and the client reads the keys of `fees`
-  whatever form they are written in ([Addresses](#addresses)).
+  whatever form they are written in ([Addresses](#addresses)). A fee whose recipient is the address
+  the tip is paid to is not owed, and the client does not send it.
 - Before it sends anything, the client SHOULD show the user the tip, each fee and the address each
   fee goes to, and SHOULD say when a fee is [burned](#burn-addresses).
 - An ERC-20 fee to the zero address is paid by calling `burn(uint256)` on the token
