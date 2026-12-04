@@ -171,6 +171,10 @@ and nodes continue to evolve. A Standards Track BSIP therefore ends in one of tw
 - **Living** suits a BSIP whose subject grows by compatible additions, which outside the Appchain
   category is most of the protocol.
 
+If an immutable contract is deployed before its BSIP is Final, the deployed code governs the parts of
+the BSIP it fixes, and those parts take only errata that make the text match it. The rest of the BSIP
+still goes through Review and Last Call, and the BSIP records that the contract was deployed first.
+
 A Final BSIP that says it tracks a fact, such as the signers of a multisig, may be updated to record a
 change to that fact, provided the change follows the rules the BSIP sets for it. Beyond errata and
 non-normative clarifications, this is the only change a Final BSIP takes, except for recording
