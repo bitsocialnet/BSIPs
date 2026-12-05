@@ -228,17 +228,22 @@ index of the tipping challenge, holding JSON text of this object:
 | --- | --- | --- |
 | `chainId` | yes | The chain ID the transactions are on, as a JSON number with the same limits as in the token list |
 | `txHash` | yes | The transaction that carries the tip: `0x` followed by 64 hexadecimal digits |
-| `feeTxHashes` | no | An object from a fee recipient to the hash of the transaction that carries that recipient's fee, for each fee that is not in `txHash` |
+| `feeTxHashes` | when the tip owes a fee | An object from the recipient of each fee the tip owes to the hash of the transaction that carries that fee, which can be `txHash` |
 
-- A fee recipient that is not a key of `feeTxHashes`, or whose value equals `txHash`, has its fee
-  looked for in `txHash`. `feeTxHashes` is never an array and never holds `null`.
+- `feeTxHashes` says where every fee is. The community looks for a recipient's fee in the
+  transaction `feeTxHashes` gives for that recipient, and nowhere else. When the fee is in the
+  tip's transaction, the value is `txHash` itself.
+- The recipient of every fee the tip owes MUST be a key of `feeTxHashes`. A fee whose recipient is
+  not a key is not paid ([Fees](#fees)), and the community does not look for it in `txHash`. A tip
+  that owes no fee needs no `feeTxHashes`.
+- `feeTxHashes` is never an array and never holds `null`.
 - The keys follow [Addresses](#addresses). A community MUST reject a claim whose `feeTxHashes` has
   more than two members or two keys that are the same address.
 - A transaction hash is compared by its value, not as text. A client SHOULD write hashes in
   lowercase. A community MUST bring every hash of a claim to lowercase before it compares one with
   another, looks one up, or marks one as used, so that the same transaction written in two letter
   cases is one transaction everywhere in [Acceptance](#acceptance).
-- Two recipients MAY be given the same transaction.
+- Two fees MAY be in the same transaction. Both recipients then have the same value.
 - A community MUST reject a claim that is not JSON text of an object, or that has a member other than
   these three.
 - A community reads the claim only at the tipping challenge's own index. A reply with no answer at
@@ -246,6 +251,18 @@ index of the tipping challenge, holding JSON text of this object:
   subject to [A comment cannot carry `tip`](#a-comment-cannot-carry-tip).
 - The tipping challenge never sends a `CHALLENGE`. A claim is sent in the `CHALLENGEREQUEST` or not at
   all.
+
+Examples, for a tip in transaction `0xaaa…`. `R1` and `R2` stand for the addresses of fee
+recipients:
+
+| The tip owes | Where the fees are | Claim | The community |
+| --- | --- | --- | --- |
+| No fee | | `{ "chainId": 1, "txHash": "0xaaa…" }` | Looks for no fee |
+| A fee to `R1` | In the tip's transaction | `{ "chainId": 1, "txHash": "0xaaa…", "feeTxHashes": { "R1": "0xaaa…" } }` | Looks for the fee in `0xaaa…` |
+| A fee to `R1` | In `0xbbb…` | `{ "chainId": 1, "txHash": "0xaaa…", "feeTxHashes": { "R1": "0xbbb…" } }` | Looks for the fee in `0xbbb…` |
+| Fees to `R1` and `R2` | Both in `0xbbb…` | `{ "chainId": 1, "txHash": "0xaaa…", "feeTxHashes": { "R1": "0xbbb…", "R2": "0xbbb…" } }` | Looks for both fees in `0xbbb…` |
+| Fees to `R1` and `R2` | `R1` in the tip's transaction, `R2` in `0xccc…` | `{ "chainId": 1, "txHash": "0xaaa…", "feeTxHashes": { "R1": "0xaaa…", "R2": "0xccc…" } }` | Looks for one fee in `0xaaa…` and the other in `0xccc…` |
+| A fee to `R1` | In the tip's transaction | `{ "chainId": 1, "txHash": "0xaaa…" }` | Rejects the tip: the fee to `R1` is not paid |
 
 The claim is not part of the signed comment. It is not stored with the reply and no other peer sees
 it.
@@ -470,12 +487,14 @@ sends.
 
 **Where the community looks.** Every fee is a transfer of its own, on the claim's chain ID, from any
 proven wallet of the tipper to the fee's recipient, of at least the amount owed. The transaction that
-carries a fee is the one [`feeTxHashes`](#the-tip-claim) gives for its recipient, else `txHash`.
+carries a fee is the one [`feeTxHashes`](#the-tip-claim) gives for its recipient. That is `txHash`
+itself when the fee is in the tip's transaction. A fee whose recipient is not a key of `feeTxHashes`
+is not paid: the community does not look for it in `txHash`.
 
 | Fee is paid in | The fee is |
 | --- | --- |
 | An ERC-20 | The first `Transfer` event of that token, in log order, in the fee's transaction, from a proven wallet of the tipper to the fee's recipient, of at least the amount owed, that is not the tip's own event |
-| The native coin | A transaction other than `txHash`, sent by a proven wallet of the tipper to the fee's recipient, with a value of at least the amount owed. `feeTxHashes` MUST therefore name it |
+| The native coin | A transaction other than `txHash`, sent by a proven wallet of the tipper to the fee's recipient, with a value of at least the amount owed. The value `feeTxHashes` gives for its recipient is therefore never `txHash` |
 
 - A transaction that carries a fee MUST pass the checks the tip transaction passes: mined, succeeded,
   [sent by a proven wallet of the tipper](#the-sender), ending with the
@@ -670,8 +689,10 @@ sends the transactions itself, from a wallet whose key it holds.
 
 - The client waits until every transaction is mined and has the [confirmations](#confirmations) the
   community requires on that chain ID, then publishes the reply with the
-  [claim](#the-tip-claim) keyed by the index of the tipping challenge. `feeTxHashes` names, for each
-  fee that is not in the tip's transaction, the transaction that carries it.
+  [claim](#the-tip-claim) keyed by the index of the tipping challenge.
+- `feeTxHashes` MUST have a key for the recipient of every fee the tip owes. Its value is the hash
+  of the transaction that carries the fee, which is `txHash` when the fee is in the tip's
+  transaction.
 - The client MUST NOT put a `tip` member in the comment.
 - When the publication is rejected for a reason that can pass later, the client publishes again with
   the same claim. The community counts confirmations on its own endpoint, which can be a block behind
@@ -909,6 +930,11 @@ and its recipient, so a recipient that appeared twice could not be told apart, a
 appear twice. The claim is keyed the same way and not by position, so it has no empty slots and still
 matches when a community reorders its fees between the payment and the claim. Each fee is computed
 from the tip alone, so no rule is needed for rounding a split.
+
+**Every fee is listed.** If a fee in the tip's transaction were stated by leaving its recipient out
+of the claim, it would be stated by absence, and the same fee could also be written with `txHash` as
+its value. One key per fee gives one form. The claim then says by itself where each fee is, and a
+fee in the tip's transaction is written like any other.
 
 **Two fees at most.** A fee in the native coin is a transaction of its own, so each fee can add a
 transaction for the tipper to send and for a verifying client to read. Two fees, one for the
