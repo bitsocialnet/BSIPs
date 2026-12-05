@@ -46,6 +46,25 @@ on a clean checkout. To add a name an owner sent, add `{ "name": "x.bso" }` to `
 - The entries, and so the root, are the same as in the preliminary list's last revision: no name
   came into use, changed holder or changed its record between the two blocks.
 
+### Deployment and the comparison at the opening
+
+The registry was deployed with this list on 2026-11-30 at
+[`0x85085e9074542F7608D6B54F1151448f0f54b011`](https://etherscan.io/address/0x85085e9074542F7608D6B54F1151448f0f54b011#code).
+All 138 entries were seeded in blocks 26527639 to 26527641, and public registration opened at
+2026-11-30 11:57:59 UTC.
+
+BSIP-13 requires the maintainers to compare every seeded record with the name's current ENS
+`bitsocial` record at the opening and to publish the names whose records differ.
+
+- Compared at block 26527946 (2026-11-30 11:59:11 UTC), the first minutes after the opening: **no
+  seeded record differs** from the ENS record, and no name's ENS holder differs from its seeded
+  owner.
+- Method: the builder was run at that block (`--block 26527946`) and its entries compared with the
+  final list's. It produced the same 138 entries and the same `SEED_ROOT`.
+- From the deployment on, the builder reports 94 more `TextChanged` events and lists their nodes as
+  unmapped. They are the registry's own events for the seeded `.bso` names, which use ENS's event
+  signature. They are not `.eth` names and change no entry.
+
 ### Preliminary list and announcement
 
 BSIP-13 requires the maintainers to publish and announce a preliminary seed list before the final

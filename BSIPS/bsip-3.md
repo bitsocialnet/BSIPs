@@ -296,7 +296,10 @@ enough for a publisher to know what to expect, never the secret material. Each d
   (the author was not excluded from it) is held in the moderation queue instead of published.
 - `publicOptions` — a record of string options the owner chose to publish, for example a published
   allowlist. Options are private unless the owner names them; secrets such as a question's answer
-  MUST NOT be published.
+  MUST NOT be published. A key of the form `<contract>/<version>/<name>`, such as
+  `tipping/v1/tokens` ([BSIP-24](./bsip-24.md#identifying-the-contract)), names a contract that a
+  client can rely on whichever challenge implementation publishes it. A community SHOULD publish
+  such a key only on a challenge that implements that contract.
 - `exclude` — an array of exclude items describing who skips this challenge (see below).
 
 The challenge exchange itself is specified in [BSIP-4](./bsip-4.md). Answers, passwords, private

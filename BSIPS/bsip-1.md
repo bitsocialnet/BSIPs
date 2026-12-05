@@ -77,7 +77,9 @@ There are three types of BSIP:
     in question, and no others.
   - **Appchain**: the Bitsocial Network (L2/appchain) economic layer — `.bso` naming, the token,
     tipping, awards, and on-chain standards. Appchain BSIPs bind any implementation that reads or
-    writes the on-chain state they define.
+    writes the on-chain state they define. A convention that deploys no contract of its own and only
+    reads transfers on existing chains, such as the tipping contract of [BSIP-24](./bsip-24.md), is
+    an Application BSIP.
   - **Application**: conventions that independent clients agree on above the protocol — anti-spam
     challenge interfaces, profile and identity schemas, community list formats, and media or link
     handling. Application BSIPs are opt-in: a client may adopt any subset of them, and skipping one
