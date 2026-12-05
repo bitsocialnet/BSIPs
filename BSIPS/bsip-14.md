@@ -227,8 +227,9 @@ the owner can reply. In the reply-able configuration:
    with `exclude: [{ "roles": ["owner"] }]`. Without it, replies are unguarded.
 4. The profile generates one reply sort ([Page sorts](#page-sorts)).
 
-An `exclude` array matches when any of its items matches, and an item matches when all of its
-conditions hold ([BSIP-3](./bsip-3.md#anti-spam-configuration)), so:
+An `exclude` array matches when any of its items matches, and an item that sets only author and
+publication conditions, as these do, matches when all of them hold
+([BSIP-3](./bsip-3.md#anti-spam-configuration)), so:
 
 | Publisher and publication | Owner-only challenge | Further challenge | Result |
 | --- | --- | --- | --- |

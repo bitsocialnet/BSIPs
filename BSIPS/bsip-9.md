@@ -2,7 +2,7 @@
 bsip: 9
 title: Community Edits
 description: The owner- or admin-signed publication that edits a community's public record over pubsub, including renaming the community.
-author: Tommaso Casaburi (@tomcasaburi)
+author: Tommaso Casaburi (@tomcasaburi), Rinse (@Rinse12)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/13
 status: Draft
 type: Standards Track
@@ -187,6 +187,16 @@ verify that `M` resolves to its identity key before applying the rename; pkc-js 
 and reports a failed or mismatching resolution only as a local error. Readers verify the name
 of every record they load ([BSIP-10](./bsip-10.md#verifying-a-community-name)), so an unverified
 name is never shown as the community's identity.
+
+A community's identity key cannot be changed in band: no community edit and no field of the
+community record replaces it. The only way to move a community to a new key is the name-based
+migration of [BSIP-10](./bsip-10.md#key-migration), and a community without a name cannot change
+its key. A mechanism for changing the key in band is left to a future BSIP.
+
+The `anchor` claim of a delegated community is not such a change. A reader that reached the record
+through the minter sets the identity key to the proven anchor
+([BSIP-11, Adopting the record](./bsip-11.md#adopting-the-record)); the anchor was the community's
+identity key already, and the reader learned it from the record.
 
 After a rename from `N` to `M`:
 
