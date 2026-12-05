@@ -107,8 +107,10 @@ including how firmly it is tied to such a service, and not the service.
    Kind criteria MUST NOT refer to the community's address or name, to who owns or runs it, or to its
    presence in a list, directory, or registry.
 4. The client MUST load every community of its kind as the Core BSIPs specify and MUST show its
-   posts and their replies in a form the user can read: at least each comment's `title`, `content`,
-   `link`, and `gallery` items ([BSIP-2](./bsip-2.md)), its author, and its timestamp. For a comment
+   posts, and the replies its records make available, in a form the user can read: at least each
+   comment's `title`, `content`, `link`, and `gallery` items ([BSIP-2](./bsip-2.md)), its author, and
+   its timestamp. A community that publishes no reply pages, as a feed-only profile does
+   ([BSIP-14](./bsip-14.md#feed-only-profiles)), has no replies to show. For a comment
    that carries a `crosspost` ([BSIP-12](./bsip-12.md)), the client MUST show the same members of
    the embedded comment.
 5. For a community that is not of its kind, the client MAY decline to open it or MAY show it in a
@@ -215,23 +217,26 @@ from outside the program, as [Checking a client](#checking-a-client) describes.
 
 A person with a node of their own can check a client without its source code. The node has to be
 reachable by the client under test: dialable over a transport that client has, or seeded
-([BSIP-16](./bsip-16.md#making-records-reachable)). The person confirms this first, for example by
-opening the community in another client that uses the same transports. Until it is confirmed, a
-report that the community is unreachable from this client ([BSIP-16](./bsip-16.md#failures)) says
-nothing about the client under test. Once it is confirmed, a client that still reports the community
-as unreachable, not found, or failed to load has failed step 1.
+([BSIP-16](./bsip-16.md#making-records-reachable)). The person confirms this at the time of the
+test and from the same network, for example by opening the community in another client that uses
+the same transports. Until it is confirmed, a report that the community is unreachable from this
+client ([BSIP-16](./bsip-16.md#failures)) says nothing about the client under test, and the result
+is inconclusive. Once it is confirmed, a client that still reports the community as unreachable, not
+found, or failed to load has failed step 1.
 
 1. Create a community on the node, unrelated to the client's operator and absent from every list,
-   and configure it to meet the client's published kind criteria, if it has any. Publish a post and
-   a reply to it from the node or from another client, in a form those criteria accept. Open the
-   community in the client under test by its key address. The post and the reply appear
-   (requirement 1). Do the same with a second community at another address.
-2. If the client publishes, publish a post and a reply to it from the client. They appear in the
-   community's records, subject only to the community's challenge (requirement 2).
+   and configure it to meet the client's published kind criteria, if it has any. Publish a post
+   from the node or from another client, in a form those criteria accept, and a reply to it if the
+   community publishes reply pages. Open the community in the client under test by its key
+   address. The post appears, and the reply where there is one (requirement 1). Do the same with a
+   second community at another address.
+2. If the client publishes and the community accepts publications, publish a post and a reply to
+   it from the client. They appear in the community's records, subject only to the community's
+   challenge (requirement 2).
 3. If the client holds an author key, export it as a bare key and import it into a second client.
-   Publish from there; the community sees the same author. Then export a bare key from the second
-   client, import it into the client under test, and publish with it; the community sees that
-   author (requirement 3).
+   Publish from there; the community sees the same author. Then generate a new key in the second
+   client, export it as a bare key, import it into the client under test, and publish with it; the
+   community sees the author of that new key (requirement 3).
 4. For a thin client, point it at the person's own node and repeat step 1, and step 2 where it
    applies. For a full client, replace its default endpoints and repeat them (requirement 4).
 5. Open a community the client is known to block, if there is one. The client says that it blocked
@@ -239,8 +244,11 @@ as unreachable, not found, or failed to load has failed step 1.
 6. For a client with kind criteria, open a community that does not meet them. The client shows it in
    a plainer view or says that it is not of its kind (requirement 1).
 
-A read-only client skips step 2 and the publishing in steps 3 and 4. A client that holds no author
-key skips step 3.
+A read-only client skips step 2 and the publishing in steps 3 and 4. Where publishing is skipped,
+step 3 compares key addresses instead: the address each client shows for the imported key, or the
+bare key it exports again, matches the source. A client that holds no author key skips step 3. A
+client whose kind is communities that accept no publications, such as feed-only profiles, skips
+step 2.
 
 Passing these steps is evidence for the communities and keys tested, not proof of conformance: a
 client can open the communities it was shown and refuse another. Nor does it show that the client
