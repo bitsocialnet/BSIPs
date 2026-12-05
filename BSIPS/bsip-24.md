@@ -177,17 +177,17 @@ An ERC-20 `transfer` of 0 succeeds and emits a `Transfer` event, so on an `erc20
 `minAmount` it is a valid tip of `"0"`, and a percentage fee on it is 0. A community SHOULD set
 `minAmount` on every `native` and `erc20` entry.
 
-Example. The ERC-20 is $BSO on Ethereum mainnet: a tip in it owes 2.5% to one address and has 1%
+Example. The ERC-20 is $BSO on Ethereum mainnet: a tip in it owes 2.5% to one address and has 2.5%
 burned. The other addresses are placeholders:
 
 ```json
 [
   { "chainId": 1, "type": "native", "minAmount": "1000000000000000",
-    "fees": { "0xcccccccccccccccccccccccccccccccccccc0001": { "percent": "1" } } },
+    "fees": { "0xcccccccccccccccccccccccccccccccccccc0001": { "percent": "2.5" } } },
   { "chainId": 1, "type": "erc20", "address": "0xB50cea4c109dc223A10d44c14f521CaeD91DaB5A", "minAmount": "1000000000000000000",
     "fees": {
       "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001": { "percent": "2.5" },
-      "0x0000000000000000000000000000000000000000": { "percent": "1" }
+      "0x0000000000000000000000000000000000000000": { "percent": "2.5" }
     } },
   { "chainId": 1, "type": "erc721", "address": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0001",
     "fees": { "0xcccccccccccccccccccccccccccccccccccc0001": { "amount": "100000000000000" } } },
@@ -591,6 +591,9 @@ A client MAY offer a tip on a comment only when all of these hold:
 - the community has a [tipping challenge](#identifying-the-contract) with a valid token list;
 - the tipping challenge's descriptor has no `exclude` items;
 - the user has at least one proven wallet, and the client holds the key that sends from it;
+- no entry of the user's own `author.wallets` is invalid under BSIP-22. A community rejects a
+  publication with such an entry ([BSIP-22](./bsip-22.md#community-acceptance)), so the reply could
+  not carry the claim;
 - the comment's author has a proven wallet to pay, chosen as below;
 - the comment was not signed by the user's own key;
 - the client can pay every fee the tip [owes](#fees), including a fee to the zero address;
@@ -603,6 +606,10 @@ A client MAY offer a tip on a comment only when all of these hold:
 The client SHOULD check the last condition again just before it sends a transaction. The tip is paid
 before the reply is published, and a reply that the community rejects for one of these reasons
 cannot carry a claim.
+
+The community's other challenges apply to the reply as well. When the client can tell that the user
+would fail one of them, for example an allowlist the user is not on, it SHOULD warn the user before
+any payment. A client often cannot tell, so this is not a condition of the offer.
 
 A client MUST verify the recipient's wallet proof itself before it sends money
 ([BSIP-22](./bsip-22.md#clients)). The community checks the same proof, but only after the money has
@@ -676,10 +683,12 @@ sends the transactions itself, from a wallet whose key it holds.
   [hold](#acceptance) has ended, at most 15 minutes after the earlier publication's challenge
   exchange ended.
 - The client SHOULD keep the transaction hashes until the reply is accepted. The payment does not
-  expire by itself: the claim can be published with a newly signed reply at any later time. Two
+  expire by itself: the claim can be published with a newly signed reply at any later time. Three
   things can still block it, and the tip stays paid and unrecorded for as long as one of them lasts:
   - the community would reject a reply to the comment from the user, by the last condition of
     [Offering a tip](#offering-a-tip). The claim can be published again if that changes;
+  - the reply fails another of the community's challenges, or is rejected for an invalid entry in
+    the user's `author.wallets`. The claim can be published again once the reply would pass;
   - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
     the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
     the tip, or a fee was added, or raised above what was paid for it, after the payment. It can
