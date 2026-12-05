@@ -222,10 +222,10 @@ A person with a node of their own can check a client without its source code. Th
 reachable by the client under test: dialable over a transport that client has, or seeded
 ([BSIP-16](./bsip-16.md#making-records-reachable)). The person confirms this at the time of the
 test and from the same network, for example by opening the community in another client that uses
-the same transports and is set to the same endpoints. Until it is confirmed, a report that the community is unreachable from this
-client ([BSIP-16](./bsip-16.md#failures)) says nothing about the client under test, and the result
-is inconclusive. Once it is confirmed, a client that still reports the community as unreachable, not
-found, or failed to load has failed step 1.
+the same transports and is set to the same endpoints. Until it is confirmed, a report that the
+community is unreachable from this client ([BSIP-16](./bsip-16.md#failures)) says nothing about the
+client under test, and the result is inconclusive. Once it is confirmed, a client that still reports
+the community as unreachable, not found, or failed to load has failed step 1.
 
 1. Create a community on the node, unrelated to the client's operator and absent from every list,
    and configure it to meet the client's published kind criteria, if it has any. Publish a post
