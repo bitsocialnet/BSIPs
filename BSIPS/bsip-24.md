@@ -139,7 +139,7 @@ and no others:
 | `type` | yes | `"native"`, `"erc20"` or `"erc721"` |
 | `address` | for `erc20` and `erc721` | The token contract. MUST be absent for `native` |
 | `minAmount` | no | The smallest tip accepted. MUST be absent for `erc721` |
-| `fees` | no | The [fees](#fees) a tip in this token owes. Absent when it owes none |
+| `fees` | no | The [fees](#fees) every tip in this token owes. Absent when it owes none |
 
 `fees` is an object with one or two members. Each key is a fee recipient, and each value says what
 that recipient is owed:
@@ -159,6 +159,7 @@ Rules for the whole list:
   `amount` alone, or `amount` and `token` on an `erc721` entry. A value with both `percent` and
   `amount`, with neither, with `percent` on an `erc721` entry, or with any other member makes the
   list invalid.
+- A fee's `amount` is greater than 0.
 - A fee's `percent` is a string holding a decimal number with at most 4 digits after the point,
   greater than 0 and at most 100.
 - A token appears once. Two entries with the same `chainId` and `address`, or two `native` entries
@@ -174,8 +175,10 @@ A community MUST NOT publish a list that breaks these rules. A client MUST NOT o
 whose entry it cannot read under these rules.
 
 An ERC-20 `transfer` of 0 succeeds and emits a `Transfer` event, so on an `erc20` entry without
-`minAmount` it is a valid tip of `"0"`, and a percentage fee on it is 0. A community SHOULD set
-`minAmount` on every `native` and `erc20` entry.
+`minAmount` and without fees it is a valid tip of `"0"`. A community SHOULD set `minAmount` on every
+`native` and `erc20` entry. On an entry with a percentage fee, `minAmount` SHOULD be high enough
+that every fee on a tip of `minAmount` is at least 1, since a tip for which a fee comes to 0 is
+[rejected](#fees).
 
 Example. The ERC-20 is $BSO on Ethereum mainnet: a tip in it owes 2.5% to one address and has 2.5%
 burned. The other addresses are placeholders:
@@ -298,8 +301,9 @@ hold, and MUST reject the publication otherwise:
 12. It moves an accepted token from a proven wallet of the tipper to a proven wallet of the
     recipient. See [Finding the tip](#finding-the-tip).
 13. The amount is at least the entry's `minAmount`, when set.
-14. Every fee the entry owes was paid. See [Fees](#fees).
-15. Neither `txHash` nor a transaction that carries one of the tip's fees is used or held by another
+14. The address the tip is paid to is not the recipient of a fee of the entry. See [Fees](#fees).
+15. Every fee of the entry comes to more than 0 and was paid. See [Fees](#fees).
+16. Neither `txHash` nor a transaction that carries one of the tip's fees is used or held by another
     publication on that chain ID in this community. See below.
 
 A community SHOULD say which rule failed in the `challengeErrors` of the `CHALLENGEVERIFICATION`. The
@@ -310,7 +314,7 @@ reason that can pass later, such as too few confirmations, publishes again with 
 
 A community keeps track of the transactions that claims name, per chain ID:
 
-- When a claim passes rules 1 to 14, the community MUST check rule 15 and hold `txHash` and every
+- When a claim passes rules 1 to 15, the community MUST check rule 16 and hold `txHash` and every
   fee transaction for that publication in one step, so that two publications that arrive together
   with one transaction cannot both pass.
 - A transaction is used once the community stores the publication, and a publication stored as
@@ -447,9 +451,9 @@ Native coin is recognized only as a direct send. Coin moved by an inner call emi
 not a tip under this contract.
 
 **The tip comes first in a shared transaction.** A fee recipient can also be a proven wallet of the
-recipient, for example when a community's owner, who receives a fee, is tipped. A batch then holds two
-transfers of one token between the same two addresses, the tip and the fee, and rule 2 can tell them
-apart only by position. So when a tip and one or more of its fees share a transaction, the tip's
+recipient, for example when a community's owner, who receives a fee at one wallet, is tipped at
+another. A batch then holds two transfers of one token to proven wallets of the recipient, the tip
+and the fee, and rule 2 can tell them apart only by position. So when a tip and one or more of its fees share a transaction, the tip's
 transfer MUST come before the fees' in log order. The fees can follow in any order. Transactions that
 are separate can be sent and mined in any order.
 
@@ -457,7 +461,8 @@ are separate can be sent and mined in any order.
 
 A token entry can require up to two fees. Each has its own recipient, the key it sits under in the
 entry's `fees`, and is paid on top of the tip: the tip is what reached the recipient of the tip, and
-the tipper pays the tip and every fee.
+the tipper pays the tip and every fee. A tip owes every fee of its token entry: no rule of this BSIP
+lets a tip be accepted without one of them.
 
 **The amount owed.** Each fee is computed from the tip alone. No fee is a share of another.
 
@@ -465,16 +470,19 @@ the tipper pays the tip and every fee.
 - A percentage fee owes `floor(tip × percent / 100)`. With `percent` written as an integer count of
   ten-thousandths (`"2.5"` is `25000`), that is `tip × count / 1000000` in integer division.
 
-Fees MUST be computed with integers. A fee that comes to 0 is not owed. Paying more than a fee owes
-is allowed.
+Fees MUST be computed with integers. Paying more than a fee owes is allowed.
 
-**A fee to the tip's own recipient.** A fee whose recipient is the address the tip is paid to, the
-`to` of the tip record, is not owed, whatever its amount: the tip already reaches that address. This
-happens when the fee's recipient, such as the community's owner, is the author being tipped. The
-community does not look for that fee and does not write it into the record. The entry's other fee,
-if it has one, is owed as usual. Without this rule a tip and a fee to one address could be told
-apart only by trusting the community, most of all for the native coin, where they are two plain
-sends.
+**A fee that comes to 0.** A community MUST reject a tip for which a fee of the entry comes to 0.
+This happens only with a percentage fee on a very small tip: with a fee of 2.5%, on a tip below 40
+of the token's smallest unit.
+
+**A tip to a fee's recipient.** A community MUST reject a tip when the address it is paid to, the
+`to` of the tip record, is the recipient of a fee of the token entry. The addresses are compared as
+in [Addresses](#addresses). The tip is found first, by the rules of
+[Finding the tip](#finding-the-tip), and its address is then checked. An author whose wallet
+receives a fee, such as the community's owner, is tipped at another proven wallet, which a client
+[chooses](#offering-a-tip). Without this rule a tip and a fee to one address could be told apart
+only by trusting the community, most of all for the native coin, where they are two plain sends.
 
 **What a fee is paid in.**
 
@@ -590,7 +598,7 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
 - `fees` has one member for each fee that was owed and paid, and at most two. It is absent when no
   fee was owed. Two keys that are the same address in different letter case make the record
   invalid, by the rule in [Addresses](#addresses). A record in which a key of `fees` is the same
-  address as `to` does not have the format, since [that fee is never owed](#fees).
+  address as `to` does not have the format, since [such a tip is never accepted](#fees).
 - A community MUST NOT write a tip record for a reply it did not accept under
   [Acceptance](#acceptance).
 - A community MAY remove a tip record later. The reply itself is unaffected.
@@ -635,14 +643,16 @@ A client MUST verify the recipient's wallet proof itself before it sends money
 moved.
 
 **Choosing the recipient's wallet.** The keys of `author.wallets` do not select a chain, so a client
-MUST choose by this rule, leaving out any entry whose address is a proven wallet of the user:
+MUST choose by this rule, leaving out any entry whose address is a proven wallet of the user and
+any entry whose address is the recipient of a fee of the token entry, since a tip to that address is
+[rejected](#fees):
 
-1. the first valid entry whose address is the recipient of a fee of the token entry, taking the keys
-   in ascending order of their UTF-16 code units, since that [fee is then not owed](#fees);
-2. otherwise the entry under the key `eth`, when it is valid;
-3. otherwise the first valid entry, taking the keys in the same order.
+1. the entry under the key `eth`, when it is valid;
+2. otherwise the first valid entry, taking the keys in ascending order of their UTF-16 code units.
 
-When no entry qualifies, the client MUST NOT offer a tip.
+When no entry qualifies, the client MUST NOT offer a tip. When at least one valid entry was left out
+because its address receives a fee of the token entry, the client SHOULD tell the user that a wallet
+of this author cannot be tipped in this token for that reason.
 
 **Communities that replace author identities.** When a community sets `pseudonymityMode`
 ([BSIP-2](./bsip-2.md#pseudonymity)), it stores and serves the reply of an author who is not an
@@ -661,8 +671,11 @@ those roles.
   [parent binding](#the-parent-binding) built from the `cid` of the comment being tipped, exactly as
   it will appear in the reply's `parentCid`. Nothing follows the suffix.
 - The fees owed are computed [with integers](#fees), and the client reads the keys of `fees`
-  whatever form they are written in ([Addresses](#addresses)). A fee whose recipient is the address
-  the tip is paid to is not owed, and the client does not send it.
+  whatever form they are written in ([Addresses](#addresses)). The client pays every fee of the
+  token entry.
+- The client MUST NOT send a tip for which a fee comes to 0, and SHOULD tell the user that the tip
+  is too small. Such a tip reaches the recipient and can never be accepted.
+- The client MUST NOT send a tip to an address that is the recipient of a fee of the token entry.
 - Before it sends anything, the client SHOULD show the user the tip, each fee and the address each
   fee goes to, and SHOULD say when a fee is [burned](#burn-addresses).
 - An ERC-20 fee to the zero address is paid by calling `burn(uint256)` on the token
@@ -711,9 +724,11 @@ sends the transactions itself, from a wallet whose key it holds.
   - the reply fails another of the community's challenges, or is rejected for an invalid entry in
     the user's `author.wallets`. The claim can be published again once the reply would pass;
   - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
-    the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
-    the tip, or a fee was added, or raised above what was paid for it, after the payment. It can
-    pass again if the options change back.
+    the claim arrives, so a claim fails when one of these happened after the payment: the token
+    was removed, its `minAmount` was raised above the tip, a fee was added, a fee was raised above
+    what was paid for it, a percentage fee was lowered so that it comes to 0 on the tip, or the
+    address the tip was paid to became the recipient of a fee. It can pass again if the options
+    change back.
 
 #### Displaying a tip
 
@@ -936,6 +951,14 @@ of the claim, it would be stated by absence, and the same fee could also be writ
 its value. One key per fee gives one form. The claim then says by itself where each fee is, and a
 fee in the tip's transaction is written like any other.
 
+**A declared fee is always owed.** A tip could be let through without a fee in two cases: when the
+fee comes to 0, and when its recipient is the address the tip is paid to. Each would be an exception
+that a community, a paying client and a verifying client have to apply in the same way. Both tips
+are rejected instead. A tip in a token therefore owes every fee of its entry, the claim has a key
+for every one of them. A client stops such a tip before it pays, going by the token list it reads
+then. A community that changes its fees after the payment can still make the claim fail
+([Publishing the claim](#publishing-the-claim)).
+
 **Two fees at most.** A fee in the native coin is a transaction of its own, so each fee can add a
 transaction for the tipper to send and for a verifying client to read. Two fees, one for the
 community and one for an address it does not control, keep a tip at three transactions.
@@ -1021,7 +1044,7 @@ comment. The claim that links a payment to one reply is outside the signed comme
 therefore attach a real payment to a different reply by the same tipper to the same parent. It cannot
 attach it to another parent, another tipper or another community. This is accepted in `tipping/v1`.
 
-**One transaction, one tip.** Rule 15 of [Acceptance](#acceptance) rests on the community's own
+**One transaction, one tip.** Rule 16 of [Acceptance](#acceptance) rests on the community's own
 records. A community can write the same transaction into several records. Check 7 of chain
 verification catches this among the replies a client has loaded and no further.
 
@@ -1054,7 +1077,7 @@ must not configure it and why a client does not offer a tip when it is set
 
 **Abuse and spam.** The tipping challenge is not an anti-spam measure: it passes every reply without a
 claim. A claim cannot be replayed on another comment or community because of the binding, or on
-another reply because of rule 15. A community SHOULD NOT treat a tip as proof of good behavior, since
+another reply because of rule 16. A community SHOULD NOT treat a tip as proof of good behavior, since
 a tip to yourself costs little.
 
 **Privacy.** A tip links two author keys to two addresses on a public chain, with the amount and the
