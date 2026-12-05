@@ -171,17 +171,20 @@ that node is the subject of [BSIP-11](./bsip-11.md), not of this BSIP.
 
 1. A thin client MUST let the user set the node it connects to, including an auth key
    ([BSIP-17](./bsip-17.md#connection-and-authentication)), and MUST meet requirements 1 to 3 with any
-   node that conforms to BSIP-17. It MUST NOT depend, for those requirements, on a method or behavior
-   only its operator's node provides.
-2. A full client MUST let the user replace every endpoint it ships with: IPFS nodes reached over
-   their RPC API, gateways, HTTP routers, pubsub providers, and chain providers. A full client that
-   needs none of a kind has nothing to offer for that kind.
+   node that conforms to BSIP-17 and that the client's platform can connect to. It MUST NOT depend,
+   for those requirements, on a method or behavior only its operator's node provides. A page served
+   over HTTPS cannot open a `ws://` connection to a remote host, so for a web client this means
+   nodes served over `wss://`, and loopback nodes where the browser allows them.
+2. Every client, thin or full, MUST let the user replace every other endpoint it ships with: IPFS
+   nodes reached over their RPC API, gateways, HTTP routers, pubsub providers, and chain providers.
+   A client that uses none of a kind has nothing to offer for that kind.
 3. Shipping default endpoints is permitted, including the operator's own. The settings that replace
    them MUST be reachable from the client's interface without the operator's permission.
 4. A client MUST NOT change an endpoint because a link, a page, or a record asked it to, unless the
    user confirms the change ([Security Considerations](#security-considerations)).
 
-A client is not required to be a full client. A thin client that meets item 1 is a Bitsocial client.
+A client is not required to be a full client. A thin client meets this requirement as a full client
+does.
 
 #### 5. Curation and blocking
 
@@ -242,8 +245,8 @@ found, or failed to load has failed step 1.
    Publish from there; the community sees the same author. Then generate a new key in the second
    client, export it as a bare key, import it into the client under test, and publish with it; the
    community sees the author of that new key (requirement 3).
-4. For a thin client, point it at the person's own node and repeat step 1, and step 2 where it
-   applies. For a full client, replace its default endpoints and repeat them (requirement 4).
+4. For a thin client, point it at the person's own node. For any client, replace the other
+   endpoints it ships with. Then repeat step 1, and step 2 where it applies (requirement 4).
 5. Open a community the client is known to block, if there is one. The client says that it blocked
    it (requirement 5).
 6. For a client with kind criteria, open a community that does not meet them. The client shows it in
