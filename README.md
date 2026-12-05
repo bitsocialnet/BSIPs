@@ -101,6 +101,7 @@ Call.
 | [BSIP-20](./BSIPS/bsip-20.md) | Protocol Overview | Informational | — | Living |
 | [BSIP-21](./BSIPS/bsip-21.md) | .bso Website Resolution | Standards Track | Application | Draft |
 | [BSIP-22](./BSIPS/bsip-22.md) | Author Wallet Proofs | Standards Track | Core | Review |
+| [BSIP-23](./BSIPS/bsip-23.md) | Bitsocial Clients | Meta | — | Draft |
 | [BSIP-24](./BSIPS/bsip-24.md) | Tipping (tipping/v1) | Standards Track | Application | Draft |
 
 ## Contributing
