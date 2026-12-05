@@ -550,7 +550,7 @@ On acceptance the community writes `tip` at the top level of the tip reply's com
     },
     "0x0000000000000000000000000000000000000000": {
       "token": "0x…",
-      "amount": "50000000000000000",
+      "amount": "125000000000000000",
       "txHash": "0x…"
     }
   }
