@@ -650,9 +650,9 @@ any entry whose address is the recipient of a fee of the token entry, since a ti
 1. the entry under the key `eth`, when it is valid;
 2. otherwise the first valid entry, taking the keys in ascending order of their UTF-16 code units.
 
-When no entry qualifies, the client MUST NOT offer a tip. When the author has a valid entry and
-every one was left out because its address receives a fee of the token entry, the client SHOULD tell
-the user that this author cannot be tipped in this token for that reason.
+When no entry qualifies, the client MUST NOT offer a tip. When at least one valid entry was left out
+because its address receives a fee of the token entry, the client SHOULD tell the user that a wallet
+of this author cannot be tipped in this token for that reason.
 
 **Communities that replace author identities.** When a community sets `pseudonymityMode`
 ([BSIP-2](./bsip-2.md#pseudonymity)), it stores and serves the reply of an author who is not an
@@ -955,7 +955,9 @@ fee in the tip's transaction is written like any other.
 fee comes to 0, and when its recipient is the address the tip is paid to. Each would be an exception
 that a community, a paying client and a verifying client have to apply in the same way. Both tips
 are rejected instead. A tip in a token therefore owes every fee of its entry, the claim has a key
-for every one of them, and a client stops such a tip before any money moves.
+for every one of them. A client stops such a tip before it pays, going by the token list it reads
+then. A community that changes its fees after the payment can still make the claim fail
+([Publishing the claim](#publishing-the-claim)).
 
 **Two fees at most.** A fee in the native coin is a transaction of its own, so each fee can add a
 transaction for the tipper to send and for a verifying client to read. Two fees, one for the
