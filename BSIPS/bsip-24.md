@@ -1040,7 +1040,7 @@ comment. The claim that links a payment to one reply is outside the signed comme
 therefore attach a real payment to a different reply by the same tipper to the same parent. It cannot
 attach it to another parent, another tipper or another community. This is accepted in `tipping/v1`.
 
-**One transaction, one tip.** Rule 15 of [Acceptance](#acceptance) rests on the community's own
+**One transaction, one tip.** Rule 16 of [Acceptance](#acceptance) rests on the community's own
 records. A community can write the same transaction into several records. Check 7 of chain
 verification catches this among the replies a client has loaded and no further.
 
