@@ -724,9 +724,11 @@ sends the transactions itself, from a wallet whose key it holds.
   - the reply fails another of the community's challenges, or is rejected for an invalid entry in
     the user's `author.wallets`. The claim can be published again once the reply would pass;
   - the community changed its options. [Acceptance](#acceptance) applies the token list as it is when
-    the claim arrives, so a claim fails when the token was removed, its `minAmount` was raised above
-    the tip, or a fee was added, or raised above what was paid for it, after the payment. It can
-    pass again if the options change back.
+    the claim arrives, so a claim fails when one of these happened after the payment: the token
+    was removed, its `minAmount` was raised above the tip, a fee was added, a fee was raised above
+    what was paid for it, a percentage fee was lowered so that it comes to 0 on the tip, or the
+    address the tip was paid to became the recipient of a fee. It can pass again if the options
+    change back.
 
 #### Displaying a tip
 
