@@ -146,9 +146,10 @@ a profile as the community it is.
 #### 3. The user holds the author key
 
 1. A Bitsocial client MUST sign publications with a key that stays under the user's control. It MUST
-   NOT send the author's private key to the operator, to a node, or to any other endpoint. A user MAY
-   choose to back the key up or sync it through a service; the client MUST NOT make that a condition
-   of use.
+   NOT send the author's private key to the operator, to a node, or to any other endpoint, with one
+   exception: a backup or sync service that the user turns on. A client that offers one MUST leave it
+   off by default, MUST NOT make it a condition of use, and MUST send the key only encrypted under a
+   secret that the user holds and the service does not.
 2. The client MUST let the user export each author private key it holds as a **bare key**: the
    32-byte Ed25519 private key as a base64 string in the standard alphabet without `=` padding, the
    encoding [BSIP-2](./bsip-2.md#signatures) uses for public keys. It MUST let the user import a
