@@ -615,10 +615,11 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   - `.eth` spellings no longer match `.bso` spellings, and identity-list entries spelled with `.eth`
     grant nothing. Community owners SHOULD list the `.bso` spelling.
   - A community whose record still names it `x.eth` cannot be verified by readers who loaded it by
-    key: the outcome is **unknown**, and BSIP-10 never migrates on **unknown**. Those readers do not
-    follow a [key migration](./bsip-10.md#key-migration) made by repointing `x.eth`, so the
-    community has no name-based recovery from a key compromise until it publishes a record named
-    `x.bso`.
+    key: the outcome is **unknown**. Those readers never follow a
+    [key migration](./bsip-10.md#key-migration), and nobody can load the community by its `.eth`
+    name, so it has no name-based recovery from a key compromise until it publishes a record named
+    `x.bso`. From then on, readers that load `x.bso` by name follow a migration; readers that loaded
+    the community by key still do not.
 
   The maintainers MUST say all of this when they announce the deployment.
 - No signed record becomes invalid, but membership can be lost. Once a community publishes its record
