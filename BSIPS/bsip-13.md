@@ -317,19 +317,8 @@ Because `commit` is not paused, anyone can commit before the opening and reveal 
 Upstream accepts a reveal between 60 seconds and 24 hours after its commit, so a commitment is
 valid at the opening only if it was made at least 60 seconds and at most 24 hours before it. For
 an opening at `openAt`, any commitment made after `openAt` is known and at least 60 seconds before
-<<<<<<< HEAD
 it qualifies. Reveals at the opening still compete on transaction ordering, as for any name that
 becomes available at a known time.
-=======
-it qualifies. The maintainers MUST announce the planned deployment time in advance, and the
-announcement MUST state these limits. Reveals at the opening still compete on transaction
-ordering, as for any name that becomes available at a known time.
-
-At the opening the maintainers MUST compare every seeded record with the name's current ENS
-`bitsocial` record and publish the names whose records differ, so that their owners can update the
-`.bso` record. They SHOULD repeat the comparison 30 and 90 days later. It is the only notice such an
-owner gets.
->>>>>>> pr76
 
 ### Resolving `.bso` names
 
