@@ -87,8 +87,8 @@ flowchart TB
 | Core | Record formats, signatures, addresses, the challenge exchange | [2](./bsip-2.md)–[12](./bsip-12.md) | Every client and node |
 | Networking | Finding peers and fetching records | [16](./bsip-16.md) | Programs on the peer-to-peer network |
 | Interface | JSON-RPC between a client and a full node | [17](./bsip-17.md) | Programs that use the RPC |
-| Appchain | `.bso` names, and later the token and tipping | [13](./bsip-13.md) | Programs that resolve or register `.bso` names |
-| Application | Profiles, community lists, holder voting, directories | [14](./bsip-14.md), [15](./bsip-15.md), [18](./bsip-18.md), [19](./bsip-19.md) | Apps that opt in |
+| Appchain | `.bso` names, and later the token and on-chain tipping | [13](./bsip-13.md) | Programs that resolve or register `.bso` names |
+| Application | Profiles, community lists, holder voting, directories, wallet-to-wallet tipping | [14](./bsip-14.md), [15](./bsip-15.md), [18](./bsip-18.md), [19](./bsip-19.md), [24](./bsip-24.md) | Apps that opt in |
 
 Most of the core and networking layers are implemented today by
 [PKC (Public Key Communities)](https://github.com/pkcprotocol/pkc-js), the library current clients
@@ -173,7 +173,9 @@ Key addresses work with no chain at all. Names are optional and make communities
 to find and able to move to a new key ([BSIP-10](./bsip-10.md#key-migration)). `.bso` names are
 registered today in an ownerless registry on Ethereum mainnet ([BSIP-13](./bsip-13.md)). Bitsocial
 Chain, planned as phase 3 of the Bitsocial master plan, is meant to host `.bso` names natively along
-with the token and tipping, which will be specified in Appchain BSIPs. Holder voting
+with the token and tipping, which will be specified in Appchain BSIPs. Until then a tip is paid
+wallet to wallet on an existing EVM chain and verified by the community, with no contract of its own
+([BSIP-24](./bsip-24.md)). Holder voting
 ([BSIP-18](./bsip-18.md)) reads asset balances on chain, but its ballots travel over pubsub.
 
 ### Apps above the protocol

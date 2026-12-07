@@ -84,6 +84,10 @@ country code); such fields are signed like any other, and clients MAY ignore tho
 understand. A comment update MUST NOT carry fields reserved for comment records or runtime use, such
 as `depth`, `thumbnailUrl`, or `deleted`.
 
+`tip` is such a challenge-set field. It is written by a community that implements
+[BSIP-24](./bsip-24.md#the-tip-record) and has the shape defined there. A challenge MUST NOT use the
+name `tip` for anything else.
+
 Example (abbreviated):
 
 ```jsonc
