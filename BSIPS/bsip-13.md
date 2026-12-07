@@ -251,7 +251,7 @@ Any change to the signers or the threshold MUST be recorded in this BSIP.
 
 #### Seed list
 
-The registry was seeded at deployment with `SEED_COUNT` = 138 entries `(label, parent, owner,
+After deployment, the registry was seeded with `SEED_COUNT` = 138 entries `(label, parent, owner,
 record)`: the `.bso` names that were in use, the ancestors of the subnames among them, and a short
 list of reserved names. `parent` is `0` for a top-level name, and for a subdomain it is
 `uint256(namehash(p))`, where `p` is the subdomain's parent name.
