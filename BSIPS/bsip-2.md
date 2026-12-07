@@ -226,7 +226,7 @@ comment record, and a comment publication, MUST NOT carry a top-level member nam
 - a comment update field that is not also a comment field: `cid`, `upvoteCount`, `downvoteCount`,
   `replyCount`, `childCount`, `number`, `postNumber`, `edit`, `pinned`, `locked`, `archived`,
   `removed`, `reason`, `authorBanExpiresAt`, `approved`, `updatedAt`, `lastChildCid`,
-  `lastReplyTimestamp`, `pseudonymityAuthorTag`, `replies`, or `pendingApproval`;
+  `lastReplyTimestamp`, `replies`, or `pendingApproval`;
 - a runtime or transport name: `signer`, `challengeRequest`, `communityAddress`, `challengeAnswers`,
   `challengeCommentCids`, `comment`, `commentUpdate`, `original`, `shortCid`,
   `shortCommunityAddress`, `deleted`, `raw`, `state`, `clients`, `publishingState`, `updatingState`,
