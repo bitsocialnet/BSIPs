@@ -388,8 +388,8 @@ are in [`assets/bsip-2/signature-vectors.json`](../assets/bsip-2/signature-vecto
 
 Older records carry the community address as a single signed field, `subplebbitAddress`, rather than
 as separate `communityPublicKey` and `communityName`, and older authors carry a signed
-`author.address`. An implementation that reads such records SHOULD treat a value in domain form (for
-example ending in `.bso` or `.eth`) as the name and any other value as the public key, and MUST NOT
+`author.address`. An implementation that reads such records SHOULD treat a value that is a name (it contains a `.`,
+[BSIP-10](./bsip-10.md#names)) as the name and any other value as the public key, and MUST NOT
 require `communityPublicKey` on records stored before it was introduced. Communities MUST reject new
 publications that carry `subplebbitAddress` or `communityAddress`. Because verification uses each
 record's own `signedPropertyNames`, records signed with a different set of fields remain verifiable.
