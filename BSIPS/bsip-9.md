@@ -136,6 +136,8 @@ A node MUST reject a `communityEdit` that fails the common acceptance rules of
 5. **The merged result is invalid** (see [Applying an edit](#applying-an-edit)): it does not satisfy
    the community record format of [BSIP-3](./bsip-3.md), a name-form role key cannot be resolved,
    or a name rule of [Renaming](#renaming) fails.
+6. **`communityEdit.roles` has a key-form key that is not a key address in base58btc form**
+   ([BSIP-10, Identity lists](./bsip-10.md#identity-lists)).
 
 A rejected edit changes nothing. The node answers it with `challengeSuccess: false` and a `reason`,
 and answers an applied edit with `challengeSuccess: true` and no `encrypted` payload.

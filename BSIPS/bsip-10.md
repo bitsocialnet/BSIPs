@@ -361,8 +361,10 @@ without a name cannot migrate; its identity is its key, which cannot be changed 
 
 A community configures identities in its `roles` keys ([BSIP-3](./bsip-3.md)), in challenge
 `exclude.publicKeys` and `exclude.names`, and in allow and deny lists. A community node MUST reject a
-write to an identity list if it contains a name with an uppercase ASCII letter. The rule applies
-only to the lists in the write. A community can load existing lists as stored.
+write to an identity list if it contains a name with an uppercase ASCII letter, or a key-form string
+(no `.`) that is not a key address in base58btc form ([Key addresses](#key-addresses)); a record
+that carried such a string would be invalid for every reader. The uppercase rule applies only to the
+lists in the write: a community can load existing lists with uppercase names as stored.
 
 Any implementation that decides whether a configured identity string refers to a publication's
 author MUST use this rule:
