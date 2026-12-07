@@ -107,7 +107,7 @@ For a requested website name, a resolver MUST:
 Resolvers MUST NOT fall back to another name, an ancestor's record, the `bitsocial`
 text record, DNSLink, or an operator-maintained replacement record. Each subname has its own
 contenthash. Website resolution does not require a non-empty `bitsocial` record and does not
-establish a Bitsocial community's identity. Under BSIP-13 an activated client resolves a `.bso`
+establish a Bitsocial community's identity. Under BSIP-13 a client resolves a `.bso`
 identity from the registry's `bitsocial` record alone, and that record plays no part in website
 resolution.
 

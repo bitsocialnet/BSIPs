@@ -19,8 +19,8 @@ ERC-721 tokens that expire, are registered by commit-reveal at fixed length-base
 ENS-style text records, so the `bitsocial` record of [BSIP-10](./bsip-10.md) does not change. Fees
 go to a hardcoded multisig that funds Bitsocial development. The multisig can only collect those
 fees and start a one-time sunset. It cannot change prices, and over names it has only the rights
-any account has. The registry was seeded at deployment with the names already in use
-([Seed list](#seed-list)). The registry is
+any account has. After deployment and before public registration opened, the registry was seeded with the names
+already in use ([Seed list](#seed-list)). The registry is
 temporary: when Bitsocial Chain launches, the Ethereum registry freezes and its unexpired names are
 copied onto the chain. A client resolves a `.bso` name from this registry. Community and author
 names follow BSIP-10's exact matching rules.
@@ -50,8 +50,6 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
   ([Fee recipient](#fee-recipient)).
 - **Seed list**: the names copied into the registry at launch ([Launch](#launch)).
 - **Opening**: the moment public registration opens ([Seeding](#seeding)).
-- **Activation**: the point at which a client starts resolving `.bso` names through the registry
-  ([Resolving `.bso` names](#resolving-bso-names)).
 
 ### Deployment parameters
 
