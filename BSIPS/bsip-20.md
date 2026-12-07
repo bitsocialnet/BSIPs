@@ -37,7 +37,7 @@ This section is descriptive. It adds no requirements.
 
 - **Keys are identities.** Every author and every community has an Ed25519 key. Its **key address**
   is the libp2p PeerId of the public key, such as `12D3KooW…`. A name such as `memes.bso` or
-  `vitalik.eth` can point at a key address ([BSIP-10](./bsip-10.md)).
+  `bitsocial.bso` can point at a key address ([BSIP-10](./bsip-10.md)).
 - **A community is a signed, mutable record.** The node that holds a community's key publishes the
   community record under the IPNS name of that key, so the address stays the same while the content
   changes ([BSIP-3](./bsip-3.md)). An owner can keep the identity key offline and let an online key
@@ -107,7 +107,7 @@ already outside it.
 | Comment moderation | A moderator, admin, or owner | — | Delivered over pubsub; reflected in the comment update | [8](./bsip-8.md) |
 | Community edit | An admin or owner | — | Delivered over pubsub; reflected in the community record | [9](./bsip-9.md) |
 | Community list | Curator | Never; a revision is a new list | CID | [15](./bsip-15.md) |
-| Name | The name's owner, on chain | When the owner changes its `bitsocial` record | `.bso` or `.eth` name | [10](./bsip-10.md), [13](./bsip-13.md) |
+| Name | The name's owner, on chain | When the owner changes its `bitsocial` record | `.bso` name | [10](./bsip-10.md), [13](./bsip-13.md) |
 
 ### Reading a community
 

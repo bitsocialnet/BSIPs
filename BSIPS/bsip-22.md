@@ -31,9 +31,8 @@ specified. Without a specification:
 - **The entry proves nothing.** Implementations that validate only the shape accept any address, so
   an author can list a wallet that belongs to someone else. Anything built on the entry, such as token
   gating, displaying holdings, or sending a payment to an author, inherits that hole.
-- **Implementations have drifted apart.** Clients and challenges in use sign and verify three
-  different strings (`plebbit-author-wallet`, `pkc-author-wallet`, `bitsocial-author-wallet`), over
-  different values. A wallet signed by one client fails verification in another community's challenge.
+- **Implementations have drifted apart.** Clients and challenges in use sign and verify different
+  strings, over different values. A wallet signed by one client fails verification in another community's challenge.
 - **Some of those strings are unsafe.** A proof signed over the author's runtime address follows the
   author's name when the name is repointed to another key. A proof signed over only the wallet's own
   address names no author at all and can be copied by anyone who sees it.
@@ -266,7 +265,7 @@ inside `signature`. It is not valid when:
 - the publication or list is signed by any other key (the recovered address differs);
 - the verifier's time is earlier than 1789999700;
 - `signature.type` is not a string, or `timestamp` is negative;
-- `address` is a name such as `example.eth`;
+- `address` is a name such as `example.bso`;
 - the last byte of the signature is `0x01` in place of `0x1c`;
 - `s` is replaced by its high form, `n - s`, with `v` flipped to `0x1b`, which recovers the same
   address but breaks the `s` rule;
@@ -356,14 +355,7 @@ which `assets/verify-vectors.mjs` checks with Node built-ins only.
 
 ## Backwards Compatibility
 
-This BSIP is incompatible with every wallet proof created before it. Proofs in use today were signed
-over one of these strings, none of which is valid here:
-
-```text
-{"domainSeparator":"plebbit-author-wallet","authorAddress":"…","timestamp":…}
-{"domainSeparator":"pkc-author-wallet","authorAddress":"…","timestamp":…}
-{"domainSeparator":"bitsocial-author-wallet","authorAddress":"…","timestamp":…}
-```
+This BSIP is incompatible with every wallet proof created before it.
 
 Old proofs are not accepted and there is no transition format. Authors sign a new proof. Challenges
 that verify wallet proofs must adopt this BSIP before clients re-sign, or they reject the new proofs;

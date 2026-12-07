@@ -104,10 +104,10 @@ For a requested website name, a resolver MUST:
 6. Retrieve the IPFS content rooted at the decoded CID, with the requested resource path resolved
    below that root. An unavailable root is a retrieval failure; it does not make the name unset.
 
-Resolvers MUST NOT fall back to the matching `.eth` name, an ancestor's record, the `bitsocial`
+Resolvers MUST NOT fall back to another name, an ancestor's record, the `bitsocial`
 text record, DNSLink, or an operator-maintained replacement record. Each subname has its own
 contenthash. Website resolution does not require a non-empty `bitsocial` record and does not
-establish a Bitsocial community's identity. Under BSIP-13 an activated client resolves a `.bso`
+establish a Bitsocial community's identity. Under BSIP-13 a client resolves a `.bso`
 identity from the registry's `bitsocial` record alone, and that record plays no part in website
 resolution.
 
@@ -225,11 +225,10 @@ calling `setContenthash(uint256(namehash(name)), encodedContenthash)` on the reg
 MUST NOT require a separate operator account or a per-name routing entry to discover that record.
 Recording a CID does not itself pin or guarantee availability of its blocks.
 
-BSIP-13's seed process copies the `bitsocial` text record, not ENS website contenthashes. It does
-not reserve every ENS website name. A publisher MUST first verify ownership of the `.bso` name,
-then explicitly set its website record. Reading `5chan.eth`'s current contenthash and writing those
-same bytes to `5chan.bso` is sufficient to serve the same build, provided the owner intends that
-content and the blocks remain available. No resolver may infer that consent or copy it at read time.
+Seeding the registry copied only the `bitsocial` text record, so no seeded name has a website
+record until its owner sets one. A publisher MUST first verify ownership of the `.bso` name, then
+explicitly set its website record. No resolver may infer that consent or copy a record from another
+naming system at read time.
 
 The future Bitsocial Chain migration, if it implements this standard, MUST preserve the contenthash
 bytes for every imported name, including names in grace and imported subnames. Its migration BSIP
@@ -281,8 +280,7 @@ target, not a statement that Freedom Browser currently implements this draft.
 
 ## Backwards Compatibility
 
-This proposal does not change `.eth` resolution, the `bitsocial` text record, or the BSIP-13 seed
-format. It does not require additional contract storage or methods beyond the upstream contract
+This proposal does not change the `bitsocial` text record. It does not require additional contract storage or methods beyond the upstream contract
 already selected by BSIP-13. Existing Bitsocial clients can ignore website records.
 
 Existing ENS-only software still needs explicit `.bso` registry support; a shared contenthash format

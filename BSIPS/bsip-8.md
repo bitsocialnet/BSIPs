@@ -236,9 +236,8 @@ recorded target author is:
   the original author it belongs to; or
 - the exact `author.name` of the publication, or the original author name recorded for the comment.
 
-pkc-js compares names exactly here, so a ban recorded for `x.eth` does not match `x.bso`.
-Communities SHOULD treat names that are the same under
-[BSIP-10, Name equivalence](./bsip-10.md#name-equivalence) as the same author.
+A recorded author name matches only as the same string
+([BSIP-10, Name equivalence](./bsip-10.md#name-equivalence)).
 
 In a comment update for a pseudonymous comment, `author.community.banExpiresAt` and
 `author.community.flairs` reflect moderations targeting the alias or its original author, while the
