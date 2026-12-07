@@ -268,7 +268,7 @@ The identity key is `I = R.anchor.publicKey` when `R` carries `anchor`, otherwis
 
 ### Names of delegated communities
 
-A delegated community's name record ([BSIP-10](./bsip-10.md#resolving-bso-and-eth-names)) MUST point
+A delegated community's name record ([BSIP-10](./bsip-10.md#resolving-bso-names)) MUST point
 at the anchor `An`, never at a minter. Before adopting a name, the node that runs the community SHOULD
 resolve it and refuse the name unless it resolves to `An`.
 

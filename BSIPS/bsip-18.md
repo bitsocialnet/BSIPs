@@ -366,8 +366,7 @@ five is **valid**. Validity does not depend on the current bucket: an expired bu
 
 A verifier resolves a carried name through the resolver interface of
 [BSIP-10](./bsip-10.md#resolver-interface): `.bso` names as in
-[BSIP-10](./bsip-10.md#resolving-bso-and-eth-names), or as in [BSIP-13](./bsip-13.md#resolving-bso-names)
-once the client has activated it. It resolves at the head of the registry's chain; v1 does not pin
+[BSIP-13](./bsip-13.md#resolving-bso-names). It resolves at the head of the registry's chain; v1 does not pin
 name reads to a block. The reference implementation asks only the first configured resolver whose
 `canResolve` accepts the name.
 
