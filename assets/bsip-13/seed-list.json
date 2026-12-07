@@ -1,9 +1,9 @@
 {
   "bsip": 13,
   "snapshot": {
-    "block": 26444681,
-    "hash": "0x27b6c06019d189c702d6242e25e241bfdeb3c270f47fabec94246a8797a7df70",
-    "timestamp": 1795037783
+    "block": 26526547,
+    "hash": "0xb96e7fc34ab4584c6c468dc5a1d180a712bf28d035a6651b6042bc8c3631d6f4",
+    "timestamp": 1796023127
   },
   "seedRoot": "0xab167d09136f4ee8dc77c5005235e879e63173d069baf7b48ebdbd8ff3040bee",
   "seedCount": 138,
@@ -1690,6 +1690,6 @@
     "textChangedEvents": 101,
     "eventNodes": 96,
     "suppliedNames": 82,
-    "suppliedListsCommit": "4d8cb6f72032830db6783832922fcc4bf6bbf236"
+    "suppliedListsCommit": "0a4244715d3fbac20252e5c136eaa941657fba69"
   }
 }

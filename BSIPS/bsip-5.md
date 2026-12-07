@@ -92,6 +92,10 @@ as `depth`, `thumbnailUrl`, or `deleted`. A comment update that carries a forbid
 [BSIP-2](./bsip-2.md#reserved-names) as a top-level member, or as a member of its `author` object,
 is invalid.
 
+`tip` is such a challenge-set field. It is written by a community that implements
+[BSIP-24](./bsip-24.md#the-tip-record) and has the shape defined there. A challenge MUST NOT use the
+name `tip` for anything else.
+
 Example (abbreviated):
 
 ```jsonc

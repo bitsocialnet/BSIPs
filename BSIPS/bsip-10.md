@@ -8,17 +8,17 @@ status: Draft
 type: Standards Track
 category: Core
 created: 2026-10-23
-requires: 2
+requires: 2, 13
 ---
 
 ## Abstract
 
 Every Bitsocial author and community has a **key address**: the libp2p PeerId of an Ed25519 public
 key, written in base58btc (for example `12D3KooW…`). Either MAY also have a **name**, a crypto
-domain such as `memes.bso` or `vitalik.eth` that resolves to a key address. This BSIP defines both
+domain such as `memes.bso` that resolves to a key address. This BSIP defines both
 forms, the runtime value `address = name || publicKey`, which name fields go on the wire, the
-letter-case and `.bso`/`.eth` equivalence rules, the resolver interface and the `bitsocial` text
-record it reads, the three-valued outcome of verifying a name, how a community moves to a new key
+lowercase and exact name matching rules, the resolver interface and the `bitsocial` text record it
+reads, the three-valued outcome of verifying a name, how a community moves to a new key
 by repointing its name (key migration), how names in roles and challenge exclusions are matched to
 authors, and caching and failure behavior.
 
@@ -82,42 +82,25 @@ name. The part after the last `.` is the name's TLD.
   refuse to sign a publication whose `author.name` contains one. A community node MUST reject such a
   publication before resolving anything. A community MUST NOT adopt such a name, and a client MUST
   refuse to load a community addressed by one.
-- `.bso` and `.eth` names SHOULD be written in ENS-normalized form
-  ([ENSIP-15](https://docs.ens.domains/ensip/15)). A reader SHOULD NOT treat a `.bso` or `.eth` name
-  that is not in normalized form as verified, because two such spellings can resolve to one ENS
-  name.
+- `.bso` names SHOULD be written in ENS-normalized form
+  ([ENSIP-15](https://docs.ens.domains/ensip/15)). A reader SHOULD NOT treat a `.bso` name
+  that is not in normalized form as verified. A resolver may normalize a lookup and return the
+  record for another spelling.
 - `author.name`, when present, MUST be a name. A community node MUST reject a publication whose
   `author.name` contains no `.`. A free-form label belongs in `author.displayName`
   ([BSIP-2](./bsip-2.md#authors)).
 - A name designates exactly one key address at a time. Authors and communities are named through the
-  same record ([Resolving `.bso` and `.eth` names](#resolving-bso-and-eth-names)), so a name cannot
+  same record ([Resolving `.bso` names](#resolving-bso-names)), so a name cannot
   serve as an author's name and a community's name at once.
 
 ### Name equivalence
 
-Two spellings A and B are **the same name** when:
+Two names are the same only when their strings are identical. Implementations MUST compare the
+exact strings in identity lists, community lookup, and stored-comment membership. Resolver
+normalization only affects the lookup.
 
-1. A and B are identical strings; or
-2. both end in `.bso` or `.eth` (suffix compared case-insensitively) and, after lowercasing both and
-   replacing a trailing `.bso` with `.eth`, they are identical.
-
-Otherwise they are different names. `bot.bso`, `bot.eth`, and `Bot.BSO` are the same name;
-`bot.sol` and `bot.eth` are not, and neither are `Bot.sol` and `bot.sol`. (Spellings with uppercase
-letters are invalid on the wire but can appear in identity lists an owner typed by hand.) `.bso` is
-the protocol's spelling of an ENS `.eth` name, and ENS
-names are case-insensitive. For any other TLD the resolver's case rules are unknown, so only an exact
-match counts.
-
-Equivalence never replaces resolution. It decides only whether two spellings name the same name; an
-identity-list entry `bot.eth` grants nothing to a publication signed with `author.name: "bot.bso"`
-unless `bot.bso` resolves to that publication's signer ([Identity lists](#identity-lists)).
-
-Implementations MUST use equivalence, not string equality, when matching names in identity lists,
-when checking a stored comment's `communityName` against a community
-([Community membership of comments](#community-membership-of-comments)), and when deciding whether
-two community addresses denote the same community. They MUST use exact string equality where this
-BSIP says so, notably when a community node validates the `communityName` of a new publication
-([Community names on publications](#community-names-on-publications)).
+Name matching is one step in authorization. A matching published name must also resolve to the
+publication's signer ([Identity lists](#identity-lists)).
 
 ### Wire fields
 
@@ -189,8 +172,8 @@ These rules apply when a community node validates a new publication
 - `communityPublicKey` MUST be present and MUST equal the community's identity key (the anchor of a
   delegated community, [BSIP-11](./bsip-11.md)). The node MUST reject any other value.
 - When the community has a name, `communityName` MUST be present and MUST be exactly the community's
-  current name; `.bso`/`.eth` aliases are not substituted. When the community has no name,
-  `communityName` MUST be absent. The node MUST reject a publication that violates either rule.
+  current name. When the community has no name, `communityName` MUST be absent. The node MUST reject
+  a publication that violates either rule.
 - A client that reached the community by its key MUST read the name from the verified community
   record before signing.
 
@@ -204,9 +187,9 @@ the community's currently verified record:
 
 1. If the record carries `anchor` ([BSIP-11](./bsip-11.md)), the comment's `communityPublicKey`, when
    present, MUST equal `anchor.publicKey`.
-2. If the record carries `name` N, the comment's `communityName`, when present, MUST be the same name
-   as N ([Name equivalence](#name-equivalence)). `communityPublicKey` is not otherwise checked, so
-   comments signed before a [key migration](#key-migration) stay valid.
+2. If the record carries `name` N, the comment's `communityName`, when present, MUST equal N exactly
+   ([Name equivalence](#name-equivalence)). `communityPublicKey` is not otherwise checked, so comments
+   signed under the same name before a [key migration](#key-migration) stay valid.
 3. If the record has no `name`, the comment's `communityPublicKey`, when present, MUST equal the
    identity key.
 
@@ -221,7 +204,6 @@ Consequences after an address change (informative):
 | Change | Comments signed before it | Still members afterwards |
 | --- | --- | --- |
 | key only → name `c.bso` | no `communityName` | yes |
-| `a.eth` → `a.bso` | `communityName: "a.eth"` | yes (same name) |
 | `n.bso` → `m.bso` | `communityName: "n.bso"` | no |
 | `n.bso` → no name | `communityName: "n.bso"` | yes (rule 3 does not check names) |
 | renamed back to `n.bso` | `communityName: "n.bso"` | yes again |
@@ -256,26 +238,21 @@ per chain provider. Resolution of a name proceeds in configured order:
 An implementation whose resolver interface cannot express **invalid record** MAY report a malformed
 record as **failed**.
 
-#### Resolving `.bso` and `.eth` names
+#### Resolving `.bso` names
 
-`.bso` and `.eth` names are resolved through the Ethereum Name Service on Ethereum mainnet:
+A `.bso` name is resolved by reading its **`bitsocial`** text record from the registry that
+[BSIP-13](./bsip-13.md#resolving-bso-names) defines. The value read is then handled in these steps:
 
-1. `canResolve` is true exactly when the name ends in `.bso` or `.eth` (compared case-insensitively).
-2. If the name ends in `.bso`, replace that suffix with `.eth`.
-3. ENS-normalize the result ([ENSIP-15](https://docs.ens.domains/ensip/15)).
-4. Read the ENS text record ([ENSIP-5](https://docs.ens.domains/ensip/5)) with key **`bitsocial`**
-   for that name.
-5. If the record is unset or empty, return `none`.
-6. Otherwise parse the value: split it on `;` and trim whitespace around each segment. The first
+1. If the record is unset or empty, return `none`.
+2. Otherwise parse the value: split it on `;` and trim whitespace around each segment. The first
    segment MUST be a key address, which becomes `publicKey`. Each later segment MUST have the form
    `key=value` with a non-empty key; the key `publicKey` is reserved and MUST NOT appear there. Other
    keys are metadata that this BSIP does not interpret, and readers MUST ignore keys they do not
    understand.
-7. A value that does not parse MUST NOT verify any name. A resolver SHOULD report it so that the
+3. A value that does not parse MUST NOT verify any name. A resolver SHOULD report it so that the
    outcome is **invalid record**.
 
-The same record serves authors and communities. Example ENS text record for `news.bso` (stored on
-`news.eth`):
+The same record serves authors and communities. Example text record for `news.bso`:
 
 ```text
 key:   bitsocial
@@ -285,12 +262,8 @@ value: 12D3KooWNsF2eMrdw3YFPycAaFEvZ9Eq3ekhNL3vrAAfN6dAwXLp
 A value MAY carry metadata segments, for example
 `12D3KooWNsF2eMrdw3YFPycAaFEvZ9Eq3ekhNL3vrAAfN6dAwXLp;lang=en`.
 
-`.bso` is mapped onto ENS in this BSIP because that is the registry `.bso` names live in today.
-[BSIP-13](./bsip-13.md) proposes moving `.bso` to a registry of its own. A client that adopts it
-resolves `.bso` names from that registry, no longer resolves `.eth` names under this section, and
-applies its amendment to [Name equivalence](#name-equivalence). For that client `.eth` is a TLD like
-any other. Names under other TLDs MAY be supported by other resolvers; this BSIP does not define
-them, and they match only exactly.
+Names under other TLDs MAY be supported by other resolvers; this BSIP does not define them.
+[Name equivalence](#name-equivalence) applies independently of the resolver.
 
 #### Verification outcomes
 
@@ -387,14 +360,17 @@ without a name cannot migrate; its identity is its key, which cannot be changed 
 #### Identity lists
 
 A community configures identities in its `roles` keys ([BSIP-3](./bsip-3.md)), in challenge
-`exclude.publicKeys` and `exclude.names`, and in allow and deny lists. Any implementation that decides
-whether a configured identity string refers to a publication's author MUST use this rule:
+`exclude.publicKeys` and `exclude.names`, and in allow and deny lists. A community node MUST reject a
+write to an identity list if it contains a name with an uppercase ASCII letter. The rule applies
+only to the lists in the write. A community can load existing lists as stored.
+
+Any implementation that decides whether a configured identity string refers to a publication's
+author MUST use this rule:
 
 - A key-form string (no `.`) matches if and only if it equals the publication's signer address.
 - A name-form string matches if and only if the publication carries `author.name`, the configured
-  string and `author.name` are the same name ([Name equivalence](#name-equivalence)), and
-  `author.name`, the published spelling and never the configured one, resolves to the signer address.
-  This resolution MUST bypass cached results.
+  string exactly equals `author.name` ([Name equivalence](#name-equivalence)), and the published
+  `author.name` resolves to the signer address. This resolution MUST bypass cached results.
 - `author.address` MUST NOT be used.
 
 A name that is not **verified** for the signer does not match. Implementations SHOULD compare
@@ -446,17 +422,15 @@ configuration changes.
   outage, a timeout, or a TLD a client cannot resolve must not produce that accusation, and must
   remain retryable. A short lifetime for refuted outcomes covers names whose owners are still
   configuring them.
-- **One spelling on the wire.** Signatures cover exact bytes, so the lowercase rule ensures one author
-  or community is never signed under two spellings. Equivalence is still needed for identity lists
-  and old records, because owners type names by hand and `.eth`/`.bso` are aliases.
+- **One spelling on the wire.** Signatures cover exact bytes. Applying the lowercase rule to new
+  list entries gives owners immediate feedback when a spelling cannot match a signed name.
 - **One text record for authors and communities.** A single `bitsocial` key keeps the record format
   and the resolver interface independent of what is being named.
 - **Identity follows the name.** Letting a name move a community to a new key gives owners a recovery
   path from key compromise without a registrar or a new address. The price is that the name's
   controller is part of the community's trust base.
-- **Exact `communityName` at publish time, equivalence afterwards.** New publications are held to the
-  single current spelling; stored comments are judged by equivalence because they may have been signed
-  under an alias that was correct at the time.
+- **Exact membership.** The same comparison applies at publication time and when a stored comment
+  carries a name. A rename changes which signed names qualify on its pages.
 
 ## Backwards Compatibility
 
@@ -468,18 +442,20 @@ configuration changes.
   publications carrying `subplebbitAddress` or `communityAddress`.
 - Older community records carry `address` instead of `name`. A reader SHOULD treat a legacy `address`
   that is a name as `name`.
-- The uppercase rule applies to new publications and to communities created, edited, or loaded by
-  name. Records signed before it remain verifiable.
+- The uppercase rule applies to new publications, communities created, edited, or loaded by name,
+  and identity lists being saved. Legacy mixed-case list entries can remain stored and match no
+  valid published name. Owners should verify the intended identity and update the spelling when they
+  next edit the list. Records signed before the uppercase rule remain verifiable.
 - Records signed before `communityName` became required lack it; the membership rules accept them.
 
 ## Reference Implementation
 
-Non-normative. The current implementation is
-[pkc-js](https://github.com/pkcprotocol/pkc-js): name equivalence in `src/domain-util.ts`, resolver
-orchestration and caching in `src/clients/base-client-manager.ts`, community name verification and key
-migration in `src/community/community-client-manager.ts`, and identity-list matching in
-`src/runtime/node/community/local-community/author-identity.ts`. `.bso` and `.eth` resolution is
-implemented by [bso-resolver](https://github.com/bitsocialnet/bso-resolver).
+Non-normative. [pkc-js](https://github.com/pkcprotocol/pkc-js) orchestrates and caches resolvers in
+`src/clients/base-client-manager.ts`, verifies community names and migrates keys in
+`src/community/community-client-manager.ts`, and matches identity lists in
+`src/runtime/node/community/local-community/author-identity.ts`. Current `.bso` resolution is
+implemented by [bso-resolver](https://github.com/bitsocialnet/bso-resolver) as specified in
+[BSIP-13](./bsip-13.md).
 
 ## Security Considerations
 
@@ -489,17 +465,14 @@ implemented by [bso-resolver](https://github.com/bitsocialnet/bso-resolver).
   readers must still verify them.
 - **Look-alike names.** The uppercase rule removes ASCII case variants only. Unicode confusables
   (Cyrillic `а` for Latin `a`, for example) and non-ASCII case variants remain possible. Clients SHOULD
-  display `.bso`/`.eth` names in ENS-normalized form, SHOULD flag names that mix scripts or contain
+  display `.bso` names in ENS-normalized form, SHOULD flag names that mix scripts or contain
   confusable characters, and MUST NOT extend equivalence beyond
   [Name equivalence](#name-equivalence). A **verified** outcome proves control of the exact name
   resolved, not of the name the user believes they are reading.
-- **Case folding.** ENS resolution case-folds, so `X.bso` and `x.bso` resolve to the same record. The
-  uppercase rule keeps one spelling on the wire; readers that accepted mixed-case names would let one
-  owner appear under several spellings, or let a mixed-case spelling borrow a lowercase name's
-  verification.
-- **Equivalence is not authorization.** Matching uses the published `author.name` and resolves it; the
-  configured spelling is never resolved. An impostor gains nothing from an entry that names an alias
-  of a name they do not control.
+- **Case folding.** A resolver may case-fold a lookup. Requiring lowercase names on the wire and in
+  new list entries keeps that normalization out of identity comparisons.
+- **Authorization.** An exact identity-list match also requires a fresh resolution of the
+  published `author.name` to the publication's signer address.
 - **Resolver trust.** A resolver, chain provider, or RPC server that lies can make any name verify for
   any key. Because the first returned key wins, one dishonest provider early in the configured order
   decides the outcome. Clients SHOULD use providers they trust or run their own node, and MAY query

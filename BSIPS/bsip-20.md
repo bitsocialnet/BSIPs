@@ -37,7 +37,7 @@ This section is descriptive. It adds no requirements.
 
 - **Keys are identities.** Every author and every community has an Ed25519 key. Its **key address**
   is the libp2p PeerId of the public key, such as `12D3KooW…`. A name such as `memes.bso` or
-  `vitalik.eth` can point at a key address ([BSIP-10](./bsip-10.md)).
+  `bitsocial.bso` can point at a key address ([BSIP-10](./bsip-10.md)).
 - **A community is a signed, mutable record.** The node that holds a community's key publishes the
   community record under the IPNS name of that key, so the address stays the same while the content
   changes ([BSIP-3](./bsip-3.md)). An owner can keep the identity key offline and let an online key
@@ -87,8 +87,8 @@ flowchart TB
 | Core | Record formats, signatures, addresses, the challenge exchange | [2](./bsip-2.md)–[12](./bsip-12.md) | Every client and node |
 | Networking | Finding peers and fetching records | [16](./bsip-16.md) | Programs on the peer-to-peer network |
 | Interface | JSON-RPC between a client and a full node | [17](./bsip-17.md) | Programs that use the RPC |
-| Appchain | `.bso` names, and later the token and tipping | [13](./bsip-13.md) | Programs that resolve or register `.bso` names |
-| Application | Profiles, community lists, holder voting, directories | [14](./bsip-14.md), [15](./bsip-15.md), [18](./bsip-18.md), [19](./bsip-19.md) | Apps that opt in |
+| Appchain | `.bso` names, and later the token and on-chain tipping | [13](./bsip-13.md) | Programs that resolve or register `.bso` names |
+| Application | Profiles, community lists, holder voting, directories, wallet-to-wallet tipping | [14](./bsip-14.md), [15](./bsip-15.md), [18](./bsip-18.md), [19](./bsip-19.md), [24](./bsip-24.md) | Apps that opt in |
 
 Most of the core and networking layers are implemented today by
 [PKC (Public Key Communities)](https://github.com/pkcprotocol/pkc-js), the library current clients
@@ -107,7 +107,7 @@ already outside it.
 | Comment moderation | A moderator, admin, or owner | — | Delivered over pubsub; reflected in the comment update | [8](./bsip-8.md) |
 | Community edit | An admin or owner | — | Delivered over pubsub; reflected in the community record | [9](./bsip-9.md) |
 | Community list | Curator | Never; a revision is a new list | CID | [15](./bsip-15.md) |
-| Name | The name's owner, on chain | When the owner changes its `bitsocial` record | `.bso` or `.eth` name | [10](./bsip-10.md), [13](./bsip-13.md) |
+| Name | The name's owner, on chain | When the owner changes its `bitsocial` record | `.bso` name | [10](./bsip-10.md), [13](./bsip-13.md) |
 
 ### Reading a community
 
@@ -173,7 +173,9 @@ Key addresses work with no chain at all. Names are optional and make communities
 to find and able to move to a new key ([BSIP-10](./bsip-10.md#key-migration)). `.bso` names are
 registered today in an ownerless registry on Ethereum mainnet ([BSIP-13](./bsip-13.md)). Bitsocial
 Chain, planned as phase 3 of the Bitsocial master plan, is meant to host `.bso` names natively along
-with the token and tipping, which will be specified in Appchain BSIPs. Holder voting
+with the token and tipping, which will be specified in Appchain BSIPs. Until then a tip is paid
+wallet to wallet on an existing EVM chain and verified by the community, with no contract of its own
+([BSIP-24](./bsip-24.md)). Holder voting
 ([BSIP-18](./bsip-18.md)) reads asset balances on chain, but its ballots travel over pubsub.
 
 ### Apps above the protocol

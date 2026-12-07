@@ -535,7 +535,7 @@ Open questions:
   and how a profile should do so is not specified, and the recommended configuration gives `roles`
   to the owner alone.
 - **Convergence.** Because a profile's identity key is the owner key, a name record that designates
-  the owner key ([BSIP-10](./bsip-10.md#resolving-bso-and-eth-names)) designates the profile's
+  the owner key ([BSIP-10](./bsip-10.md#resolving-bso-names)) designates the profile's
   identity key too. Whether a profile should carry the owner's name as its community `name`, and how
   one name should present both a community feed and its owner's author feed, is not specified.
 

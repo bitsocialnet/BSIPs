@@ -101,7 +101,7 @@
     {
       "name": "address is a name",
       "entry": {
-        "address": "example.eth",
+        "address": "example.bso",
         "timestamp": 1790000000,
         "signature": {
           "signature": "0xfc705f790e2744d8acbec610783ce999e253392b9699cef1c20b338648a5aa132b8e6f5f836d314ad173ec97bb453d8a2df2fd1207ced2263f5701bdad17f0e31c",

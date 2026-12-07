@@ -559,7 +559,7 @@ This BSIP describes conventions that 5chan and Seedit already implement, with th
   discourages. They survive a change of winner because 5chan loads the thread by CID and redirects
   to the thread's own community. 5chan's cross-board quotes (`>>>/<code>/<number>`) follow the
   current winner, as rule 5 describes.
-- **Address matching.** 5chan matches candidate addresses after stripping a trailing `.bso` or `.eth`,
+- **Address matching.** 5chan matches candidate addresses after stripping a trailing `.bso`,
   which is looser than name equivalence: it also matches the bare label.
 - **NSFW.** Seedit lets a community's own `features.safeForWork` override the candidate entry's
   `nsfw`. No current entry carries `nsfw`, so no displayed classification differs today.
