@@ -13,27 +13,22 @@ requires: 10
 
 ## Abstract
 
-This BSIP moves `.bso` names off ENS and into a registry of their own: an ownerless,
+This BSIP defines the registry of `.bso` names: an ownerless,
 non-upgradeable contract on Ethereum mainnet, forked from the `.gwei` Name Service (GNS). Names are
 ERC-721 tokens that expire, are registered by commit-reveal at fixed length-based prices, and carry
 ENS-style text records, so the `bitsocial` record of [BSIP-10](./bsip-10.md) does not change. Fees
 go to a hardcoded multisig that funds Bitsocial development. The multisig can only collect those
 fees and start a one-time sunset. It cannot change prices, and over names it has only the rights
-any account has. At launch, every `.bso` name in use through ENS at a snapshot block, subdomains
-included, is copied into the registry with the same owner and record, as long as the registry
-accepts its label and its entry is seeded before public registration opens. Anyone can seed an
-entry, and the maintainers must seed them all. Names that come into use later are not copied. The registry is
+any account has. The registry was seeded at deployment with the names already in use
+([Seed list](#seed-list)). The registry is
 temporary: when Bitsocial Chain launches, the Ethereum registry freezes and its unexpired names are
-copied onto the chain. This BSIP replaces BSIP-10's ENS lookup for `.bso`. Community and author
+copied onto the chain. A client resolves a `.bso` name from this registry. Community and author
 names follow BSIP-10's exact matching rules.
 
 ## Motivation
 
-The legacy resolver looked up `memes.bso` as `memes.eth`
-([BSIP-10](./bsip-10.md#resolving-bso-and-eth-names)). This tied every `.bso` name to an ENS name
-bought at ENS prices and on ENS terms. In October 2026 a maintainer was quoted more than $20 for
-three years for a new community name under ENS v2. Most owners will not pay that to try out a
-community, so they run key-only communities, which are harder to find and cannot recover from a key
+A community or an author needs a name that is cheap enough to take when trying out a community.
+Without one, owners run key-only communities, which are harder to find and cannot recover from a key
 compromise ([BSIP-10](./bsip-10.md#key-migration)).
 
 Bitsocial Chain, phase 3 of the Bitsocial master plan, is meant to host `.bso` names natively, but it
@@ -416,15 +411,14 @@ owner gets ([Security Considerations](#security-considerations)).
 
 ### Resolving `.bso` names
 
-On activation, a client resolves a `.bso` name with these steps, which replace steps 1–4 of
-[Resolving `.bso` and `.eth` names](./bsip-10.md#resolving-bso-and-eth-names). `canResolve` is true
-exactly when the name ends in `.bso` (compared case-insensitively).
+A client resolves a `.bso` name with these steps. `canResolve` is true exactly when the name ends
+in `.bso` (compared case-insensitively).
 
 1. ENS-normalize the name ([ENSIP-15](https://docs.ens.domains/ensip/15)).
 2. Compute `node = namehash(name)` ([EIP-137](https://eips.ethereum.org/EIPS/eip-137)).
 3. Call `text(node, "bitsocial")` on the registry.
 
-Steps 5–7 of BSIP-10 still apply. An empty result, which includes a name that is unregistered,
+The value is then handled as in [BSIP-10](./bsip-10.md#resolving-bso-names). An empty result, which includes a name that is unregistered,
 expired, or in its grace period, means `none`. Example:
 
 ```text
@@ -434,26 +428,13 @@ call:   text(node, "bitsocial") on the registry
 value:  12D3KooWNsF2eMrdw3YFPycAaFEvZ9Eq3ekhNL3vrAAfN6dAwXLp
 ```
 
-On activation this BSIP no longer defines `.eth` resolution. `.eth` is then a TLD like any other
-under BSIP-10's [Resolver interface](./bsip-10.md#resolver-interface): a client that has no resolver
-for it gets the outcome **unsupported** for a `.eth` name, and a client MAY still support `.eth`
-with a resolver of its own, in which case its names match only exactly. ENS remains the source of
-the seed list and nothing more.
-
-Each client activates when it ships a resolver that implements this section. Clients SHOULD NOT
-activate before the opening. An activated client resolves `.bso` names from the registry alone and
-does not consult ENS for them.
+A client resolves `.bso` names from the registry alone.
 
 ### Name equivalence
 
-[BSIP-10's exact name comparison](./bsip-10.md#name-equivalence) applies to `.bso` names. `bot.bso`
-and `bot.eth` can have different owners and different records. A publication can match a named
-identity-list entry only by carrying that exact name and verifying it with a configured resolver.
-
-When a named community changes its name from `a.eth` to `a.bso`, a stored comment whose signed
-`communityName` is `a.eth` no longer belongs to the renamed community. This follows the same
-[community membership rule](./bsip-10.md#community-membership-of-comments) as any other rename.
-The comment's timestamp and community key do not change the result of the name comparison.
+[BSIP-10's exact name comparison](./bsip-10.md#name-equivalence) applies to `.bso` names. A
+publication can match a named identity-list entry only by carrying that exact name and verifying it
+with a configured resolver.
 
 ### Sunset and migration
 
@@ -480,10 +461,9 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
 
 ## Rationale
 
-- **An interim registry instead of ENS.** ENS prices and payment terms are set by ENS. Waiting for
-  Bitsocial Chain would leave `.bso` tied to them for an unknown time. Ethereum mainnet gas is cheap
-  enough today for a name registry, and a registry there can be copied onto Bitsocial Chain later
-  without new owners or new records.
+- **An interim registry now.** Waiting for Bitsocial Chain would leave `.bso` without a registry
+  of its own for an unknown time. Ethereum mainnet gas is cheap enough today for a name registry,
+  and a registry there can be copied onto Bitsocial Chain later without new owners or new records.
 - **Fork GNS.** GNS is ownerless and immutable, prevents front-running with commit-reveal, makes names
   expire so abandoned ones return, and exposes the ENS `text(node, key)` interface. Resolvers change
   only which contract they call, and BSIP-10's record format is unchanged. The diff is limited to the
@@ -497,28 +477,10 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   registry to buy back and burn BSO. That is a statement of intent and not part of this
   specification: the BSIP for that registry sets its fees
   ([Sunset and migration](#sunset-and-migration)), and the mechanism is not decided.
-- **Seed from a snapshot instead of checking ENS on chain.** The registry could let `.eth` holders
-  claim matching `.bso` names by reading ENS during a claim window. That would tie an immutable
-  contract to ENS contracts, which have changed before, and give `.bso` names to every `.eth` holder,
-  squatters included. Seeding only names that have a `bitsocial` record, at any level, copies exactly
-  the identities Bitsocial users rely on, records included, so a community that already signs its
-  record as `x.bso` keeps resolving for the first year without its owner doing anything. One that
-  signs as `x.eth` has to publish again under the `.bso` spelling
-  ([Backwards Compatibility](#backwards-compatibility)). Renewal is permissionless, so anyone can
-  extend a seeded name for its owner. Subnames bring their ancestors so that the registry can hold
-  them. The cost is that the maintainers build the list. Fixing it at block `S` and publishing the
-  script makes it checkable.
 - **Seed by transactions, not in the constructor.** Ethereum mainnet caps a transaction at 2^24 gas
   ([EIP-7825](https://eips.ethereum.org/EIPS/eip-7825)). Deploying the contract and registering about
   100 entries is estimated at 23 to 25 million gas, which does not fit. A Merkle root keeps the
   deployment small, and `seedBatch` seeds an estimated 70 entries per transaction.
-- **No transition window.** The seed list freezes records at block `S`, and under BSIP-10 a changed
-  record moves a community to another key. An earlier draft made activated clients also resolve
-  `x.eth` for 90 days and treat a disagreement as **unknown**. That costs an extra lookup per name,
-  and it lets whoever holds `x.eth` make `x.bso` **unknown** by setting a different record. For a
-  `.bso` name registered after the opening, that is anyone willing to register the `.eth` name. On a
-  seed list of about 100 names, a stale record that its owner can fix at once is the smaller
-  problem, and the published comparison tells the owner about it.
 - **Pause registration until every entry is seeded.** The registry cannot tell whether an arbitrary
   label is on the seed list without storing the list. Pausing `reveal` and subdomain registration
   until the opening removes the race instead. Counting seeded entries lets registration open an
@@ -531,14 +493,14 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   and the resale value would go to them. Reserving them for the fee recipient would avoid that but
   put the most valuable names in the maintainers' hands. Making them unregistrable does neither:
   nobody holds them, and the BSIP that specifies Bitsocial Chain's registry decides how they are
-  allocated. ENS has the same 3-character minimum for `.eth`. The count is in code points, not
+  allocated. The count is in code points, not
   bytes, so that a single CJK character or a simple emoji is not a way around it. It does not stop
   emoji sequences of three or more code points, which display as one symbol: telling those apart
   needs grapheme segmentation, which is too much code for an immutable contract, and the Bitsocial
   Chain registry can treat them as it sees fit. Subdomains are exempt
   because their parent's owner controls them anyway.
-- **Fees by characters, not bytes.** ENS prices `.eth` names by the same code-point count it uses
-  for its minimum. Counted in bytes, every name of 3 or 4 characters outside ASCII would pay the
+- **Fees by characters, not bytes.** The fee goes by the same code-point count as the minimum
+  length. Counted in bytes, every name of 3 or 4 characters outside ASCII would pay the
   lowest price: a hundredth of what `abc` pays for a 3-character name. The count is one function,
   shared with the minimum length, and the registry's fees cannot be corrected after deployment.
 - **One ETH address per name, and ENS's `TextChanged`.** Both come from an automated scan of the
@@ -575,63 +537,10 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   keys. Freezing everything but `withdraw()` keeps the Ethereum state and the imported state the
   same. The 30-day notice is enforced by the contract, so a sunset is public before it takes effect,
   and owners can renew or move names before the freeze.
-- **Use the registry for `.bso`.** The two registries can have different owners for the same label.
-  Separate resolution lets `.bso` work without ENS after activation, and clients can still add a
-  separate ENS resolver. Authors and communities that sign as `x.eth` need to use a `.bso` name to be
-  named in clients without an ENS resolver. See [Backwards Compatibility](#backwards-compatibility).
-- **Exact names for stored comments.** A historical exception was considered for comments that carry
-  the community's identity key and a timestamp before `SEED_END`. In the
-  [public-directory crawl](https://github.com/pkcprotocol/pkc-js/pull/640), all 720 comments signed
-  for the old `.eth` spelling lacked `communityPublicKey`, so the exception would have preserved none
-  of them. Authors set their own timestamps, which cannot establish that they signed before the
-  cutoff. Exact matching treats the change to `.bso` like any other rename.
 
 ## Backwards Compatibility
 
-- Every `.bso` name in use at block `S`, subdomains included, keeps its owner, key, and record in the
-  registry once its entry is seeded, unless the registry rejects its label or depth, its holder
-  is the zero address, or the list builder cannot find it: an offchain or wildcard record, or a
-  name with no `TextChanged` event or no recoverable label that nobody supplied
-  ([Seed list](#seed-list)). The maintainers must seed every entry before `SEED_END`, and an entry
-  still unseeded then loses that guarantee ([Seeding](#seeding)).
-- A name that comes into use on ENS after block `S` is not seeded. Its owner has to register the
-  `.bso` name like anyone else, and someone else may get it first
-  ([Security Considerations](#security-considerations)).
-- Clients that have not activated keep resolving `x.bso` as `x.eth`, and activated clients read only
-  the registry. For a seeded name both registries give the same answer until an owner changes one
-  of them. Owners SHOULD keep both records the same while clients that have not activated are in
-  use, and clients SHOULD activate promptly.
-- A `.bso` name that is not seeded stops resolving in activated clients until someone registers it in
-  the registry.
-- An activated client that has no resolver of its own for `.eth` no longer resolves `.eth` names
-  ([Resolving `.bso` names](#resolving-bso-names)). In such a client:
-  - A community cannot be loaded by a `.eth` name.
-  - A community whose signed record names it `x.eth` is rejected when it is loaded as `x.bso`,
-    because the two are now different names and BSIP-10 requires the record's name to be the name
-    that was loaded ([Verifying a community name](./bsip-10.md#verifying-a-community-name)). The
-    owner of the seeded or registered `x.bso` must publish a community record with that name.
-  - A new publication whose `author.name` ends in `.eth` is rejected by a community node that
-    verifies author names, because the outcome is **unknown**
-    ([Verifying an author name](./bsip-10.md#verifying-an-author-name)). The author has to change
-    `author.name` to a `.bso` name.
-  - An identity-list entry spelled with `.eth` grants nothing. Community owners SHOULD verify the
-    intended identity before updating the entry to a `.bso` name or key address.
-  - A community whose record still names it `x.eth` cannot be verified by readers who loaded it by
-    key: the outcome is **unknown**, and BSIP-10 never migrates on **unknown**. Those readers do not
-    follow a [key migration](./bsip-10.md#key-migration) made by repointing `x.eth`, so the
-    community has no name-based recovery from a key compromise until it publishes a record named
-    `x.bso`.
-
-  The maintainers MUST say all of this when they announce the deployment.
-- A rename leaves the original signatures verifiable. Once a community publishes its record as
-  `x.bso`, comments signed for `x.eth` lose membership. A node building pages and counts for
-  `x.bso` must exclude those comments. Readers reject any page that includes one
-  ([BSIP-10 membership rules](./bsip-10.md#community-membership-of-comments)).
-- [pkc-js 0.0.169](https://github.com/pkcprotocol/pkc-js/releases/tag/v0.0.169) implements this
-  rule. Its database v50 migration removes comments signed for a nonmatching `.eth` community name
-  and their descendants. It also removes edits and moderations signed for such names, including
-  any bans that depend on those moderation records. This is a local storage decision. Operators
-  upgrading a pre-v50 data directory with pkc-js should back up the full directory first.
+`.bso` names resolve only from the registry. The BSIPs define no other TLD.
 
 ## Reference Implementation
 
@@ -666,38 +575,6 @@ on npm as `@bitsocial/bso-resolver` 0.2.0.
   such a call public before it takes effect, and because renewals are uncapped, upstream and here,
   owners can pay for more time during it. Signers cannot change prices or the seed list, and have no
   power over names beyond what any account has.
-- **Seed list.** A wrong owner, record, or omission in the seed list is permanent once `SEED_ROOT` is
-  deployed, and an entry left unseeded at `SEED_END` is open to anyone. Anyone holding a `.eth` name
-  at block `S` receives the `.bso` name, including a holder who had compromised it by then. The list
-  MUST be published and checked before deployment, and the seeding check after it.
-- **Stale seeded records.** A record copied at block `S` can hold a key its owner has since replaced on
-  ENS, possibly because it was compromised. Activated readers of `x.bso` follow the registry, so
-  they follow the old key, as a migration back to it, until the owner updates the `.bso` record.
-  Nothing in the protocol prevents this. An owner who changes a key on ENS after block `S` SHOULD
-  also set it on the `.bso` name, which is possible as soon as the name is seeded. The comparisons
-  the maintainers publish ([Seeding](#seeding)) are the only notice an owner gets.
-- **Names not on the seed list.** After the opening, anything not seeded is first come, first served.
-  That includes a `.eth` name that got its `bitsocial` record after block `S`, a name the list
-  builder could not find ([Seed list](#seed-list)), a label or depth the registry rejects, a name
-  held by the zero address, and an entry left unseeded at `SEED_END`. Someone else can register `x.bso` and set their own key, and
-  under BSIP-10 key migration every activated reader of `x.bso` follows it. Holding `b.bso` also lets
-  them create `memes.b.bso` for free. Taking block `S` close to deployment narrows the gap. Owners
-  of such names SHOULD register their `.bso` names as soon as public registration opens. That is
-  not possible for a name the registry rejects for its label or depth, and it fails when someone
-  else registers `x.bso` first. Such a community has three options, with different costs under
-  BSIP-10's [membership rules](./bsip-10.md#community-membership-of-comments):
-  - Keep the record named `x.eth`. Every comment stays a member, but in an activated client without
-    a `.eth` resolver the name is **unknown**, the community loads only by its key address, and
-    there is no name-based recovery from a key compromise.
-  - Drop the name and use the key address. Comments that carry the current identity key, or no
-    `communityPublicKey`, stay members. Comments signed under an earlier key, before a key
-    migration, do not.
-  - Take a different name. Every comment signed for `x.eth` loses membership, including when the
-    new name is `x.bso`.
-
-  Where the owner can still register `x.bso`, an activated reader without a `.eth` resolver loads
-  the community only by its key address until the owner has registered it and published a record
-  under it.
 - **Name hijack.** Under BSIP-10, whoever controls a name controls where its community's readers
   migrate ([Key migration](./bsip-10.md#key-migration)). A `.bso` name that passes its grace period can
   be registered by anyone, who can then move its readers to their own key. Owners SHOULD renew early.
@@ -714,10 +591,6 @@ on npm as `@bitsocial/bso-resolver` 0.2.0.
   spellings can be registered. BSIP-10's normalization and look-alike rules apply to `.bso` names
   unchanged, so a non-normalized spelling never resolves
   ([Registry contract](#registry-contract)).
-- **Two registries until clients activate.** Someone who controls `x.eth` but not `x.bso`, for example
-  by registering an `x.eth` that expired after block `S`, can move readers on clients that have not
-  activated to their own key. Activated clients ignore ENS for `.bso` names, so prompt activation
-  limits this.
 - **Front-running and resolver trust.** Commit-reveal stops a mempool watcher from registering a name
   first, and before the opening `reveal` is disabled entirely. BSIP-10's resolver trust considerations
   apply to the Ethereum providers that clients read the registry through.
