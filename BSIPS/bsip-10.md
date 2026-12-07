@@ -8,7 +8,7 @@ status: Draft
 type: Standards Track
 category: Core
 created: 2026-10-23
-requires: 2
+requires: 2, 13
 ---
 
 ## Abstract

@@ -407,7 +407,7 @@ ordering, as for any name that becomes available at a known time.
 At the opening the maintainers MUST compare every seeded record with the name's current ENS
 `bitsocial` record and publish the names whose records differ, so that their owners can update the
 `.bso` record. They SHOULD repeat the comparison 30 and 90 days later. It is the only notice such an
-owner gets ([Security Considerations](#security-considerations)).
+owner gets.
 
 ### Resolving `.bso` names
 
