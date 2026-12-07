@@ -160,7 +160,7 @@ by calling the getter of the same name: `SEED_ROOT()`, `SEED_COUNT()`, and `SEED
 registry does not check the two constructor arguments. Anyone can call `SEED_ROOT()` and
 `SEED_COUNT()` on the deployed registry and confirm that they return the root and the number of
 entries of the published
-[`seed/seed-tree.json`](https://github.com/bitsocialnet/bso-names/blob/master/seed/seed-tree.json) in bso-names.
+[`seed/seed-tree.json`](https://github.com/bitsocialnet/bso-names/blob/6c6f81d17945db9e26696fbc02ef74d4f0acb95f/seed/seed-tree.json) in bso-names.
 
 Because the registry checks only the characters listed above, it accepts labels that are not
 ENSIP-15 normalized. Such a name never resolves: clients normalize a name before they resolve it
@@ -262,7 +262,7 @@ list of reserved names. `parent` is `0` for a top-level name, and for a subdomai
 `["string", "uint256", "address", "string"]` for `(label, parent, owner, record)`.
 
 The list, its tree, the rules the entries were chosen by, and the script that rebuilds the list are
-in [bso-names](https://github.com/bitsocialnet/bso-names/tree/master/seed), so anyone can rebuild `SEED_ROOT` and check every entry.
+in [bso-names](https://github.com/bitsocialnet/bso-names/tree/6c6f81d17945db9e26696fbc02ef74d4f0acb95f/seed), so anyone can rebuild `SEED_ROOT` and check every entry.
 
 #### Seeding
 
@@ -317,8 +317,19 @@ Because `commit` is not paused, anyone can commit before the opening and reveal 
 Upstream accepts a reveal between 60 seconds and 24 hours after its commit, so a commitment is
 valid at the opening only if it was made at least 60 seconds and at most 24 hours before it. For
 an opening at `openAt`, any commitment made after `openAt` is known and at least 60 seconds before
+<<<<<<< HEAD
 it qualifies. Reveals at the opening still compete on transaction ordering, as for any name that
 becomes available at a known time.
+=======
+it qualifies. The maintainers MUST announce the planned deployment time in advance, and the
+announcement MUST state these limits. Reveals at the opening still compete on transaction
+ordering, as for any name that becomes available at a known time.
+
+At the opening the maintainers MUST compare every seeded record with the name's current ENS
+`bitsocial` record and publish the names whose records differ, so that their owners can update the
+`.bso` record. They SHOULD repeat the comparison 30 and 90 days later. It is the only notice such an
+owner gets.
+>>>>>>> pr76
 
 ### Resolving `.bso` names
 
@@ -453,7 +464,7 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
 ## Reference Implementation
 
 The seed-list builder, the reserved and supplied names, and the seed list it builds are in
-[`seed/`](https://github.com/bitsocialnet/bso-names/tree/master/seed) of bso-names.
+[`seed/`](https://github.com/bitsocialnet/bso-names/tree/6c6f81d17945db9e26696fbc02ef74d4f0acb95f/seed) of bso-names.
 
 The registry is [`bitsocialnet/bso-names`](https://github.com/bitsocialnet/bso-names) at commit
 [`1ce15d3`](https://github.com/bitsocialnet/bso-names/tree/1ce15d3b97f37f31e920b7ee2ffb67bc998e020a),
