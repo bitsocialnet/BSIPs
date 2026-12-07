@@ -61,7 +61,6 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 | TLD node | `namehash("bso")` = `0xe07ef0fd54600878e8c5c0087ff379e0fb9e1c49dfcc763bdada48721f534a20` |
 | Fee recipient | Safe multisig `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E` |
 | Fee recipient signers and threshold | 4 keys held by 3 people, threshold 3, at launch; 6 keys held by 4 people, threshold 4, once complete ([Fee recipient](#fee-recipient)) |
-| Snapshot block `S` | 26526547 (2026-11-30 07:18:47 UTC), hash `0xb96e7fc34ab4584c6c468dc5a1d180a712bf28d035a6651b6042bc8c3631d6f4` |
 | Seed entries | `SEED_COUNT` = 138, the number of entries in the seed list |
 | Seed root | `SEED_ROOT` = `0xab167d09136f4ee8dc77c5005235e879e63173d069baf7b48ebdbd8ff3040bee` |
 | Seeding window | from deployment until `SEED_END`, 7 days later |
@@ -85,8 +84,7 @@ The deployed code governs the parts of this BSIP it fixes: the values in
 [Seed list](#seed-list), the behavior of `seed`, `seedBatch`, and the opening in [Seeding](#seeding),
 and the behavior of `sunset()` in [Sunset and migration](#sunset-and-migration). Those parts take
 only errata that make the text match the deployed code. The rest of this BSIP stays open to review,
-including the client rules, the maintainers' duties after the opening, and the move to Bitsocial
-Chain. This BSIP enters Last Call together with [BSIP-10](./bsip-10.md), which it requires.
+including the client rules and the move to Bitsocial Chain. This BSIP enters Last Call together with [BSIP-10](./bsip-10.md), which it requires.
 
 ### Registry contract
 
@@ -156,10 +154,10 @@ The registry has no owner, admin, proxy, pause, or upgrade path. Prices, `FEE_RE
 `OPEN_DELAY`, and every period above are constants. `SEED_ROOT`, `SEED_COUNT`, and `SEED_END` are
 fixed at deployment and nothing can change them afterwards. Each is public, so anyone can read it
 by calling the getter of the same name: `SEED_ROOT()`, `SEED_COUNT()`, and `SEED_END()`. The
-registry does not check the two constructor arguments, so after the mainnet deployment and before
-the address is announced, the maintainers MUST call `SEED_ROOT()` and `SEED_COUNT()` on the deployed
-registry and confirm that they return the root and the number of entries of the published
-`assets/bsip-13/seed-tree.json`.
+registry does not check the two constructor arguments. Anyone can call `SEED_ROOT()` and
+`SEED_COUNT()` on the deployed registry and confirm that they return the root and the number of
+entries of the published
+[`seed/seed-tree.json`](https://github.com/bitsocialnet/bso-names/blob/6c6f81d17945db9e26696fbc02ef74d4f0acb95f/seed/seed-tree.json) in bso-names.
 
 Because the registry checks only the characters listed above, it accepts labels that are not
 ENSIP-15 normalized. Such a name never resolves: clients normalize a name before they resolve it
@@ -252,96 +250,16 @@ Any change to the signers or the threshold MUST be recorded in this BSIP.
 
 #### Seed list
 
-The seed list is a set of entries `(label, parent, owner, record)`, fixed before deployment. `parent`
-is `0` for a top-level name, and for a subdomain it is `uint256(namehash(p))`, where `p` is the
-subdomain's parent name in `.bso` form.
-
-1. **Names in use.** Every `.eth` name, at any level, that at Ethereum mainnet block `S` resolves in
-   ENS (registered and, for a second-level name, not past ENS's grace period) and has a non-empty
-   `bitsocial` text
-   record. The entry holds the name's first label, its parent, the account that holds the `.eth`
-   name at `S` (for a second-level name its registrant or the holder of the wrapped name, for a
-   subname its owner in the ENS registry or the holder of the wrapped name), and the value of the
-   `bitsocial` record. A second-level name that was migrated to ENSv2, or registered there, and
-   every name under it, is read from the ENSv2 registries instead. A second-level name was migrated
-   when the ENSv2 migration contract is its owner in the ENSv1 registry or holds its wrapped name (a
-   locked name stays wrapped when it is migrated); a second-level name that ENSv1 does not hold is
-   read from ENSv2 as well. A name read from ENSv2 is registered while its registry reports it
-   registered and every name above it, up to the second-level name, is registered too, and it is
-   held by its owner there. ENSv2 stops resolving a name at its expiry, so the grace period applies
-   only to ENSv1 names. The record is read on chain from the name's own
-   resolver, through `text`, or through ENSIP-10 `resolve` for a resolver that answers only that
-   way.
-2. **Ancestors.** For every subname under rule 1, each of its ancestors up to the second-level name,
-   held by the account that holds that `.eth` name at `S`. An ancestor that has its own `bitsocial`
-   record is already listed under rule 1; any other ancestor is listed with an empty record.
-3. **Reserved names.** A short list of top-level names that identify the project, its apps, its
-   maintainers, and Bitsocial Forge, the company one maintainer runs, with an empty record. A reserved label that is also listed under rule 1 or 2 is
-   dropped from the reserved list. A name in use always goes to its current holder.
-
-An entry is left out when the registry could not hold it:
-
-- its label is one the registry rejects, such as a label that starts or ends with `-` (which
-  ENSIP-15 allows) or is longer than 255 bytes;
-- it is a subname more than `MAX_SUBDOMAIN_DEPTH` = 10 levels below its top-level name, which
-  upstream refuses to register; or
-- its holder at block `S` is the zero address, to which the registry cannot mint.
-
-Every subname under an entry that is left out is left out too, whatever the reason, because a
-subdomain can be seeded only under a registered parent. Their owners keep the `.eth` names. `seed`
-applies the same label and depth checks as ordinary registration. The script that builds the list
-MUST apply all three checks to every entry and MUST check that every subdomain entry's parent is in
-the list, so every entry in the tree can be seeded. The minimum length never excludes an entry: ENS
-registers no second-level `.eth` name shorter than 3 characters, and the reserved list has none.
-
-The script takes candidate names from two sources, and MUST confirm each candidate by resolving it
-at block `S`:
-
-- **Logs.** It MUST scan Ethereum mainnet logs up to block `S` for both ENS `TextChanged` events,
-  `TextChanged(bytes32,string,string)` and `TextChanged(bytes32,string,string,string)`, with the
-  indexed key `bitsocial`, emitted by any contract, so that names on custom resolvers and names
-  outside every known list are found.
-- **Supplied names.** It MUST also check every name on a published list of supplied names: the
-  names in the maintainers' community lists, and every name an owner sends the maintainers before
-  the seed list is fixed. This covers what the logs cannot give.
-
-A log holds a node, not a name, and a subname's label may never have been published on chain. The
-script MUST publish, with the seed list, every event node it could not map to a name. Rules 1 and 2
-cover only names the script finds, so these are not seeded:
-
-- a name whose record is served by an offchain
-  ([EIP-3668](https://eips.ethereum.org/EIPS/eip-3668)) or wildcard
-  ([ENSIP-10](https://docs.ens.domains/ensip/10)) resolver, even when it is supplied, because it
-  has no record or owner on chain to copy;
-- a name whose onchain resolver returns a `bitsocial` record without emitting `TextChanged`, unless
-  it is supplied; and
-- a name behind an event node nobody could map, unless it is supplied.
-
-A name that is missed cannot be added once `SEED_ROOT` is deployed. Before the seed list is fixed,
-the maintainers MUST therefore publish and announce a preliminary seed list together with the
-unmapped nodes, and SHOULD leave owners at least 3 days to supply missing names.
-
-Rules 1 and 2 take only `.eth` names whose labels are already ENS-normalized
-([ENSIP-15](https://docs.ens.domains/ensip/15)): normalizing the name leaves it unchanged. ENS
-registers unnormalized spellings such as `MEMES.eth` as separate names, but BSIP-10 clients normalize
-before resolving, so those names never served a Bitsocial identity. Leaving them out keeps them from
-competing with the normalized name for the same `.bso` label. The seed list MUST contain at most one
-entry per `(label, parent)`, and the script MUST check this.
-
-Proposed reserved names:
-
-| Labels | Owner |
-| --- | --- |
-| `bitsocial`, `bitsocialnet`, `bitsocialchain`, `bso`, `bsips`, `pkc`, `pkcprotocol`, `plebbit`, `5chan`, `seedit`, `wetube`, `gitcommons`, `modelswarm`, `infinipedia`, `mintpass`, `agoraswap`, `bitsocialapp`, `bitsocialchat`, `bitsocialforum`, `bitsocialmesh`, `bitsocialnetwork`, `bitsocialtoken`, `bitsocialgraph`, `bitsocialalgorithms`, `bitsocialnames`, `bitbones`, `hopium`, `spamblocker`, `pkcjs`, `bsip` | fee recipient |
-| `bitsocialforge`, `forge`, `forgerpc`, `forgeimages`, `forgepass`, `forgegold`, `5archive`, `seeditarchive` | Bitsocial Forge, `0x80F6Bf31441ff217e3aA2811c1f5FF85308e1FC7` |
-| `tom`, `tommaso`, `tomcasaburi` | Tommaso Casaburi, `0x89e768DDF3696EB79112734fB0755AB27F8C5620` |
-| `rinse`, `rinse12` | Rinse, `0x98BDDCd3282F95A6553373Dab10b5AEfE0128117` |
-| `esteban`, `estebanabaroa` | fee recipient |
+After deployment, the registry was seeded with `SEED_COUNT` = 138 entries `(label, parent, owner,
+record)`: the `.bso` names that were in use, the ancestors of the subnames among them, and a short
+list of reserved names. `parent` is `0` for a top-level name, and for a subdomain it is
+`uint256(namehash(p))`, where `p` is the subdomain's parent name.
 
 `SEED_ROOT` is the root of an OpenZeppelin `StandardMerkleTree` over the entries, with leaf encoding
-`["string", "uint256", "address", "string"]` for `(label, parent, owner, record)`. Before
-deployment, the seed list, the reserved list, and the script that builds them from block `S` MUST be
-published in `assets/bsip-13/`, so anyone can rebuild `SEED_ROOT` and check every entry. Block `S` SHOULD be as close to deployment as practical.
+`["string", "uint256", "address", "string"]` for `(label, parent, owner, record)`.
+
+The list, its tree, the rules the entries were chosen by, and the script that rebuilds the list are
+in [bso-names](https://github.com/bitsocialnet/bso-names/tree/6c6f81d17945db9e26696fbc02ef74d4f0acb95f/seed), so anyone can rebuild `SEED_ROOT` and check every entry.
 
 #### Seeding
 
@@ -389,23 +307,15 @@ The delay exists because anyone can send the last `seed`. Without it, whoever se
 transaction could reveal their own commitments in the same block, ahead of everyone else. With it,
 the opening time is on chain an hour before it arrives.
 
-The maintainers MUST seed every entry before `SEED_END`, SHOULD do so within one hour of deployment,
-and MUST publish a check that every entry is registered to its listed owner. An entry that is still
-unseeded at `SEED_END` loses its protection: a top-level label opens to public registration, and a
-subdomain is left to its parent's owner.
+An entry that is still unseeded at `SEED_END` loses its protection: a top-level label opens to
+public registration, and a subdomain is left to its parent's owner.
 
 Because `commit` is not paused, anyone can commit before the opening and reveal as soon as it comes.
 Upstream accepts a reveal between 60 seconds and 24 hours after its commit, so a commitment is
 valid at the opening only if it was made at least 60 seconds and at most 24 hours before it. For
 an opening at `openAt`, any commitment made after `openAt` is known and at least 60 seconds before
-it qualifies. The maintainers MUST announce the planned deployment time in advance, and the
-announcement MUST state these limits. Reveals at the opening still compete on transaction
-ordering, as for any name that becomes available at a known time.
-
-At the opening the maintainers MUST compare every seeded record with the name's current ENS
-`bitsocial` record and publish the names whose records differ, so that their owners can update the
-`.bso` record. They SHOULD repeat the comparison 30 and 90 days later. It is the only notice such an
-owner gets.
+it qualifies. Reveals at the opening still compete on transaction ordering, as for any name that
+becomes available at a known time.
 
 ### Resolving `.bso` names
 
@@ -526,9 +436,6 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   payment path would also add code that upstream does not run. Bitsocial Chain's registry sets its
   own fees ([Sunset and migration](#sunset-and-migration)) and can give BSO a role without these
   limits.
-- **Reserved names.** Squatters can use project and maintainer names to impersonate them. The list is
-  limited to names the project, its maintainers, and Bitsocial Forge already use, so the registry
-  stays neutral: it has no generic words. Names in use take precedence over it.
 - **Sunset freezes the registry, after notice.** The migration imports the state at `sunsetAt`. If
   names could still be renewed, sold, or edited on Ethereum after that, a buyer would hold a token
   that controls nothing on Bitsocial Chain, and old and migrated clients would resolve different
@@ -543,7 +450,7 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
 ## Reference Implementation
 
 The seed-list builder, the reserved and supplied names, and the seed list it builds are in
-[`assets/bsip-13/`](../assets/bsip-13/README.md).
+[`seed/`](https://github.com/bitsocialnet/bso-names/tree/6c6f81d17945db9e26696fbc02ef74d4f0acb95f/seed) of bso-names.
 
 The registry is [`bitsocialnet/bso-names`](https://github.com/bitsocialnet/bso-names) at commit
 [`1ce15d3`](https://github.com/bitsocialnet/bso-names/tree/1ce15d3b97f37f31e920b7ee2ffb67bc998e020a),
