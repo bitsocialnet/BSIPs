@@ -84,8 +84,7 @@ The deployed code governs the parts of this BSIP it fixes: the values in
 [Seed list](#seed-list), the behavior of `seed`, `seedBatch`, and the opening in [Seeding](#seeding),
 and the behavior of `sunset()` in [Sunset and migration](#sunset-and-migration). Those parts take
 only errata that make the text match the deployed code. The rest of this BSIP stays open to review,
-including the client rules, the maintainers' duties after the opening, and the move to Bitsocial
-Chain. This BSIP enters Last Call together with [BSIP-10](./bsip-10.md), which it requires.
+including the client rules and the move to Bitsocial Chain. This BSIP enters Last Call together with [BSIP-10](./bsip-10.md), which it requires.
 
 ### Registry contract
 
