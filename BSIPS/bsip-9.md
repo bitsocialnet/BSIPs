@@ -235,16 +235,14 @@ the node validates after the edit, and does not alter comments already stored.
   present it as its own. Applying the same membership rules on the node as clients apply to pages
   means a node never publishes a page that clients reject and never hides a comment clients would
   accept.
-- **One operation for name and address.** Treating `name` and the legacy `address` as one value,
+- **One operation for name and address.** Treating `name` and the `address` alias as one value,
   and rejecting an edit where they disagree, leaves no state in which a node is addressed by one
   name and signs records carrying another.
 
 ## Backwards Compatibility
 
-- `address` is accepted in `communityEdit` as a legacy alias of `name`, after the `address` field
-  that older community records carried ([BSIP-10](./bsip-10.md#backwards-compatibility)). A node
-  rewrites it into `name` as described in [Renaming](#renaming); it never appears in a new
-  community record.
+- `address` is accepted in `communityEdit` as an input alias of `name`. A node rewrites it into
+  `name` as described in [Renaming](#renaming); it never appears in a community record.
 - A node that does not implement community edits rejects them; role holders can still edit through
   the node operator.
 
