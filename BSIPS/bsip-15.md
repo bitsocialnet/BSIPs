@@ -368,8 +368,8 @@ Open questions:
   mutable, and a community is moderated.
 - Whether `languages`, `locations`, and `features` should use defined vocabularies, for example
   BCP 47 language tags and ISO 3166 codes, so that independent clients filter alike.
-- Whether readers should reject an entry `name` that is not a name, and an `author.name` with an
-  uppercase ASCII letter, as BSIP-10 requires of names generally. The reference implementation
+- Whether readers should reject an entry `name` that is not a name, and an `author.name` that is not
+  in normalized form, as BSIP-10 requires of names generally. The reference implementation
   checks only that `author.name` contains a `.` and does not check entry names.
 - Whether the order of entries carries meaning, for example a ranking.
 

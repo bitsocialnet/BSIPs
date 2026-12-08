@@ -17,7 +17,7 @@ Every Bitsocial author and community has a **key address**: the libp2p PeerId of
 key, written in base58btc (for example `12D3KooW…`). Either MAY also have a **name**, a crypto
 domain such as `memes.bso` that resolves to a key address. This BSIP defines both
 forms, the runtime value `address = name || publicKey`, which name fields go on the wire, the
-lowercase and exact name matching rules, the resolver interface and the `bitsocial` text record it
+normalized-form and exact name matching rules, the resolver interface and the `bitsocial` text record it
 reads, the three-valued outcome of verifying a name, how a community moves to a new key
 by repointing its name (key migration), how names in roles and challenge exclusions are matched to
 authors, and caching and failure behavior.
@@ -78,14 +78,25 @@ A **name** is any string that contains at least one `.` (U+002E). This is the on
 name from a key address: a key address never contains a `.`, and a string without one is never a
 name. The part after the last `.` is the name's TLD.
 
-- A name MUST NOT contain an uppercase ASCII letter (`A`–`Z`), whatever its TLD. A client MUST
-  refuse to sign a publication whose `author.name` contains one. A community node MUST reject such a
-  publication before resolving anything. A community MUST NOT adopt such a name, and a client MUST
-  refuse to load a community addressed by one.
-- `.bso` names SHOULD be written in ENS-normalized form
-  ([ENSIP-15](https://docs.ens.domains/ensip/15)). A reader SHOULD NOT treat a `.bso` name
-  that is not in normalized form as verified. A resolver may normalize a lookup and return the
-  record for another spelling.
+- A name is valid only in its **normalized form**. The naming system of the name's TLD defines that
+  form, and a resolver for the TLD computes it ([Resolver interface](#resolver-interface)). For
+  `.bso` it is ENSIP-15 normalization ([ENSIP-15](https://docs.ens.domains/ensip/15)). A name is in
+  normalized form when normalizing it returns it unchanged. Any other spelling, including one that
+  normalization cannot process, is not a valid name.
+- Only a resolver for a name's TLD can tell whether the name is in normalized form, so the rules in
+  this list apply to a name for which the implementation has a resolver whose `canResolve` accepts
+  it. For such a name: a client MUST refuse to sign a publication whose `author.name` is not in
+  normalized form, and a client that relays an already signed publication MUST refuse to send it. A
+  community node MUST reject such a publication before resolving anything. A community MUST NOT adopt
+  such a name, and a client MUST refuse to load a community addressed by one.
+- A name for which the implementation has no resolver is not tested: there is no definition of its
+  normalized form to apply, so it is accepted unchecked. Such a name can never verify for that
+  implementation (its outcome is **unknown**, [Verification outcomes](#verification-outcomes)). A
+  community node that has no resolver for an `author.name` and verifies author names rejects the
+  publication anyway, because the name cannot be verified; one that does not verify author names
+  stores it, and readers that can resolve the TLD apply these rules when they verify it.
+- A name is never rewritten into its normalized form: signatures cover the exact bytes. A client
+  MAY show the normalized spelling to whoever typed a name, as the spelling to use.
 - `author.name`, when present, MUST be a name. A community node MUST reject a publication whose
   `author.name` contains no `.`. A free-form label belongs in `author.displayName`
   ([BSIP-2](./bsip-2.md#authors)).
@@ -96,8 +107,12 @@ name. The part after the last `.` is the name's TLD.
 ### Name equivalence
 
 Two names are the same only when their strings are identical. Implementations MUST compare the
-exact strings in identity lists, community lookup, and stored-comment membership. Resolver
-normalization only affects the lookup.
+exact strings in identity lists, community lookup, and stored-comment membership. No normalization
+is applied before a comparison, and a comparison is never refused because a name is not in
+normalized form: the [Names](#names) rules refuse such a name where it enters (a new publication, a
+community name being adopted or loaded by name, an identity-list write), and a name already in a
+signed record is compared as it is. So a comment whose `communityName` equals a community's
+non-normalized `name` exactly still passes the [membership rules](#community-membership-of-comments).
 
 Name matching is one step in authorization. A matching published name must also resolve to the
 publication's signer ([Identity lists](#identity-lists)).
@@ -212,27 +227,36 @@ Consequences after an address change (informative):
 
 #### Resolver interface
 
-A resolver offers two operations:
+A resolver offers three operations:
 
 - `canResolve(name) → boolean`: a pure, synchronous test, typically of the TLD. It MUST NOT perform
   I/O.
+- `normalize(name) → name`: the normalized spelling of a name the resolver can resolve, as its
+  naming system defines it. It is pure and synchronous, MUST NOT perform I/O, returns the name
+  unchanged when it is already in normalized form, and fails when the name has no normalized
+  spelling.
 - `resolve(name) → { publicKey, …metadata } | none`: a lookup that returns the key the name's record
   designates, returns `none` when it obtained a definitive answer that no record exists, or fails
   with an error when it could not obtain an answer (network error, timeout, malformed response).
 
-The resolver receives the name exactly as published; it is the resolver's job to apply any
-normalization its naming system requires. A client MAY configure several resolvers, for example one
-per chain provider. Resolution of a name proceeds in configured order:
+The resolver receives the name exactly as published. A resolver MUST NOT resolve a name that is not
+in normalized form: it MUST NOT return the record of the normalized spelling for it, and SHOULD fail.
+A client MAY configure several resolvers, for example one per chain provider. Resolution of a name
+proceeds in configured order:
 
 1. Skip every resolver whose `canResolve(name)` is false. If none remains, the outcome is
    **unsupported**.
-2. Ask each remaining resolver in turn. The first one that returns a `publicKey` decides the result.
+2. Test the name with the `normalize` of every remaining resolver. If any of them returns a
+   different spelling or fails, the outcome is **not normalized**, and no resolver is asked. A single
+   resolver that rejects the spelling is enough, so the result does not depend on which resolver
+   would have answered first.
+3. Ask each remaining resolver in turn. The first one that returns a `publicKey` decides the result.
    A resolver that returns `none` does not stop the search; a resolver that errors is recorded and
    the next one is asked.
-3. If a key was returned, the outcome is **found(key)**. If the key is not a valid key address
+4. If a key was returned, the outcome is **found(key)**. If the key is not a valid key address
    ([Key addresses](#key-addresses)), the outcome is **invalid record** instead.
-4. Otherwise, if at least one resolver returned `none`, the outcome is **no record**.
-5. Otherwise every resolver errored, and the outcome is **failed**. A timeout or abort is also
+5. Otherwise, if at least one resolver returned `none`, the outcome is **no record**.
+6. Otherwise every resolver errored, and the outcome is **failed**. A timeout or abort is also
    **failed**.
 
 An implementation whose resolver interface cannot express **invalid record** MAY report a malformed
@@ -262,7 +286,12 @@ value: 12D3KooWNsF2eMrdw3YFPycAaFEvZ9Eq3ekhNL3vrAAfN6dAwXLp
 A value MAY carry metadata segments, for example
 `12D3KooWNsF2eMrdw3YFPycAaFEvZ9Eq3ekhNL3vrAAfN6dAwXLp;lang=en`.
 
-Names under other TLDs MAY be supported by other resolvers; this BSIP does not define them.
+A `.bso` resolver's `normalize` is ENSIP-15 normalization. ENSIP-15 follows the Unicode and emoji
+tables, so a name that uses a character from a newer Unicode release fails to normalize with an older
+implementation, and is then not a valid name for it. Implementations SHOULD keep their ENSIP-15
+implementation current. Names under other TLDs MAY be supported
+by other resolvers, with the normalization their naming systems define; this BSIP does not define
+them.
 [Name equivalence](#name-equivalence) applies independently of the resolver.
 
 #### Verification outcomes
@@ -270,7 +299,11 @@ Names under other TLDs MAY be supported by other resolvers; this BSIP does not d
 Verifying a name for a given key produces one of three outcomes:
 
 - **verified**: the name designates that key.
-- **refuted**: a resolver answered and the answer contradicts the claim.
+- **refuted**: a resolver answered and the answer contradicts the claim. A name that is not in
+  normalized form for a resolver the client has (the outcome **not normalized** of
+  [Resolver interface](#resolver-interface)) is refuted without a lookup: that resolver's `normalize`
+  is its answer, and it never resolves the name ([Names](#names)). The answer is
+  definite, so it is not retried as an **unknown** outcome is.
 - **unknown**: no answer was obtained. This is not an accusation.
 
 A client MUST NOT present a name as an identity unless its outcome is **verified**. A client MUST NOT
@@ -287,15 +320,17 @@ For an author with name D and signer address S:
 | --- | --- |
 | found(S) | verified |
 | found(K), K ≠ S | refuted |
-| no record, invalid record | refuted |
+| not normalized, no record, invalid record | refuted |
 | failed, unsupported | unknown |
 | not attempted (for example, resolution disabled) | unknown |
 
 A community node validating a new publication ([BSIP-4](./bsip-4.md)) that carries `author.name`
 SHOULD verify it, with a cache no older than 30 minutes. A node that verifies it MUST reject the
 publication unless the outcome is **verified**, and SHOULD state which case applied in the rejection
-reason: the name has no record, the record is not a valid key, the node has no resolver for the TLD,
-the node could not obtain an answer, or the name resolves to a different key.
+reason: the name is not in normalized form, the name has no record, the record is not a valid key,
+the node has no resolver for the TLD, the node could not obtain an answer, or the name resolves to a
+different key. A name that is not in normalized form for a resolver the node has is rejected before
+any resolution ([Names](#names)), whether or not the node verifies names.
 
 #### Verifying a community name
 
@@ -307,12 +342,12 @@ For a community with identity key K and name D, the outcome is computed from res
 | found(M), M a non-identity key of the community's own verified delegation chain (its minter) | refuted | identity unchanged ([BSIP-11](./bsip-11.md)) |
 | found(K′), any other K′ ≠ K, for a reader that loaded the community by name | verified for K′ | [key migration](#key-migration) to K′ |
 | found(K′), any other K′ ≠ K, for a reader that loaded the community by key | refuted | identity and record kept |
-| no record, invalid record | refuted | identity and record kept |
+| not normalized, no record, invalid record | refuted | identity and record kept |
 | failed, unsupported | unknown | identity and record kept |
 
 **Loading a community by name D.** The reader resolves D. Unless the outcome is found(N), the reader
-cannot load the community; it MUST NOT retry after **unsupported** and SHOULD retry the other
-outcomes with backoff. It then fetches and verifies the record reachable from N
+cannot load the community; it MUST NOT retry after **unsupported** or **not normalized** and SHOULD
+retry the other outcomes with backoff. It then fetches and verifies the record reachable from N
 ([BSIP-3](./bsip-3.md#signing), [BSIP-11](./bsip-11.md)) and MUST check the record against D:
 
 - If the record has a `name`, it MUST be the same name as D. A reader that loaded `n.bso` and
@@ -361,10 +396,13 @@ without a name cannot migrate; its identity is its key, which cannot be changed 
 
 A community configures identities in its `roles` keys ([BSIP-3](./bsip-3.md)), in challenge
 `exclude.publicKeys` and `exclude.names`, and in allow and deny lists. A community node MUST reject a
-write to an identity list if it contains a name with an uppercase ASCII letter, or a key-form string
-(no `.`) that is not a key address in base58btc form ([Key addresses](#key-addresses)); a record
-that carried such a string would be invalid for every reader. The uppercase rule applies only to the
-lists in the write: a community can load existing lists with uppercase names as stored.
+write to an identity list if it contains a name that is not in normalized form ([Names](#names)),
+for every name the node has a resolver for. The rule applies only to the lists in the write. A
+community can load existing lists as stored.
+
+A community node MUST also reject a write to an identity list if it contains a key-form string (no
+`.`) that is not a key address in base58btc form ([Key addresses](#key-addresses)); a record that
+carried such a string would be invalid for every reader.
 
 Any implementation that decides whether a configured identity string refers to a publication's
 author MUST use this rule:
@@ -399,9 +437,11 @@ per purpose; the RECOMMENDED values are:
 A displayed outcome MUST lapse so that a name transferred to someone else stops reading as verified:
 a **verified** outcome SHOULD be re-derived at least every hour, and a **refuted** outcome SHOULD be
 re-derived after 60 seconds, since a missing or malformed record is also what a correctly owned name
-looks like while its owner is configuring it. After an **unknown** outcome, a client SHOULD wait at
-least 10 seconds before asking again, and SHOULD NOT start a new resolution of a name while one is in
-flight. A client MUST NOT retry a name whose outcome is **unsupported** until its resolver
+looks like while its owner is configuring it. A **refuted** outcome that came from **not normalized**
+is computed locally, so it is re-derived only when the resolver implementation or configuration
+changes. After an **unknown** outcome, a client SHOULD wait at least 10 seconds before asking again,
+and SHOULD NOT start a new resolution of a name while one is in flight. A client MUST NOT retry a
+name whose outcome is **unsupported** or **not normalized** until its resolver implementation or
 configuration changes.
 
 #### Failure behavior
@@ -424,8 +464,25 @@ configuration changes.
   outage, a timeout, or a TLD a client cannot resolve must not produce that accusation, and must
   remain retryable. A short lifetime for refuted outcomes covers names whose owners are still
   configuring them.
-- **One spelling on the wire.** Signatures cover exact bytes. Applying the lowercase rule to new
-  list entries gives owners immediate feedback when a spelling cannot match a signed name.
+- **One spelling on the wire.** Signatures cover exact bytes, and a naming system normalizes a name
+  before it looks it up. If a spelling that normalization changes could verify, one name would
+  verify under several spellings, and a ban or list entry written for one spelling would not match
+  the others: the owner of a banned name could point it at a new key, change one character, and keep
+  publishing under a name that looks the same. Accepting only the normalized form, and never
+  resolving another spelling, keeps one spelling per name with plain string comparison. Applying the
+  rule to new list entries gives owners immediate feedback when a spelling cannot match a signed
+  name.
+- **A failed normalization is not a lookup failure.** `normalize` is local and deterministic for a
+  given implementation, so a name it cannot process is invalid for that implementation, not
+  **unknown**: retrying cannot change the answer. The cost is that an implementation with outdated
+  Unicode tables refuses a name that uses a newer character until it is updated, which is why
+  implementations should keep ENSIP-15 current instead of this BSIP pinning a version.
+- **The naming system defines the form.** The resolver for a TLD computes the normalized form, so
+  clients carry no normalization of their own, and a TLD whose naming system normalizes differently
+  needs no change to this BSIP. The cost is that an implementation without a resolver for a TLD
+  cannot test that TLD's names at all, not even for ASCII case. Such a name never verifies for it, so
+  it gains nothing from an unchecked spelling, and every implementation that can verify the name
+  applies the full rule.
 - **One text record for authors and communities.** A single `bitsocial` key keeps the record format
   and the resolver interface independent of what is being named.
 - **Identity follows the name.** Letting a name move a community to a new key gives owners a recovery
@@ -444,19 +501,30 @@ configuration changes.
   publications carrying `subplebbitAddress` or `communityAddress`.
 - Older community records carry `address` instead of `name`. A reader SHOULD treat a legacy `address`
   that is a name as `name`.
-- The uppercase rule applies to new publications, communities created, edited, or loaded by name,
-  and identity lists being saved. Legacy mixed-case list entries can remain stored and match no
-  valid published name. Owners should verify the intended identity and update the spelling when they
-  next edit the list. Records signed before the uppercase rule remain verifiable.
+- The normalized-form rule applies to new publications, communities created, edited, or loaded by
+  name, and identity lists being saved. Legacy list entries that are not in normalized form can
+  remain stored and match no valid published name. Owners should verify the intended identity and
+  update the spelling when they next edit the list. A legacy name-form `roles` key is the exception:
+  an edit over pubsub merges into the stored roles and cannot remove an entry, and the merged map is
+  checked as a whole ([BSIP-9, Applying an edit](./bsip-9.md#applying-an-edit)), so such a key blocks
+  every `roles` edit over pubsub until the node operator removes it locally.
+- Records signed before the rule remain valid records, and membership compares their names as they
+  are ([Name equivalence](#name-equivalence)). A name in them that is not in normalized form is never
+  resolved by a reader that has a resolver for its TLD, so for a reader that verifies it, it is
+  **refuted**; for a reader with no resolver for the TLD, or one that does not attempt verification,
+  it is **unknown**, as any name it does not verify is.
 - Records signed before `communityName` became required lack it; the membership rules accept them.
 
 ## Reference Implementation
 
-Non-normative. [pkc-js](https://github.com/pkcprotocol/pkc-js) orchestrates and caches resolvers in
+Non-normative. [pkc-js](https://github.com/pkcprotocol/pkc-js) tests the normalized form with the
+resolver's `normalize` in `src/name-normalization.ts`, orchestrates and caches resolvers in
 `src/clients/base-client-manager.ts`, verifies community names and migrates keys in
 `src/community/community-client-manager.ts`, and matches identity lists in
 `src/runtime/node/community/local-community/author-identity.ts`. Current `.bso` resolution is
-implemented by [bso-resolver](https://github.com/bitsocialnet/bso-resolver) as specified in
+implemented by [bso-resolver](https://github.com/bitsocialnet/bso-resolver), whose `normalize` is
+ENSIP-15 normalization and whose `resolve` fails for a name that is not in normalized form, as
+specified in
 [BSIP-13](./bsip-13.md).
 
 ## Security Considerations
@@ -465,14 +533,16 @@ implemented by [bso-resolver](https://github.com/bitsocialnet/bso-resolver) as s
   resolved. A client that displays a name as an identity without a **verified** outcome lets anyone
   impersonate anyone. A community node that skips author-name verification stores impostor names;
   readers must still verify them.
-- **Look-alike names.** The uppercase rule removes ASCII case variants only. Unicode confusables
-  (Cyrillic `а` for Latin `a`, for example) and non-ASCII case variants remain possible. Clients SHOULD
-  display `.bso` names in ENS-normalized form, SHOULD flag names that mix scripts or contain
-  confusable characters, and MUST NOT extend equivalence beyond
+- **Look-alike names.** The normalized-form rule removes spellings that normalization maps to the
+  same name: case variants in every script, ignored characters such as the soft hyphen (U+00AD), and
+  compatibility forms such as fullwidth letters. Unicode confusables (Cyrillic `а` for Latin `a`, for
+  example) normalize to different names and remain possible. Clients SHOULD flag names that mix
+  scripts or contain confusable characters, and MUST NOT extend equivalence beyond
   [Name equivalence](#name-equivalence). A **verified** outcome proves control of the exact name
   resolved, not of the name the user believes they are reading.
-- **Case folding.** A resolver may case-fold a lookup. Requiring lowercase names on the wire and in
-  new list entries keeps that normalization out of identity comparisons.
+- **Normalization.** A naming system normalizes a lookup. Refusing to resolve any other spelling,
+  and requiring the normalized form on the wire and in new list entries, keeps that normalization out
+  of identity comparisons.
 - **Authorization.** An exact identity-list match also requires a fresh resolution of the
   published `author.name` to the publication's signer address.
 - **Resolver trust.** A resolver, chain provider, or RPC server that lies can make any name verify for

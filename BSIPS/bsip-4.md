@@ -220,7 +220,8 @@ publication's signature with the rules of its type, and MUST reject any publicat
 - has a `timestamp` more than five minutes before or after the community's clock;
 - comes from an author whose ban in this community has not expired
   ([BSIP-5](./bsip-5.md#author-community-standing));
-- has an `author.name` that is not a lowercase domain name, or — when the community resolves author
+- has an `author.name` that is not a domain name, or that is not in normalized form when the community
+  has a resolver for its TLD ([BSIP-10](./bsip-10.md#names)), or — when the community resolves author
   names — that does not resolve to the publication's signing key ([BSIP-10](./bsip-10.md));
 - is larger than 40,000 bytes when serialized as JSON;
 - fails its type-specific rules ([BSIP-2](./bsip-2.md#community-acceptance-of-comments),

@@ -146,7 +146,8 @@ the author:
 The `author` object describes the author. All of its fields are OPTIONAL:
 
 - `name` — the author's domain name, for example `john.bso`. It MUST be a domain name (see
-  [BSIP-10](./bsip-10.md)) written in lowercase; a free-form name belongs in `displayName`.
+  [BSIP-10](./bsip-10.md)) in normalized form ([BSIP-10](./bsip-10.md#names)); a free-form name
+  belongs in `displayName`.
 - `displayName` — a free-form display name.
 - `previousCommentCid` — CID of the author's previous comment, in any community, forming a
   per-author chain the author maintains.
