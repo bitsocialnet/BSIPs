@@ -733,8 +733,8 @@ Open questions:
   different sets. A later revision should require one behavior.
 - **`vote` magnitude.** The tally ignores `vote`; a document allowing values other than 1 has no
   defined meaning for them yet.
-- **Alignment with BSIP-10.** The bundle schema does not apply BSIP-10's ban on uppercase letters in
-  names, accepts any multihash as `publicKey` rather than only Ed25519 key addresses, and consults only
+- **Alignment with BSIP-10.** The bundle schema does not apply BSIP-10's rule that a name is valid
+  only in normalized form, accepts any multihash as `publicKey` rather than only Ed25519 key addresses, and consults only
   the first matching resolver instead of each in turn.
 - **Late peer scoring.** Restoring a penalty for floods of never-valid bundles needs a per-peer record
   judged after the fact and fed to gossipsub's application-specific score, which the host configures.
