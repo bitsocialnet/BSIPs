@@ -289,7 +289,10 @@ them.
 Verifying a name for a given key produces one of three outcomes:
 
 - **verified**: the name designates that key.
-- **refuted**: a resolver answered and the answer contradicts the claim.
+- **refuted**: a resolver answered and the answer contradicts the claim. A name that is not in
+  normalized form for a resolver the client has is refuted without a lookup: that resolver's
+  `normalize` is its answer, and it never resolves the name ([Names](#names)). The answer is
+  definite, so it is not retried as an **unknown** outcome is.
 - **unknown**: no answer was obtained. This is not an accusation.
 
 A client MUST NOT present a name as an identity unless its outcome is **verified**. A client MUST NOT
