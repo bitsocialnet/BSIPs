@@ -81,16 +81,20 @@ name. The part after the last `.` is the name's TLD.
   `.bso` it is ENSIP-15 normalization ([ENSIP-15](https://docs.ens.domains/ensip/15)). A name is in
   normalized form when normalizing it returns it unchanged. Any other spelling, including one that
   normalization cannot process, is not a valid name.
-- A client MUST refuse to sign a publication whose `author.name` is not in normalized form, and a
-  client that relays an already signed publication MUST refuse to send it. A community node MUST
-  reject such a publication before resolving anything. A community MUST NOT adopt such a name, and a
-  client MUST refuse to load a community addressed by one.
+- Only a resolver for a name's TLD can tell whether the name is in normalized form, so the rules in
+  this list apply to a name for which the implementation has a resolver whose `canResolve` accepts
+  it. For such a name: a client MUST refuse to sign a publication whose `author.name` is not in
+  normalized form, and a client that relays an already signed publication MUST refuse to send it. A
+  community node MUST reject such a publication before resolving anything. A community MUST NOT adopt
+  such a name, and a client MUST refuse to load a community addressed by one.
+- A name for which the implementation has no resolver is not tested: there is no definition of its
+  normalized form to apply, so it is accepted unchecked. Such a name can never verify for that
+  implementation (its outcome is **unknown**, [Verification outcomes](#verification-outcomes)). A
+  community node that has no resolver for an `author.name` and verifies author names rejects the
+  publication anyway, because the name cannot be verified; one that does not verify author names
+  stores it, and readers that can resolve the TLD apply these rules when they verify it.
 - A name is never rewritten into its normalized form: signatures cover the exact bytes. A client
   MAY show the normalized spelling to whoever typed a name, as the spelling to use.
-- A client that has no resolver for a name's TLD cannot tell whether the name is in normalized form,
-  and does not test it. The name then fails to verify for that client
-  ([Verification outcomes](#verification-outcomes)), and the community node, or the node the client
-  relays through, applies the rules above.
 - `author.name`, when present, MUST be a name. A community node MUST reject a publication whose
   `author.name` contains no `.`. A free-form label belongs in `author.displayName`
   ([BSIP-2](./bsip-2.md#authors)).
@@ -308,8 +312,8 @@ SHOULD verify it, with a cache no older than 30 minutes. A node that verifies it
 publication unless the outcome is **verified**, and SHOULD state which case applied in the rejection
 reason: the name is not in normalized form, the name has no record, the record is not a valid key,
 the node has no resolver for the TLD, the node could not obtain an answer, or the name resolves to a
-different key. A name that is not in normalized form is rejected before any resolution
-([Names](#names)), whether or not the node verifies names.
+different key. A name that is not in normalized form for a resolver the node has is rejected before
+any resolution ([Names](#names)), whether or not the node verifies names.
 
 #### Verifying a community name
 
@@ -444,7 +448,10 @@ configuration changes.
   name.
 - **The naming system defines the form.** The resolver for a TLD computes the normalized form, so
   clients carry no normalization of their own, and a TLD whose naming system normalizes differently
-  needs no change to this BSIP.
+  needs no change to this BSIP. The cost is that an implementation without a resolver for a TLD
+  cannot test that TLD's names at all, not even for ASCII case. Such a name never verifies for it, so
+  it gains nothing from an unchecked spelling, and every implementation that can verify the name
+  applies the full rule.
 - **One text record for authors and communities.** A single `bitsocial` key keeps the record format
   and the resolver interface independent of what is being named.
 - **Identity follows the name.** Letting a name move a community to a new key gives owners a recovery
