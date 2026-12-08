@@ -244,15 +244,17 @@ proceeds in configured order:
 
 1. Skip every resolver whose `canResolve(name)` is false. If none remains, the outcome is
    **unsupported**.
-2. Ask each remaining resolver in turn. Before asking a resolver, the client MUST test the name with
-   that resolver's `normalize`. If the result differs from the name, or `normalize` fails, the client
-   MUST NOT ask that resolver and counts it as having returned `none`. The first resolver that
-   returns a `publicKey` decides the result. A resolver that returns `none` does not stop the search;
-   a resolver that errors is recorded and the next one is asked.
-3. If a key was returned, the outcome is **found(key)**. If the key is not a valid key address
+2. Test the name with the `normalize` of every remaining resolver. If any of them returns a
+   different spelling or fails, the outcome is **not normalized**, and no resolver is asked. A single
+   resolver that rejects the spelling is enough, so the result does not depend on which resolver
+   would have answered first.
+3. Ask each remaining resolver in turn. The first one that returns a `publicKey` decides the result.
+   A resolver that returns `none` does not stop the search; a resolver that errors is recorded and
+   the next one is asked.
+4. If a key was returned, the outcome is **found(key)**. If the key is not a valid key address
    ([Key addresses](#key-addresses)), the outcome is **invalid record** instead.
-4. Otherwise, if at least one resolver returned `none`, the outcome is **no record**.
-5. Otherwise every resolver errored, and the outcome is **failed**. A timeout or abort is also
+5. Otherwise, if at least one resolver returned `none`, the outcome is **no record**.
+6. Otherwise every resolver errored, and the outcome is **failed**. A timeout or abort is also
    **failed**.
 
 #### Resolving `.bso` names
@@ -293,8 +295,9 @@ Verifying a name for a given key produces one of three outcomes:
 
 - **verified**: the name designates that key.
 - **refuted**: a resolver answered and the answer contradicts the claim. A name that is not in
-  normalized form for a resolver the client has is refuted without a lookup: that resolver's
-  `normalize` is its answer, and it never resolves the name ([Names](#names)). The answer is
+  normalized form for a resolver the client has (the outcome **not normalized** of
+  [Resolver interface](#resolver-interface)) is refuted without a lookup: that resolver's `normalize`
+  is its answer, and it never resolves the name ([Names](#names)). The answer is
   definite, so it is not retried as an **unknown** outcome is.
 - **unknown**: no answer was obtained. This is not an accusation.
 
@@ -312,7 +315,7 @@ For an author with name D and signer address S:
 | --- | --- |
 | found(S) | verified |
 | found(K), K ≠ S | refuted |
-| no record, invalid record | refuted |
+| not normalized, no record, invalid record | refuted |
 | failed, unsupported | unknown |
 | not attempted (for example, resolution disabled) | unknown |
 
@@ -333,7 +336,7 @@ For a community with identity key K and name D, the outcome is computed from res
 | found(K) | verified | none |
 | found(M), M a non-identity key of the community's own verified delegation chain (its minter) | refuted | identity unchanged ([BSIP-11](./bsip-11.md)) |
 | found(K′), any other K′ ≠ K | verified for K′ | [key migration](#key-migration) to K′ |
-| no record, invalid record | refuted | identity and record kept |
+| not normalized, no record, invalid record | refuted | identity and record kept |
 | failed, unsupported | unknown | identity and record kept |
 
 **Loading a community by name D.** The reader resolves D. Unless the outcome is found(N), the reader
