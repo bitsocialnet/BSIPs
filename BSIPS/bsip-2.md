@@ -388,8 +388,8 @@ are in [`assets/bsip-2/signature-vectors.json`](../assets/bsip-2/signature-vecto
 ## Backwards Compatibility
 
 Because verification uses each record's own `signedPropertyNames`, records signed with a different
-set of fields remain verifiable, as long as they carry no reserved name and carry
-`communityPublicKey`. A comment signed before `communityName` became required may lack it
+set of fields remain verifiable, as long as they carry no reserved name, and publications and comment
+records carry `communityPublicKey`. A comment signed before `communityName` became required may lack it
 ([BSIP-10](./bsip-10.md#backwards-compatibility)).
 
 ## Security Considerations
