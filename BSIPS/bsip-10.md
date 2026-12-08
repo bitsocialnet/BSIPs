@@ -106,8 +106,11 @@ name. The part after the last `.` is the name's TLD.
 
 Two names are the same only when their strings are identical. Implementations MUST compare the
 exact strings in identity lists, community lookup, and stored-comment membership. No normalization
-is applied before a comparison: a name that is not in normalized form is refused before it reaches
-one ([Names](#names)).
+is applied before a comparison, and a comparison is never refused because a name is not in
+normalized form: the [Names](#names) rules refuse such a name where it enters (a new publication, a
+community name being adopted or loaded by name, an identity-list write), and a name already in a
+signed record is compared as it is. So a comment whose `communityName` equals a community's
+non-normalized `name` exactly still passes the [membership rules](#community-membership-of-comments).
 
 Name matching is one step in authorization. A matching published name must also resolve to the
 publication's signer ([Identity lists](#identity-lists)).
@@ -473,8 +476,14 @@ configuration changes.
 - The normalized-form rule applies to new publications, communities created, edited, or loaded by
   name, and identity lists being saved. Legacy list entries that are not in normalized form can
   remain stored and match no valid published name. Owners should verify the intended identity and
-  update the spelling when they next edit the list. Records signed before the rule remain valid
-  records; a name in them that is not in normalized form is never resolved, so it is refuted.
+  update the spelling when they next edit the list. A legacy name-form `roles` key is the exception:
+  an edit over pubsub merges into the stored roles and cannot remove an entry, and the merged map is
+  checked as a whole ([BSIP-9, Applying an edit](./bsip-9.md#applying-an-edit)), so such a key blocks
+  every `roles` edit over pubsub until the node operator removes it locally.
+- Records signed before the rule remain valid records, and membership compares their names as they
+  are ([Name equivalence](#name-equivalence)). A name in them that is not in normalized form is never
+  resolved by a reader that has a resolver for its TLD, so for that reader it is **refuted**; for a
+  reader with no resolver for the TLD it is **unknown**, as any unsupported name is.
 - Records signed before `communityName` became required lack it; the membership rules accept them.
 
 ## Reference Implementation

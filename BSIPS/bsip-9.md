@@ -164,8 +164,9 @@ Consequences that publishers MUST account for:
 
 When the merged `roles` contains name-form role keys, the node MUST resolve each of them without
 using a cached result and MUST reject the edit if any cannot be resolved. pkc-js checks every
-name-form key in the merged map, so an existing role key whose name no longer resolves blocks any
-`roles` edit until the operator removes it.
+name-form key in the merged map, so an existing role key whose name no longer resolves, or that is
+not in normalized form ([BSIP-10](./bsip-10.md#names)), blocks any `roles` edit until the operator
+removes it.
 
 ### Renaming
 
