@@ -340,8 +340,8 @@ For a community with identity key K and name D, the outcome is computed from res
 | failed, unsupported | unknown | identity and record kept |
 
 **Loading a community by name D.** The reader resolves D. Unless the outcome is found(N), the reader
-cannot load the community; it MUST NOT retry after **unsupported** and SHOULD retry the other
-outcomes with backoff. It then fetches and verifies the record reachable from N
+cannot load the community; it MUST NOT retry after **unsupported** or **not normalized** and SHOULD
+retry the other outcomes with backoff. It then fetches and verifies the record reachable from N
 ([BSIP-3](./bsip-3.md#signing), [BSIP-11](./bsip-11.md)) and MUST check the record against D:
 
 - If the record has a `name`, it MUST be the same name as D. A reader that loaded `n.bso` and
@@ -425,10 +425,11 @@ per purpose; the RECOMMENDED values are:
 A displayed outcome MUST lapse so that a name transferred to someone else stops reading as verified:
 a **verified** outcome SHOULD be re-derived at least every hour, and a **refuted** outcome SHOULD be
 re-derived after 60 seconds, since a missing or malformed record is also what a correctly owned name
-looks like while its owner is configuring it. After an **unknown** outcome, a client SHOULD wait at
+looks like while its owner is configuring it. A **refuted** outcome that came from **not normalized**
+is not re-derived, since it is computed locally and cannot change. After an **unknown** outcome, a client SHOULD wait at
 least 10 seconds before asking again, and SHOULD NOT start a new resolution of a name while one is in
-flight. A client MUST NOT retry a name whose outcome is **unsupported** until its resolver
-configuration changes.
+flight. A client MUST NOT retry a name whose outcome is **unsupported** or **not normalized**
+until its resolver configuration changes.
 
 #### Failure behavior
 
