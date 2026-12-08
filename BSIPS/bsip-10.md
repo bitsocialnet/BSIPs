@@ -279,7 +279,10 @@ value: 12D3KooWNsF2eMrdw3YFPycAaFEvZ9Eq3ekhNL3vrAAfN6dAwXLp
 A value MAY carry metadata segments, for example
 `12D3KooWNsF2eMrdw3YFPycAaFEvZ9Eq3ekhNL3vrAAfN6dAwXLp;lang=en`.
 
-A `.bso` resolver's `normalize` is ENSIP-15 normalization. Names under other TLDs MAY be supported
+A `.bso` resolver's `normalize` is ENSIP-15 normalization. ENSIP-15 follows the Unicode and emoji
+tables, so a name that uses a character from a newer Unicode release fails to normalize with an older
+implementation, and is then not a valid name for it. Implementations SHOULD keep their ENSIP-15
+implementation current. Names under other TLDs MAY be supported
 by other resolvers, with the normalization their naming systems define; this BSIP does not define
 them.
 [Name equivalence](#name-equivalence) applies independently of the resolver.
@@ -452,6 +455,11 @@ configuration changes.
   resolving another spelling, keeps one spelling per name with plain string comparison. Applying the
   rule to new list entries gives owners immediate feedback when a spelling cannot match a signed
   name.
+- **A failed normalization is not a lookup failure.** `normalize` is local and deterministic for a
+  given implementation, so a name it cannot process is invalid for that implementation, not
+  **unknown**: retrying cannot change the answer. The cost is that an implementation with outdated
+  Unicode tables refuses a name that uses a newer character until it is updated, which is why
+  implementations should keep ENSIP-15 current instead of this BSIP pinning a version.
 - **The naming system defines the form.** The resolver for a TLD computes the normalized form, so
   clients carry no normalization of their own, and a TLD whose naming system normalizes differently
   needs no change to this BSIP. The cost is that an implementation without a resolver for a TLD
