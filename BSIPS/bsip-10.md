@@ -555,12 +555,14 @@ specified in
   authority bypass the cache. A provider serving an old chain state can roll a name back to a
   previous key; this is a resolver-trust problem and is mitigated the same way.
 - **Key compromise and migration hijack.** Key migration is a community's recovery path from key
-  compromise, and it is also an attack path: whoever controls the name record controls where readers
-  that loaded the community by name migrate. An expired or transferred name can be re-registered by
-  an attacker, who can then migrate every such reader to a key they hold. Community owners
-  SHOULD keep their names registered and their name-owner keys secure. Readers discard all data from
-  the old key on migration, so an attacker holding a compromised old key cannot keep feeding
-  migrated readers. Communities without a name have no recovery path short of a new address.
+  compromise for readers that loaded it by name, and it is also an attack path: whoever controls the
+  name record controls where those readers migrate. An expired or transferred name can be
+  re-registered by an attacker, who can then migrate every such reader to a key they hold. Community
+  owners SHOULD keep their names registered and their name-owner keys secure. Readers discard all
+  data from the old key on migration, so an attacker holding a compromised old key cannot keep
+  feeding migrated readers. A reader that loaded the community by key never migrates, so it keeps
+  following a compromised key until it is given the name or the new key address. Such readers, and
+  all readers of a community without a name, have no recovery path short of a new address.
 - **Denial of service.** Every displayed name costs a lookup. The retry floors, the in-flight limit,
   and skipping unsupported TLDs keep a resolver outage or a page full of attacker-chosen names from
   turning into unbounded lookups.
