@@ -426,10 +426,11 @@ A displayed outcome MUST lapse so that a name transferred to someone else stops 
 a **verified** outcome SHOULD be re-derived at least every hour, and a **refuted** outcome SHOULD be
 re-derived after 60 seconds, since a missing or malformed record is also what a correctly owned name
 looks like while its owner is configuring it. A **refuted** outcome that came from **not normalized**
-is not re-derived, since it is computed locally and cannot change. After an **unknown** outcome, a client SHOULD wait at
-least 10 seconds before asking again, and SHOULD NOT start a new resolution of a name while one is in
-flight. A client MUST NOT retry a name whose outcome is **unsupported** or **not normalized**
-until its resolver configuration changes.
+is computed locally, so it is re-derived only when the resolver implementation or configuration
+changes. After an **unknown** outcome, a client SHOULD wait at least 10 seconds before asking again,
+and SHOULD NOT start a new resolution of a name while one is in flight. A client MUST NOT retry a
+name whose outcome is **unsupported** or **not normalized** until its resolver implementation or
+configuration changes.
 
 #### Failure behavior
 
@@ -497,8 +498,9 @@ until its resolver configuration changes.
   every `roles` edit over pubsub until the node operator removes it locally.
 - Records signed before the rule remain valid records, and membership compares their names as they
   are ([Name equivalence](#name-equivalence)). A name in them that is not in normalized form is never
-  resolved by a reader that has a resolver for its TLD, so for that reader it is **refuted**; for a
-  reader with no resolver for the TLD it is **unknown**, as any unsupported name is.
+  resolved by a reader that has a resolver for its TLD, so for a reader that verifies it, it is
+  **refuted**; for a reader with no resolver for the TLD, or one that does not attempt verification,
+  it is **unknown**, as any name it does not verify is.
 - Records signed before `communityName` became required lack it; the membership rules accept them.
 
 ## Reference Implementation
