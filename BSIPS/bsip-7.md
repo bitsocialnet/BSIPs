@@ -140,8 +140,8 @@ In addition, a community MUST reject a `commentEdit` that:
 4. **carries a reserved top-level field**: `insertedAt`, `authorSignerAddress`, `isAuthorEdit`,
    `extraProps`, `challengeAnswers`, `challengeCommentCids`, `commentEdit`, `shortCommentCid`,
    `shortCommunityAddress`, `communityAddress`, `subplebbitAddress`, `state`, `publishingState`,
-   `signer`, `clients`, or `nameResolved`. These names are kept for node bookkeeping and runtime fields. Other signed fields
-   unknown to the community are accepted and kept with the edit.
+   `signer`, `clients`, or `nameResolved`. These names are kept for node bookkeeping and runtime
+   fields. Other signed fields unknown to the community are accepted and kept with the edit.
 
 A community answers a rejected edit with `challengeSuccess: false` and a `reason`, and an accepted
 one with `challengeSuccess: true` and no `encrypted` payload.
@@ -214,7 +214,11 @@ In addition to verifying the comment update ([BSIP-5](./bsip-5.md)), a client th
 2. the edit's `signature.publicKey` equals the comment record's `signature.publicKey`;
 3. the edit's `commentCid` equals the comment update's `cid`;
 4. the edit carries no reserved top-level field (see [Validation](#validation)), and its `author`
-   carries none of the runtime-only author fields of [BSIP-10](./bsip-10.md#wire-fields).
+   carries none of the runtime-only author fields of [BSIP-10](./bsip-10.md#wire-fields);
+5. the edit carries `communityPublicKey`
+   ([BSIP-2, Community addressing](./bsip-2.md#community-addressing)). Its value is not compared
+   with the comment record's, because an edit published after a
+   [key migration](./bsip-10.md#key-migration) carries the community's new key.
 
 If any check fails, the client MUST treat the comment update as invalid.
 
@@ -276,12 +280,12 @@ content, title, or link of a deleted comment.
 - Signed fields a community does not understand are kept and carried in `U.edit`, so newer clients
   can add edit fields without breaking older communities. Clients ignore edit fields they do not
   understand. Under pseudonymity such fields may be dropped when the community re-signs the edit.
-- Checks 3 and 4 of [Verification by clients](#verification-by-clients) are new in this BSIP. An
+- Checks 3 to 5 of [Verification by clients](#verification-by-clients) are new in this BSIP. An
   edit placed by an honest community always satisfies check 3. An edit that carries a reserved
-  field or a runtime-only author field fails check 4 even though its own signature verifies, so a
-  comment update carrying one is invalid, and so is a page that contains that update
-  ([BSIP-3, Signing](./bsip-3.md#signing)). A community therefore MUST NOT place such an edit in
-  `U.edit`.
+  field or a runtime-only author field fails check 4, and one without `communityPublicKey` fails
+  check 5, even though its own signature verifies, so a comment update carrying one is invalid, and
+  so is a page that contains that update ([BSIP-3, Signing](./bsip-3.md#signing)). A community
+  therefore MUST NOT place such an edit in `U.edit`.
 
 ## Security Considerations
 

@@ -193,8 +193,9 @@ A client MUST reject a comment update that:
   community, the current minter; [BSIP-11](./bsip-11.md));
 - has a `cid` different from the CID of the comment it is displayed with;
 - carries an `edit` whose `signature.publicKey` differs from the comment's `signature.publicKey`,
-  whose `commentCid` differs from the update's `cid`, whose signature is invalid, or that carries a
-  reserved field ([BSIP-7, Verification by clients](./bsip-7.md#verification-by-clients));
+  whose `commentCid` differs from the update's `cid`, whose signature is invalid, that carries a
+  reserved field, or that lacks `communityPublicKey`
+  ([BSIP-7, Verification by clients](./bsip-7.md#verification-by-clients));
 - carries `replies` pages that do not verify ([BSIP-3, Signing](./bsip-3.md#signing)). A preloaded
   flat sort under a post holds the post's whole subtree, so its entries are checked against the post
   rather than as direct replies.
