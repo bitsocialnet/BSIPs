@@ -213,8 +213,7 @@ A client MUST reject a comment update that:
 
 ## Backwards Compatibility
 
-Older updates MAY carry `author.subplebbit` instead of `author.community`; readers SHOULD treat the two
-the same. Updates published before `childCount` and `lastChildCid` existed omit them.
+Updates published before `childCount` and `lastChildCid` existed omit them.
 
 ## Security Considerations
 

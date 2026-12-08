@@ -120,8 +120,8 @@ The following are **runtime-only**: they MUST NOT appear in a new wire object an
   by the community in comment updates, [BSIP-5](./bsip-5.md)).
 - On a community: `address`, `publicKey`, `shortAddress`, `nameResolved`, `ipnsHops`. A reader MUST
   reject a community record that carries `shortAddress`, `nameResolved`, or `ipnsHops`
-  ([BSIP-3](./bsip-3.md) lists the other reserved fields). Older community records carry a legacy
-  `address` ([Backwards Compatibility](#backwards-compatibility)).
+  ([BSIP-3](./bsip-3.md) lists the other reserved fields), and MUST reject one that carries
+  `address`.
 
 Example publication by a named author to a named community:
 
@@ -426,14 +426,6 @@ configuration changes.
 
 ## Backwards Compatibility
 
-- Older records carry `author.address` instead of `author.name`. A reader SHOULD treat a legacy
-  `author.address` that is a name as `author.name`. Stored comment records that carry
-  `author.address` remain verifiable; new publications carrying it MUST be rejected.
-- Older publications carry a combined `subplebbitAddress`. A reader SHOULD treat a value that is a
-  name as `communityName` and any other value as `communityPublicKey`. Community nodes MUST reject new
-  publications carrying `subplebbitAddress` or `communityAddress`.
-- Older community records carry `address` instead of `name`. A reader SHOULD treat a legacy `address`
-  that is a name as `name`.
 - The uppercase rule applies to new publications, communities created, edited, or loaded by name,
   and identity lists being saved. Legacy mixed-case list entries can remain stored and match no
   valid published name. Owners should verify the intended identity and update the spelling when they
