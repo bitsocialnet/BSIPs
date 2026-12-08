@@ -389,7 +389,8 @@ are in [`assets/bsip-2/signature-vectors.json`](../assets/bsip-2/signature-vecto
 
 Because verification uses each record's own `signedPropertyNames`, records signed with a different
 set of fields remain verifiable, as long as they carry no reserved name, and publications and comment
-records carry `communityPublicKey`. A comment signed before `communityName` became required may lack it
+records carry `communityPublicKey`. `communityName` is absent when the community has no name, and may
+be absent on a comment signed before it became required
 ([BSIP-10](./bsip-10.md#backwards-compatibility)).
 
 ## Security Considerations
