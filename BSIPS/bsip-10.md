@@ -181,13 +181,15 @@ community renames itself or migrates to a new key.
 ### Community membership of comments
 
 A client that verifies a comment presented as belonging to a community MUST apply these rules, using
-the community's currently verified record:
+the community's currently verified record. The comment MUST carry `communityPublicKey`
+([BSIP-2](./bsip-2.md#community-addressing)) in every case; the rules say when its value is compared.
 
 1. If the record carries `anchor` ([BSIP-11](./bsip-11.md)), the comment's `communityPublicKey` MUST
    equal `anchor.publicKey`.
 2. If the record carries `name` N, the comment's `communityName`, when present, MUST equal N exactly
-   ([Name equivalence](#name-equivalence)). `communityPublicKey` is not otherwise checked, so comments
-   signed under the same name before a [key migration](#key-migration) stay valid.
+   ([Name equivalence](#name-equivalence)). The value of `communityPublicKey` is not otherwise
+   checked, so comments signed under the same name before a [key migration](#key-migration) stay
+   valid.
 3. If the record has no `name`, the comment's `communityPublicKey` MUST equal the identity key.
 
 Clients MUST apply rules 1–3 to every comment in a community's pages and reply pages; a page with a

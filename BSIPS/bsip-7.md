@@ -277,8 +277,12 @@ content, title, or link of a deleted comment.
 - Signed fields a community does not understand are kept and carried in `U.edit`, so newer clients
   can add edit fields without breaking older communities. Clients ignore edit fields they do not
   understand. Under pseudonymity such fields may be dropped when the community re-signs the edit.
-- Checks 3 and 4 of [Verification by clients](#verification-by-clients) are new in this BSIP.
-  Edits placed by an honest community always satisfy them.
+- Checks 3 and 4 of [Verification by clients](#verification-by-clients) are new in this BSIP. An
+  edit placed by an honest community always satisfies check 3. An edit that carries
+  `subplebbitAddress` or a runtime-only author field such as `author.address` fails check 4 even
+  though its own signature verifies, so a comment update carrying one is invalid, and so is a page
+  that contains that update ([BSIP-3, Signing](./bsip-3.md#signing)). A community therefore MUST NOT
+  place such an edit in `U.edit`.
 
 ## Security Considerations
 
