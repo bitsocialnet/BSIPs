@@ -245,9 +245,6 @@ the node validates after the edit, and does not alter comments already stored.
   that older community records carried ([BSIP-10](./bsip-10.md#backwards-compatibility)). A node
   rewrites it into `name` as described in [Renaming](#renaming); it never appears in a new
   community record.
-- Comments stored before publications carried `communityPublicKey` and `communityName` separately
-  may have neither field. BSIP-10's membership rules keep them through any rename, because they
-  accept a missing field.
 - A node that does not implement community edits rejects them; role holders can still edit through
   the node operator.
 
