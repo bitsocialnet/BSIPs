@@ -213,9 +213,8 @@ In addition to verifying the comment update ([BSIP-5](./bsip-5.md)), a client th
    `signedPropertyNames`;
 2. the edit's `signature.publicKey` equals the comment record's `signature.publicKey`;
 3. the edit's `commentCid` equals the comment update's `cid`;
-4. the edit carries no reserved top-level field (see [Validation](#validation)), and in particular
-   no `subplebbitAddress` or `communityAddress`, and its `author` carries none of the runtime-only
-   author fields of [BSIP-10](./bsip-10.md#wire-fields), such as `address`.
+4. the edit carries no reserved top-level field (see [Validation](#validation)), and its `author`
+   carries none of the runtime-only author fields of [BSIP-10](./bsip-10.md#wire-fields).
 
 If any check fails, the client MUST treat the comment update as invalid.
 
@@ -278,11 +277,11 @@ content, title, or link of a deleted comment.
   can add edit fields without breaking older communities. Clients ignore edit fields they do not
   understand. Under pseudonymity such fields may be dropped when the community re-signs the edit.
 - Checks 3 and 4 of [Verification by clients](#verification-by-clients) are new in this BSIP. An
-  edit placed by an honest community always satisfies check 3. An edit that carries
-  `subplebbitAddress` or a runtime-only author field such as `author.address` fails check 4 even
-  though its own signature verifies, so a comment update carrying one is invalid, and so is a page
-  that contains that update ([BSIP-3, Signing](./bsip-3.md#signing)). A community therefore MUST NOT
-  place such an edit in `U.edit`.
+  edit placed by an honest community always satisfies check 3. An edit that carries a reserved
+  field or a runtime-only author field fails check 4 even though its own signature verifies, so a
+  comment update carrying one is invalid, and so is a page that contains that update
+  ([BSIP-3, Signing](./bsip-3.md#signing)). A community therefore MUST NOT place such an edit in
+  `U.edit`.
 
 ## Security Considerations
 
