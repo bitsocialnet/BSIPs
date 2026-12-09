@@ -126,7 +126,8 @@ A record MUST NOT carry a name reserved for runtime use: `cid`, `shortCid`, `upd
 `ipnsPubsubTopicRoutingCid`, `raw`, `shortCommunityAddress`, `deleted`, `signer`, `state`,
 `clients`, `startedState`, `settings`, `editable`, `publishingState`, `updatingState`, `started`,
 `exports`, `abortSignal`, `_pendingWarmStartKeyMigration`, `_lastRefusedRecordUpdatedAt`, or
-`_nameToResolveBeforeFirstRecord`. As with the reserved names of
+`_nameToResolveBeforeFirstRecord`. It also MUST NOT carry `address`, which is the runtime value
+`name || publicKey` ([BSIP-10](./bsip-10.md#terminology)). As with the reserved names of
 [BSIP-2](./bsip-2.md#reserved-names), these names exist for the benefit of the reference
 implementation, the list is frozen, and it is a candidate for removal in a later revision.
 
@@ -391,9 +392,8 @@ A page verifies when every entry does. An entry verifies when:
 ## Backwards Compatibility
 
 `statsCid` was previously REQUIRED and is now OPTIONAL. Records without `pubsubTopic` used to be
-treated as using a default topic; they now mean a read-only community. Older records MAY carry the
-community address as `address` instead of `name`, and older exclude items MAY carry `address` or
-`role`; see [Anti-spam configuration](#anti-spam-configuration). Readers parse records loosely enough
+treated as using a default topic; they now mean a read-only community. Older exclude items MAY
+carry `address` or `role`; see [Anti-spam configuration](#anti-spam-configuration). Readers parse records loosely enough
 that fields added by newer versions, such as `pageSorts` and `anchor`, do not break them, but such
 fields are still signed and verified.
 

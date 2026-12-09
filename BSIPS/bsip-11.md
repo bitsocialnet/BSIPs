@@ -296,7 +296,7 @@ minter rotation.
 When the community record carries `anchor`, rule 1 of
 [Community membership of comments](./bsip-10.md#community-membership-of-comments) applies to every
 comment in its pages and reply pages, whether or not the record has a `name`: a comment's
-`communityPublicKey`, when present, MUST equal `anchor.publicKey`. A comment labelled with a minter
+`communityPublicKey` MUST equal `anchor.publicKey`. A comment labelled with a minter
 key is not a member.
 
 #### Comment updates under delegation
