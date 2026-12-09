@@ -69,7 +69,7 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 - **Field set**: the field paths a wordfilter challenge applies to.
 - **Pass**: one application of every rule of a list, in order, to a text
   ([Applying rules](#applying-rules)).
-- **Length**: the length of a string in UTF-16 code units, except where this BSIP says otherwise.
+- **Length**: the number of bytes of a string encoded as UTF-8.
 
 ### Identifying the contract
 
@@ -266,16 +266,16 @@ the same texts.
 | --- | --- | --- |
 | Passes | 32 | Per call. A client runs at most 32 passes, and fails when the 32nd still changes the text |
 | Replacements | 250,000 | Per call, across all passes and rules. Each occurrence replaced counts one |
-| Length | 80,000 | After every replacement, the length of the text with the replacements made so far |
+| Length | 80,000 bytes | After every replacement, the UTF-8 length of the text with the replacements made so far |
 
 A client MUST fail the call when the passes run out, when a replacement would be the 250,001st, or
-when the text is longer than 80,000 after a replacement. The length is measured in UTF-8 bytes, or in a
-unit that never gives a larger number for the same text, such as UTF-16 code units. A publisher MUST
-NOT send a message larger than 80,000 bytes ([BSIP-4](./bsip-4.md#transport)), so a text the length
-limit stops could not have been sent anyway; the limit is there to bound the client's memory while it
-loops.
+when the text is longer than 80,000 bytes after a replacement. The length is in UTF-8 bytes and in no
+other unit, so that every client stops at the same replacement. A publisher MUST NOT send a message
+larger than 80,000 bytes ([BSIP-4](./bsip-4.md#transport)), so a text the length limit stops could not
+have been sent anyway; the limit is there to bound the client's memory while it loops.
 
-Real rule sets settle in one pass, or in a few when replacements join up with the text around them. A text that has not settled in 32 passes is not published.
+Real rule sets settle in one pass, or in a few when replacements join up with the text around them. A
+text that has not settled in 32 passes is not published.
 
 #### Publishing and rejection
 
@@ -382,7 +382,7 @@ pass. It therefore needs a new key, and a new key gets its own specification.
 
 ## Reference Implementation
 
-[`@bitsocial/wordfilter-challenge`](https://github.com/bitsocialnet/wordfilter-challenge) 0.5.0, a
+[`@bitsocial/wordfilter-challenge`](https://github.com/bitsocialnet/wordfilter-challenge) 0.5.1, a
 challenge for pkc-js. Its `validateChallengeSettings` enforces the rules of [Rules](#rules) when a
 community's settings are saved, across all the community's wordfilter challenges, and also rejects a
 `src` or `dst` longer than 128 characters and a field path whose first segment is not one of the five
@@ -394,21 +394,43 @@ The loop, non-normatively, in JavaScript:
 ```js
 const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// The UTF-8 byte length of a string, as Buffer.byteLength(text, "utf8") gives it.
+const utf8Length = (text) => {
+    let bytes = 0;
+    for (let i = 0; i < text.length; i++) {
+        const unit = text.charCodeAt(i);
+        if (unit < 0x80) bytes += 1;
+        else if (unit < 0x800) bytes += 2;
+        else if (unit >= 0xd800 && unit < 0xdc00 && (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
+            bytes += 4;
+            i++;
+        } else bytes += 3;
+    }
+    return bytes;
+};
+
 function applyWordfilters(text, rules, maxPasses = 32, maxLength = 80_000, maxReplacements = 250_000) {
-    const compiled = rules.map(({ src, dst }) => ({ pattern: new RegExp(escapeRegExp(src), "giu"), dst }));
+    const compiled = rules.map(({ src, dst }) => ({
+        pattern: new RegExp(escapeRegExp(src), "giu"),
+        dst,
+        dstBytes: utf8Length(dst)
+    }));
+    // The text changes only by replacements, so adding each one's difference keeps the count exact.
+    let bytes = utf8Length(text);
     let replacementsLeft = maxReplacements;
     let out = text;
     for (let pass = 0; pass < maxPasses; pass++) {
-        const next = compiled.reduce((acc, { pattern, dst }) => {
-            let length = acc.length;
-            // A function, not a string: a string replacement would read `$&` in dst.
-            return acc.replace(pattern, (match) => {
-                length += dst.length - match.length;
-                if (length > maxLength) throw new Error("wordfilter output exceeded the maximum length");
-                if (--replacementsLeft < 0) throw new Error("wordfilter rules made too many replacements");
-                return dst;
-            });
-        }, out);
+        const next = compiled.reduce(
+            (acc, { pattern, dst, dstBytes }) =>
+                // A function, not a string: a string replacement would read `$&` in dst.
+                acc.replace(pattern, (match) => {
+                    bytes += dstBytes - utf8Length(match);
+                    if (bytes > maxLength) throw new Error("wordfilter output exceeded the maximum length");
+                    if (--replacementsLeft < 0) throw new Error("wordfilter rules made too many replacements");
+                    return dst;
+                }),
+            out
+        );
         if (next === out) return out;
         out = next;
     }
@@ -440,7 +462,7 @@ a publication of at most 40,000 bytes ([BSIP-4](./bsip-4.md#publication-acceptan
 milliseconds. Settings validation compares rules pairwise across challenges, at most 256² comparisons,
 when settings are saved. On the client, a hostile community can make each publish attempt run the loop
 to its limits. Measured with the reference implementation, the worst case is about 20 ms of replacing
-plus about 65 ms for 256 rules to scan 80,000 characters 32 times. The work happens only when an author
+plus about 65 ms for 256 rules to scan 80,000 bytes of text 32 times. The work happens only when an author
 publishes. A client that only reads a community never runs the rules.
 
 ## Copyright
