@@ -22,8 +22,8 @@ communities on a list.
 
 A program that reads or writes Bitsocial records without meeting these requirements uses the
 Bitsocial protocol, but it is not a Bitsocial client and should not be described as one. This BSIP
-defines the term and gives a way to check a client against it. It grants and restricts no legal right
-to the name.
+defines the term and gives a way to check a client against it. The Bitsocial project lists only
+clients that pass that check. The BSIP grants and restricts no legal right to the name.
 
 ## Motivation
 
@@ -221,13 +221,28 @@ A block in one client has no effect on the community, which stays reachable from
 - A program that reads or writes Bitsocial records and does not meet them SHOULD NOT be described
   that way, by its authors or by others. It can say accurately what it does, for example that it
   displays communities from the Bitsocial network.
-- Lists of clients that the Bitsocial project maintains SHOULD include only Bitsocial clients.
 - A hosted instance or store build of a client is judged as shipped. If an operator removes the
   setting that changes the node, that instance is not a Bitsocial client, though the software it was
   built from is.
 
 No editor, company, or vote certifies clients. The requirements are written to be checked by anyone
 from outside the program, as [Checking a client](#checking-a-client) describes.
+
+### Listing
+
+The Bitsocial project lists clients on its websites and in its documentation. Those lists are where
+it applies this definition.
+
+1. A list of clients that the Bitsocial project maintains MUST include only clients that have passed
+   [Checking a client](#checking-a-client), run against the client as the list links to it: the
+   release, store build, or hosted instance.
+2. Each entry MUST link to a public record of that check: the version checked, the date, and the
+   result of each step, written so that a reader can repeat it.
+3. A listed client that is shown to fail a step MUST be removed from the list until a new check
+   passes. Anyone MAY report a failure by publishing the steps they ran and what the client did. A
+   report is settled by repeating those steps, not by a vote.
+4. Clients that the Bitsocial project develops are checked and listed under the same rules.
+5. Lists kept by others MAY apply the same rules.
 
 ### Checking a client
 
@@ -314,6 +329,11 @@ keeps the key private; see [Security Considerations](#security-considerations).
   avoids, and [BSIP-1](./bsip-1.md#deciding-status) already rejects deciding the protocol's rules by
   vote. A definition that anyone can test needs no authority: a claim that an app is a Bitsocial
   client is true or false, and anyone can show which.
+- **Listing is the enforcement.** Nothing in a BSIP stops a program from describing itself with
+  the term, and this one has no legal effect. What the project controls is where it sends users: its
+  websites and documentation. Listing only clients that pass a check anyone can repeat makes
+  misusing the term cost something without a body that certifies clients, since a listing can be
+  challenged by running the same steps.
 - **No legal effect.** A BSIP is a public-domain specification. Whether the name is protected, and
   on what terms, is a separate matter for whoever holds rights in it. A policy of that kind can
   refer to this definition; this BSIP does not depend on one.
@@ -332,8 +352,12 @@ keeps the key private; see [Security Considerations](#security-considerations).
 - **Names.** `.bso` resolution is RECOMMENDED, not REQUIRED, because key addresses work with no chain
   ([BSIP-20](./bsip-20.md#names-token-and-chain)). It may become REQUIRED once
   [BSIP-13](./bsip-13.md) is Final.
-- **Existing clients.** No client has been checked against this draft. That check, and any change to
-  the requirements it prompts, comes before Review.
+- **Existing clients.** A review of 5chan and Seedit against this draft, from their source, found
+  gaps in requirement 1, in how they showed crossposts and galleries, and in requirement 3: neither
+  documents the account file it exports. Neither has yet been run through
+  [Checking a client](#checking-a-client), which [Listing](#listing) requires before either is
+  listed under this BSIP. That check, and any change to the requirements it prompts, comes before
+  Review.
 
 ## Backwards Compatibility
 
