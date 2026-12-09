@@ -164,8 +164,9 @@ Consequences that publishers MUST account for:
 
 When the merged `roles` contains name-form role keys, the node MUST resolve each of them without
 using a cached result and MUST reject the edit if any cannot be resolved. pkc-js checks every
-name-form key in the merged map, so an existing role key whose name no longer resolves blocks any
-`roles` edit until the operator removes it.
+name-form key in the merged map, so an existing role key whose name no longer resolves, or that is
+not in normalized form ([BSIP-10](./bsip-10.md#names)), blocks any `roles` edit until the operator
+removes it.
 
 ### Renaming
 
@@ -181,7 +182,8 @@ therefore one operation, and `address` is accepted as a legacy alias of `name`:
   owner drops it with `address` set to the identity key.
 
 The new name MUST be a name under [BSIP-10, Names](./bsip-10.md#names), a string containing a `.`,
-and MUST NOT contain uppercase letters, so that one name is never spelled two ways on the wire. A
+and MUST be in normalized form when the node has a resolver for its TLD, so that one name is never
+spelled two ways on the wire. A
 node MUST reject an `address` that is neither such a name nor its own identity key. The node SHOULD
 verify that `M` resolves to its identity key before applying the rename; pkc-js applies the rename
 and reports a failed or mismatching resolution only as a local error. Readers verify the name

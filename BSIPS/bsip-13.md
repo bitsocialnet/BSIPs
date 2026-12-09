@@ -160,8 +160,8 @@ entries of the published
 [`seed/seed-tree.json`](https://github.com/bitsocialnet/bso-names/blob/6c6f81d17945db9e26696fbc02ef74d4f0acb95f/seed/seed-tree.json) in bso-names.
 
 Because the registry checks only the characters listed above, it accepts labels that are not
-ENSIP-15 normalized. Such a name never resolves: clients normalize a name before they resolve it
-([Resolving `.bso` names](#resolving-bso-names)), so they either reject the spelling or look up a
+ENSIP-15 normalized. Such a name never resolves: a name that is not in normalized form is never
+resolved ([Resolving `.bso` names](#resolving-bso-names)), and its normalized spelling is a
 different label. The fee paid for it is not refunded. A front-end that registers names MUST
 ENS-normalize the label, MUST commit only the normalized form, and MUST refuse a label that
 normalization rejects. For example, ENSIP-15 rejects `relationship_advice`, because it allows an
@@ -322,7 +322,10 @@ becomes available at a known time.
 A client resolves a `.bso` name with these steps. `canResolve` is true exactly when the name ends
 in `.bso` (compared case-insensitively).
 
-1. ENS-normalize the name ([ENSIP-15](https://docs.ens.domains/ensip/15)).
+1. ENS-normalize the name ([ENSIP-15](https://docs.ens.domains/ensip/15)). If the result differs
+   from the name, or normalization fails, the name is not in normalized form: stop, and do not
+   resolve it ([BSIP-10](./bsip-10.md#names)). The normalized spelling MUST NOT be looked up in its
+   place.
 2. Compute `node = namehash(name)` ([EIP-137](https://eips.ethereum.org/EIPS/eip-137)).
 3. Call `text(node, "bitsocial")` on the registry.
 
