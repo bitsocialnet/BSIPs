@@ -114,9 +114,11 @@ including how firmly it is tied to such a service, and not the service.
    its timestamp. A community that publishes no reply pages, as a feed-only profile does
    ([BSIP-14](./bsip-14.md#feed-only-profiles)), has no replies to show. For a comment
    that carries a `crosspost` ([BSIP-12](./bsip-12.md)), the client MUST show the same members of
-   the embedded comment. A comment that its comment update reports as removed or deleted MAY be
-   shown as a placeholder instead ([BSIP-7](./bsip-7.md#deletion), [BSIP-8](./bsip-8.md#actions)),
-   and whether the text of a removed or deleted embed is shown is client policy
+   the comment it embeds directly. Whether it shows the deeper levels of a chain follows rule 7 of
+   [BSIP-12](./bsip-12.md#client-display-and-attribution). A comment that its comment update
+   reports as removed or deleted MAY be shown as a placeholder instead
+   ([BSIP-7](./bsip-7.md#deletion), [BSIP-8](./bsip-8.md#actions)), and whether the text of a
+   removed or deleted embed is shown is client policy
    ([BSIP-12](./bsip-12.md#client-display-and-attribution)).
 5. For a community that is not of its kind, the client MAY decline to open it or MAY show it in a
    plainer view. A client that declines MUST tell the user that the community is not of the kind the
@@ -238,9 +240,11 @@ it applies this definition.
    release, store build, or hosted instance.
 2. Each entry MUST link to a public record of that check: the version checked, the date, and the
    result of each step, written so that a reader can repeat it.
-3. A listed client that is shown to fail a step MUST be removed from the list until a new check
-   passes. Anyone MAY report a failure by publishing the steps they ran and what the client did. A
-   report is settled by repeating those steps, not by a vote.
+3. A listed client MUST be removed from the list when it is shown to fail a step, or shown in any
+   other way that a reader can repeat to break a requirement, for example by network traffic that
+   carries the author key to its operator. It stays removed until the failure or violation is
+   fixed and a new check passes. Anyone MAY report one by publishing what they ran and what the
+   client did. A report is settled by repeating it, not by a vote.
 4. Clients that the Bitsocial project develops are checked and listed under the same rules.
 5. Lists kept by others MAY apply the same rules.
 
@@ -280,9 +284,11 @@ found, or failed to load has failed step 1.
 
 A read-only client, and a client whose kind is communities that accept no publications, such as
 feed-only profiles, skips step 2 and the publishing in steps 3 and 4. Where publishing is skipped,
-or the community's challenge refuses a test key, as a profile that only its owner publishes to
-does, step 3 compares key addresses instead: the address each client shows for the imported key,
-or the key it exports again, matches the source. A client that holds no author key skips step 3.
+step 3 compares key addresses instead: the address each client shows for the imported key, or the
+key it exports again, matches the source. Where the community's challenge refuses one of the test
+keys, as a profile that only its owner publishes to does, step 3 compares addresses for that key
+only, and still publishes with each key the challenge accepts. A client that holds no author key
+skips step 3.
 
 Passing these steps is evidence for the communities and keys tested, not proof of conformance: a
 client can open the communities it was shown and refuse another. Nor does it show that the client
