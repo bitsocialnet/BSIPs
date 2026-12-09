@@ -206,7 +206,7 @@ output of a failed decryption. It then strips trailing spaces and parses the JSO
 After decrypting a request and before or alongside running its challenges, a community MUST verify the
 publication's signature with the rules of its type, and MUST reject any publication that:
 
-- carries `communityAddress` or the legacy `subplebbitAddress`, or a field its type reserves;
+- carries `communityAddress` or `subplebbitAddress`, or a field its type reserves;
 - carries a string that is not well-formed Unicode, or an empty `author` object;
 - has a `communityPublicKey` that is missing or not the community's identity key (the anchor, for a
   delegated community), a `communityName` that differs from the community's name, or no

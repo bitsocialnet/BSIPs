@@ -135,8 +135,8 @@ The following are **runtime-only**: they MUST NOT appear in a new wire object an
   by the community in comment updates, [BSIP-5](./bsip-5.md)).
 - On a community: `address`, `publicKey`, `shortAddress`, `nameResolved`, `ipnsHops`. A reader MUST
   reject a community record that carries `shortAddress`, `nameResolved`, or `ipnsHops`
-  ([BSIP-3](./bsip-3.md) lists the other reserved fields). Older community records carry a legacy
-  `address` ([Backwards Compatibility](#backwards-compatibility)).
+  ([BSIP-3](./bsip-3.md) lists the other reserved fields), and MUST reject one that carries
+  `address`.
 
 Example publication by a named author to a named community:
 
@@ -196,15 +196,16 @@ community renames itself or migrates to a new key.
 ### Community membership of comments
 
 A client that verifies a comment presented as belonging to a community MUST apply these rules, using
-the community's currently verified record:
+the community's currently verified record. The comment MUST carry `communityPublicKey`
+([BSIP-2](./bsip-2.md#community-addressing)) in every case; the rules say when its value is compared.
 
-1. If the record carries `anchor` ([BSIP-11](./bsip-11.md)), the comment's `communityPublicKey`, when
-   present, MUST equal `anchor.publicKey`.
+1. If the record carries `anchor` ([BSIP-11](./bsip-11.md)), the comment's `communityPublicKey` MUST
+   equal `anchor.publicKey`.
 2. If the record carries `name` N, the comment's `communityName`, when present, MUST equal N exactly
-   ([Name equivalence](#name-equivalence)). `communityPublicKey` is not otherwise checked, so comments
-   signed under the same name before a [key migration](#key-migration) stay valid.
-3. If the record has no `name`, the comment's `communityPublicKey`, when present, MUST equal the
-   identity key.
+   ([Name equivalence](#name-equivalence)). The value of `communityPublicKey` is not otherwise
+   checked, so comments signed under the same name before a [key migration](#key-migration) stay
+   valid.
+3. If the record has no `name`, the comment's `communityPublicKey` MUST equal the identity key.
 
 Clients MUST apply rules 1–3 to every comment in a community's pages and reply pages; a page with a
 comment that fails is invalid. A client that loads a single comment by CID and associates it with a
@@ -481,14 +482,6 @@ configuration changes.
 
 ## Backwards Compatibility
 
-- Older records carry `author.address` instead of `author.name`. A reader SHOULD treat a legacy
-  `author.address` that is a name as `author.name`. Stored comment records that carry
-  `author.address` remain verifiable; new publications carrying it MUST be rejected.
-- Older publications carry a combined `subplebbitAddress`. A reader SHOULD treat a value that is a
-  name as `communityName` and any other value as `communityPublicKey`. Community nodes MUST reject new
-  publications carrying `subplebbitAddress` or `communityAddress`.
-- Older community records carry `address` instead of `name`. A reader SHOULD treat a legacy `address`
-  that is a name as `name`.
 - The normalized-form rule applies to new publications, communities created, edited, or loaded by
   name, and identity lists being saved. Legacy list entries that are not in normalized form can
   remain stored and match no valid published name. Owners should verify the intended identity and

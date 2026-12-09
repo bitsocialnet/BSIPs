@@ -52,7 +52,7 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 - **Host community** — the community the crossposting comment is published to.
 - **Embedded record** — the comment record carried in `crosspost.comment`.
 - **Referenced community** — the community named by the embedded record's own community addressing
-  fields, `communityPublicKey` and/or `communityName`
+  fields, `communityPublicKey` and, when present, `communityName`
   ([BSIP-2, Community addressing](./bsip-2.md#community-addressing)).
 - **Chain** — the sequence of embedded records reached by following `crosspost.comment`, then
   `crosspost.comment.crosspost.comment`, and so on. A crosspost of a crosspost has a chain of two.
@@ -170,9 +170,10 @@ whether the comment arrives as a publication or as a fetched record, after check
 For the embedded record `E` = `crosspost.comment`, the verifier checks, in order:
 
 1. **CID.** `CID(E)` MUST equal `crosspost.cid`.
-2. **No reserved members.** `E` MUST NOT contain a name reserved for comment records
-   ([BSIP-2, Reserved names](./bsip-2.md#reserved-names)), and `E.author`, if present, MUST NOT
-   contain `community`, `publicKey`, `shortAddress`, or `nameResolved`.
+2. **No reserved members, and a community.** `E` MUST NOT contain a name reserved for comment
+   records ([BSIP-2, Reserved names](./bsip-2.md#reserved-names)), `E.author`, if present, MUST NOT
+   contain `community`, `address`, `publicKey`, `shortAddress`, or `nameResolved`, and `E` MUST
+   carry `communityPublicKey` ([BSIP-2, Community addressing](./bsip-2.md#community-addressing)).
 3. **Every signable member is signed.** For each author-signable member name present on `E`, that
    name MUST appear in `E.signature.signedPropertyNames`. The author-signable names are `title`,
    `content`, `link`, `linkWidth`, `linkHeight`, `linkHtmlTagName`, `flairs`, `spoiler`, `nsfw`,
@@ -229,7 +230,7 @@ Tier 2 has three outcomes, which clients render as three distinct states:
 |---|---|
 | **live** | A verified update is held, `removed` is not `true`, and its `edit` does not have `deleted` set to `true`. |
 | **removed** | A verified update is held, and `removed` is `true` or its `edit` has `deleted` set to `true`. |
-| **unknown** | No verified update: the referenced community is unreachable or gone, the update failed verification, the embedded record names no community, or the client's wait ended. |
+| **unknown** | No verified update: the referenced community is unreachable or gone, the update failed verification, or the client's wait ended. |
 
 **Unknown is not removed.** Removed is the referenced community saying something; unknown is that
 community saying nothing. Clients MUST NOT render or count unknown as removed or deleted, and

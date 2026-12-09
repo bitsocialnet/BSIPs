@@ -183,8 +183,8 @@ A publication names the community it is published to with two fields:
 
 - `communityPublicKey` — the IPNS name (PeerId string) of the community's identity key, as defined in
   [BSIP-3](./bsip-3.md#identity-and-addressing). For a delegated community this is the anchor key,
-  not the key that signs the community record ([BSIP-11](./bsip-11.md)). REQUIRED on new
-  publications.
+  not the key that signs the community record ([BSIP-11](./bsip-11.md)). REQUIRED, on a
+  publication and on the comment record stored from it.
 - `communityName` — the community's domain name, for example `jokes.bso`. REQUIRED when the
   community has a name, and then it MUST be exactly that name; MUST be absent when the community has
   none ([BSIP-10](./bsip-10.md#community-names-on-publications)).
@@ -234,7 +234,8 @@ a comment publication, MUST NOT carry a top-level member named:
   `nameResolved`, or `abortSignal`;
 - a storage name used by the current implementation: `insertedAt`, `authorSignerAddress`,
   `originalCommentSignatureEncoded`, `extraProps`, `challengeCommentUpdate`, `postUpdatesBucket`,
-  `publishedToPostUpdatesMFS`, or `rowid`.
+  `publishedToPostUpdatesMFS`, or `rowid`;
+- `subplebbitAddress`, the single community-address field of a former format.
 
 A comment publication additionally MUST NOT carry the community-set fields of
 [the comment record](#the-comment-record). The reserved names inside `author` are listed in
@@ -387,13 +388,11 @@ are in [`assets/bsip-2/signature-vectors.json`](../assets/bsip-2/signature-vecto
 
 ## Backwards Compatibility
 
-Older records carry the community address as a single signed field, `subplebbitAddress`, rather than
-as separate `communityPublicKey` and `communityName`, and older authors carry a signed
-`author.address`. An implementation that reads such records SHOULD treat a value that is a name (it contains a `.`,
-[BSIP-10](./bsip-10.md#names)) as the name and any other value as the public key, and MUST NOT
-require `communityPublicKey` on records stored before it was introduced. Communities MUST reject new
-publications that carry `subplebbitAddress` or `communityAddress`. Because verification uses each
-record's own `signedPropertyNames`, records signed with a different set of fields remain verifiable.
+Because verification uses each record's own `signedPropertyNames`, records signed with a different
+set of fields remain verifiable, as long as they carry no reserved name, and publications and comment
+records carry `communityPublicKey`. `communityName` is absent when the community has no name, and may
+be absent on a comment signed before it became required
+([BSIP-10](./bsip-10.md#backwards-compatibility)).
 
 ## Security Considerations
 
