@@ -105,7 +105,9 @@ including how firmly it is tied to such a service, and not the service.
    - be applied the same way to every community.
 
    Kind criteria MUST NOT refer to the community's address or name, to who owns or runs it, or to its
-   presence in a list, directory, or registry.
+   presence in a list, directory, or registry. They MUST NOT require the community to give a role
+   to the client's operator or to any named party, or to depend on a server or service that the
+   operator or a named party runs, such as a challenge served from a given host.
 4. The client MUST load every community of its kind as the Core BSIPs specify and MUST show its
    posts, and the replies its records make available, in a form the user can read: at least each
    comment's `title`, `content`, `link`, and `gallery` items ([BSIP-2](./bsip-2.md)), its author, and
@@ -155,10 +157,11 @@ a profile as the community it is.
    exception: a backup or sync service that the user turns on. A client that offers one MUST leave it
    off by default, MUST NOT make it a condition of use, and MUST send the key only encrypted under a
    secret that the user holds and the service does not.
-2. The client MUST let the user export each author private key it holds and MUST let the user
-   import one. The key is written as a **bare key**: the 32-byte Ed25519 private key as a base64
-   string in the standard alphabet without `=` padding, the encoding
-   [BSIP-2](./bsip-2.md#signatures) uses for public keys. A client meets this in either way:
+2. A client that signs publications or holds an author key MUST let the user export each author
+   private key it holds and MUST let the user import one. The key is written as a **bare key**:
+   the 32-byte Ed25519 private key as a base64 string in the standard alphabet without `=` padding,
+   the encoding [BSIP-2](./bsip-2.md#signatures) uses for public keys. A client meets this in
+   either way:
    - it exports and imports the bare key on its own; or
    - it exports and imports a file that carries the bare key, such as an account file that also
      holds settings and subscriptions. The client MUST document the file precisely enough that a
@@ -177,10 +180,11 @@ that node is the subject of [BSIP-11](./bsip-11.md), not of this BSIP.
 
 1. A thin client MUST let the user set the node it connects to, including an auth key
    ([BSIP-17](./bsip-17.md#connection-and-authentication)), and MUST meet requirements 1 to 3 with any
-   node that conforms to BSIP-17 and that the client's platform can connect to. It MUST NOT depend,
-   for those requirements, on a method or behavior only its operator's node provides. A page served
-   over HTTPS cannot open a `ws://` connection to a remote host, so for a web client this means
-   nodes served over `wss://`, and loopback nodes where the browser allows them.
+   node that conforms to BSIP-17 and that the client's platform can connect to, for every community
+   that node can reach. It MUST NOT depend, for those requirements, on a method or behavior only
+   its operator's node provides. A page served over HTTPS cannot open a `ws://` connection to a
+   remote host, so for a web client this means nodes served over `wss://`, and loopback nodes where
+   the browser allows them.
 2. Every client, thin or full, MUST let the user replace every other endpoint it ships with: IPFS
    nodes reached over their RPC API, gateways, HTTP routers, pubsub providers, and chain providers.
    A client that uses none of a kind has nothing to offer for that kind.
@@ -261,8 +265,9 @@ found, or failed to load has failed step 1.
 
 A read-only client, and a client whose kind is communities that accept no publications, such as
 feed-only profiles, skips step 2 and the publishing in steps 3 and 4. Where publishing is skipped,
-step 3 compares key addresses instead: the address each client shows for the imported key, or the
-key it exports again, matches the source. A client that holds no author key skips step 3.
+or the community's challenge refuses a test key, as a profile that only its owner publishes to
+does, step 3 compares key addresses instead: the address each client shows for the imported key,
+or the key it exports again, matches the source. A client that holds no author key skips step 3.
 
 Passing these steps is evidence for the communities and keys tested, not proof of conformance: a
 client can open the communities it was shown and refuse another. Nor does it show that the client
