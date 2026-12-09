@@ -3,7 +3,7 @@ bsip: 23
 title: Bitsocial Clients
 description: Defines a Bitsocial client as one that opens any community of its kind by address and leaves users their keys and their choice of node.
 author: Tommaso Casaburi (@tomcasaburi)
-discussions-to: https://github.com/bitsocialnet/BSIPs/issues
+discussions-to: https://github.com/bitsocialnet/BSIPs/issues/93
 status: Draft
 type: Meta
 created: 2026-11-30
