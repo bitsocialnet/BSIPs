@@ -155,11 +155,17 @@ a profile as the community it is.
    exception: a backup or sync service that the user turns on. A client that offers one MUST leave it
    off by default, MUST NOT make it a condition of use, and MUST send the key only encrypted under a
    secret that the user holds and the service does not.
-2. The client MUST let the user export each author private key it holds as a **bare key**: the
-   32-byte Ed25519 private key as a base64 string in the standard alphabet without `=` padding, the
-   encoding [BSIP-2](./bsip-2.md#signatures) uses for public keys. It MUST let the user import a
-   bare key. A client MAY also export and import richer forms, such as an account file that carries
-   settings and subscriptions, and MUST document each form it offers.
+2. The client MUST let the user export each author private key it holds and MUST let the user
+   import one. The key is written as a **bare key**: the 32-byte Ed25519 private key as a base64
+   string in the standard alphabet without `=` padding, the encoding
+   [BSIP-2](./bsip-2.md#signatures) uses for public keys. A client meets this in either way:
+   - it exports and imports the bare key on its own; or
+   - it exports and imports a file that carries the bare key, such as an account file that also
+     holds settings and subscriptions. The client MUST document the file precisely enough that a
+     user can read the bare key out of an export, and build a file the client imports around a bare
+     key from elsewhere, without the client's help.
+
+   A client SHOULD offer the bare key on its own. It MUST document each form it offers.
 3. Export MUST NOT depend on the operator's permission, or on any request to the operator's servers
    beyond loading the client itself.
 
@@ -241,10 +247,11 @@ found, or failed to load has failed step 1.
 2. If the client publishes and the community accepts publications, publish a post and a reply to
    it from the client. They appear in the community's records, subject only to the community's
    challenge (requirement 2).
-3. If the client holds an author key, export it as a bare key and import it into a second client.
-   Publish from there; the community sees the same author. Then generate a new key in the second
-   client, export it as a bare key, import it into the client under test, and publish with it; the
-   community sees the author of that new key (requirement 3).
+3. If the client holds an author key, export it and import the key into a second client. Publish
+   from there; the community sees the same author. Then generate a new key in the second client,
+   export it, import the key into the client under test, and publish with it; the community sees
+   the author of that new key (requirement 3). Where the two clients use different forms, move the
+   bare key from one to the other using only their published documentation.
 4. For a thin client, point it at the person's own node. For any client, replace the other
    endpoints it ships with. Then repeat step 1, and step 2 where it applies (requirement 4).
 5. Open a community the client is known to block, if there is one. The client says that it blocked
@@ -255,7 +262,7 @@ found, or failed to load has failed step 1.
 A read-only client, and a client whose kind is communities that accept no publications, such as
 feed-only profiles, skips step 2 and the publishing in steps 3 and 4. Where publishing is skipped,
 step 3 compares key addresses instead: the address each client shows for the imported key, or the
-bare key it exports again, matches the source. A client that holds no author key skips step 3.
+key it exports again, matches the source. A client that holds no author key skips step 3.
 
 Passing these steps is evidence for the communities and keys tested, not proof of conformance: a
 client can open the communities it was shown and refuse another. Nor does it show that the client
@@ -308,9 +315,10 @@ keeps the key private; see [Security Considerations](#security-considerations).
 
 ### Open questions
 
-- **Account file.** Requirement 3 makes the bare key the one form every client exports and imports.
-  A common account file, so that an export from one client restores the display name,
-  subscriptions, and settings in another, needs its own BSIP.
+- **Account file.** Requirement 3 fixes the encoding of the key but lets a client carry it in a file
+  of its own, so moving between two clients can mean editing a file by hand. A common account file,
+  so that an export from one client restores the key, display name, subscriptions, and settings in
+  another, needs its own BSIP. Once it exists, this requirement can name it.
 - **A shared vocabulary of kinds.** Each client publishes its own kind criteria, so an owner who
   wants a community to open in two imageboard clients may have to meet two sets. Whether
   `suggested.uiType` or another field should carry shared kind names, so that a community declares
