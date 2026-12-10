@@ -129,8 +129,10 @@ The app derives the auth secret and the wrapping key from the email and the pass
 
 1. **Normalize the email.** Apply, in order:
    1. Unicode Normalization Form C (NFC).
-   2. Remove leading and trailing code points that have the Unicode `White_Space` property or are
-      U+FEFF, the set ECMAScript's `String.prototype.trim` removes.
+   2. Remove the leading and trailing code points that ECMAScript's `String.prototype.trim` removes,
+      and no others: U+0009 to U+000D, U+0020, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029,
+      U+202F, U+205F, U+3000, and U+FEFF. U+0085 has the Unicode `White_Space` property but is not in
+      this set, so it stays and the email then fails the check below.
    3. Lowercase with the Unicode default case conversion, full mappings, independent of locale, as
       ECMAScript's `String.prototype.toLowerCase` does.
    4. NFC again, because lowercasing can leave a string that is not in NFC: `T` followed by U+0308
@@ -139,7 +141,8 @@ The app derives the auth secret and the wrapping key from the email and the pass
    An email is in normalized form when these steps leave it unchanged.
 
    The result is the **normalized email**. It MUST be at most 254 UTF-8 bytes, MUST contain no
-   whitespace or control characters, and MUST contain `@` with at least one code point before its
+   code point that has the Unicode `White_Space` property, is a control character (General_Category
+   `Cc`), or is U+FEFF, and MUST contain `@` with at least one code point before its
    last `@` and one after it. Apps and services MAY apply stricter syntax checks.
 2. **Encode the password** as the UTF-8 bytes of its NFC form. The password is not trimmed or
    case-folded.
@@ -288,13 +291,14 @@ response body is a JSON object.
   to users as it is.
 - A service MUST ignore request members it does not know; an app MUST ignore response members it
   does not know.
-- A service SHOULD rate-limit `challenge`, `signup`, and `login` by client address, and `login`
-  also by email, answering `429` with `rate_limited` and MAY send `retry-after`.
+- A service SHOULD rate-limit `challenge`, `signup`, `verify`, and `login` by client address, and
+  `verify` and `login` also by email, answering `429` with `rate_limited` and MAY send `retry-after`.
 
 | Endpoint | Authorized by | Request | Success |
 | --- | --- | --- | --- |
 | `challenge` | nothing | `{}` | `200 { challenge, expiresAt }` |
 | `signup` | key proof | `{ email, authSecret, encryptedKey, keyProof, antispam?, label? }` | `200 { token }` or `202 { verification }` |
+| `verify` | auth secret and emailed code | `{ email, authSecret, code, label? }` | `200 { token }` |
 | `login` | auth secret | `{ email, authSecret, label? }` | `200 { token, encryptedKey }` |
 | `logout` | token | none | `200 {}` |
 | `credentials` | key proof | `{ email, authSecret, encryptedKey, keyProof }` | `200 { token }` or `202 { verification }` |
@@ -324,21 +328,45 @@ Creates an account for the email, bound to the key that signed `keyProof` (actio
   service rejects a missing or failed check with `403 antispam_failed`. An app that does not support
   the service's type cannot sign up there and SHOULD say so.
 - The service answers `409 email_taken` if the email has an account and `409 key_taken` if the key
-  has one. An account whose email is not verified yet does not count for either: it MUST NOT block a
-  later sign-up with the same email or the same key.
+  has one. A pending sign-up ([`verify`](#verify)) is not an account and counts for neither.
 - On success the service stores the email, the hash of the auth secret, the encrypted account key,
   and the public key, and answers `200 { "token": "<token>" }`.
 - A service that verifies email addresses instead answers `202 { "verification": "email" }` and
-  sends the user a link of its own. Until the user follows it, `login` answers
-  `403 email_unverified`. The app tells the user to check their email; the account key is already on
-  the device, so the app does not need to wait for the link to use it, but it MUST tell the user that
-  the account does not exist until the link is followed, and SHOULD NOT start a sign-up with a new
-  key for an email while the device holds a key from an unverified one: it offers to send the link
-  again instead, by repeating `signup` with the same key, which replaces the unverified sign-up of
-  that email and key. A service MAY hold several unverified sign-ups for one email, with different
-  keys. The first whose link is followed becomes the account, and the
-  service MUST then delete the others for that email and for that key. A service SHOULD delete an
-  unverified sign-up whose link was not followed within 24 hours.
+  holds the sign-up as pending until [`verify`](#verify) completes it.
+
+#### `verify`
+
+A service that verifies email addresses holds a `signup`, or a `credentials` request that changes
+the email, as **pending**: it answers `202 { "verification": "email" }` and sends a code to the
+email address. The code is 6 to 64 characters from `A`–`Z`, `a`–`z`, and `0`–`9`, and belongs to
+that one pending request. The user enters the code in the app, which sends `verify` with the same
+`email` and `authSecret` as the pending request.
+
+- The service completes the pending request for that email whose auth secret and code both match,
+  and answers `200 { "token": "<token>" }`: it creates the account, or applies the credentials
+  change and revokes every earlier token of the account.
+- Anything else answers `401 invalid_code`. A service MUST discard a pending request after at most
+  10 wrong codes, and SHOULD discard one that is not completed within 24 hours.
+- A pending request MUST NOT be completed in any other way. An email MAY carry a link that hands the
+  code to the app, but following a link alone completes nothing: whoever completes a request has to
+  hold both the code, which proves the address, and the auth secret, which proves they made the
+  request.
+- A pending request issues no token, revokes nothing, and changes nothing: a pending sign-up is not
+  an account, and an account with a pending credentials change keeps its email, auth secret,
+  encrypted account key, and tokens. `login` with the email and auth secret of a pending sign-up
+  answers `403 email_unverified`.
+- A pending request holds neither its email nor its key against other requests. A service MAY hold
+  several pending requests for one email. When `verify` completes one, the service MUST check again
+  that no other account has the email, and for a sign-up the key, and answer `409 email_taken` or
+  `409 key_taken` if one does. It MUST then discard every other pending request for that email, and
+  every other pending sign-up for that key.
+- Repeating `signup` or `credentials` with the same email and key replaces the pending request and
+  sends a new code.
+
+An app MUST tell the user that the account does not exist until the code is entered. The account
+key is already on the device, so the app can use it meanwhile. While the device holds a key from a
+pending sign-up, the app SHOULD NOT start a sign-up for that email with a new key: it offers to send
+the code again instead.
 
 #### `login`
 
@@ -357,7 +385,7 @@ from then on signs as the account address.
 If the device already holds a key for that email at that service and `login` returns a different
 key, the app MUST NOT replace the key on the device silently. It MUST tell the user that the account
 is bound to another key, and MUST keep the earlier key available for export. This happens when the
-user signed up more than once before verifying the email and followed the link of another sign-up.
+user signed up more than once, with different keys, and verified another sign-up.
 
 ```mermaid
 sequenceDiagram
@@ -391,8 +419,8 @@ there is none. The request serves three cases:
 `email`, `authSecret`, and `encryptedKey` are built from the new email and password exactly as at
 sign-up. The service answers `409 email_taken` if another account has the email. On success it
 revokes every token of the account and answers `200 { "token": "<token>" }`. A service that verifies
-email addresses MAY answer `202 { "verification": "email" }` when the email changes; the account then
-keeps its previous email, auth secret, and encrypted account key until the user follows the link.
+email addresses MAY answer `202 { "verification": "email" }` when the email changes; the change then
+takes effect, and tokens are revoked, only when [`verify`](#verify) completes it.
 
 #### `delete`
 
@@ -410,6 +438,7 @@ identities stay with their anchor keys ([BSIP-11](./bsip-11.md)).
 | 401 | `invalid_challenge` | The challenge is unknown, expired, or spent. |
 | 401 | `invalid_signature` | The key proof does not verify. |
 | 401 | `invalid_login` | Unknown email or wrong auth secret. |
+| 401 | `invalid_code` | No pending request matches the email, auth secret, and code. |
 | 403 | `antispam_failed` | The sign-up check is missing or failed. |
 | 403 | `email_unverified` | The email is not verified yet. |
 | 403 | `account_disabled` | The service disabled the account. |
@@ -427,8 +456,9 @@ that it fits in a URL path. A token authorizes `logout` and whatever the service
 account, such as [hosting](#hosting). It does not authorize `credentials` or `delete`, which need a
 key proof.
 
-- `login`, `signup`, and `credentials` each issue a new token. `logout` revokes the token presented;
-  `credentials` and `delete` revoke all of the account's tokens.
+- `login` and `verify` each issue a new token, as do `signup` and `credentials` when they answer
+  `200`. A `202` answer issues no token and revokes nothing. `logout` revokes the token presented. A
+  credentials change revokes all of the account's tokens when it takes effect, and so does `delete`.
 - An app MUST send a token only to the service's `api` and `node`, and SHOULD store it as it stores
   the account key.
 
@@ -637,9 +667,12 @@ async function deriveAccountSecrets(email, password, argon2id) {
   own quotas limit this. Sign-up answers `email_taken`, so it reveals whether an email has an
   account; `login` does not. A service that does not verify emails lets anyone register an address
   they do not own, which blocks its owner from signing up there with it. At a service that verifies,
-  an unverified sign-up blocks nobody. The cost is that a user who signs up twice before verifying,
-  with two keys, keeps only the key whose link they follow as the account's key; the other key still
-  works, but logging in no longer restores it ([`login`](#login)). Services SHOULD verify
+  a pending sign-up blocks nobody, and it becomes an account only when the code mailed to the
+  address is entered in an app that holds the matching auth secret. A third party therefore cannot
+  hold an address, and cannot get its owner to confirm the third party's sign-up: the owner's app
+  sends the owner's auth secret, which does not match. A user who signs up twice with two keys keeps
+  only the key of the sign-up they verify as the account's key; the other key still works, but
+  logging in no longer restores it ([`login`](#login)). Services SHOULD verify
   email addresses.
 - **Privacy and metadata exposure.** The service links an email address, often tied to a real name,
   to the account address, which is the user's public author identity, and sees the addresses and

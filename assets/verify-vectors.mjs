@@ -470,10 +470,13 @@ const accounts = load('./bsip-26/account-vectors.json');
 const unpadded = (base64) => !base64.includes('=');
 let argon2Skipped = false;
 const normalizeEmail = (email) => email.normalize('NFC').trim().toLowerCase().normalize('NFC');
+const validEmail = (email) =>
+  Buffer.byteLength(email, 'utf8') <= 254 && !/[\p{White_Space}\p{Cc}\uFEFF]/u.test(email) && email.lastIndexOf('@') > 0 && email.lastIndexOf('@') < email.length - 1;
 for (const n of accounts.emailNormalization) {
   const label = `account email ${JSON.stringify(n.input)}`;
   check(`${label}: normalized`, normalizeEmail(n.input) === n.email);
   check(`${label}: normalized form is stable`, normalizeEmail(n.email) === n.email);
+  check(`${label}: validity`, validEmail(n.email) === (n.valid !== false));
 }
 for (const v of accounts.cases) {
   const label = `account ${v.name}`;
