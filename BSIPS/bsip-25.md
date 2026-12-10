@@ -70,6 +70,8 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 - **Pass**: one application of every rule of a list, in order, to a text
   ([Applying rules](#applying-rules)).
 - **Length**: the number of bytes of a string encoded as UTF-8.
+- **Well-formed**: a string is well-formed when it is a sequence of Unicode code points, with no lone
+  UTF-16 surrogate.
 
 ### Identifying the contract
 
@@ -103,13 +105,13 @@ A community MUST NOT publish a rule set in which:
 
 - the value is not a JSON array, or an element is not an object whose `src` and `dst` are strings;
 - a `src` is empty;
+- a `src` or `dst` is not well-formed. JSON can spell a lone surrogate as an escape such as `\ud800`;
 - a `dst` contains a `src` ([Matching](#matching)) of the same rule set, or of another wordfilter
   challenge whose field set shares a field path with this one. Such rules never settle: the
   replacement is itself filtered, so no text containing the word can pass.
 
-A community SHOULD NOT publish a rule whose `src` matches its own `dst` as a whole, which replaces
-nothing, or two rules whose `src` values match each other, of which the second never applies. A
-community MAY limit the length of `src` and `dst`.
+A community SHOULD NOT publish two rules whose `src` values match each other, of which the second never
+applies. A community MAY limit the length of `src` and `dst`.
 
 The rules of all the community's wordfilter challenges together MUST NOT number more than 256. The
 limit is on the total because a client combines every challenge's rules
@@ -164,8 +166,9 @@ nothing else.
 
 Matching is case-insensitive under Unicode simple case folding. A code point's simple folding is its
 mapping with status C or S in
-[`CaseFolding.txt`](https://www.unicode.org/Public/UCD/latest/ucd/CaseFolding.txt), or the code point
-itself when it has no such mapping, and two code points match when their simple foldings are equal. A
+[`CaseFolding.txt` of Unicode 16.0](https://www.unicode.org/Public/16.0.0/ucd/CaseFolding.txt), or the
+code point itself when it has no such mapping, and two code points match when their simple foldings
+are equal. A
 string **contains** a `src` when some run of consecutive code points in it matches the code points of
 `src` one for one. Simple folding maps one code point to one code point, so a match always has as
 many code points as `src`.
@@ -173,6 +176,11 @@ many code points as `src`.
 For example, `CLOUD` and `Cloud` contain `cloud`; `Kat` with the Kelvin sign (U+212A) contains `kat`;
 `ſpam` with the long s (U+017F) contains `spam`. `İ` (U+0130) has only a full folding, so it matches
 nothing but itself, and `İstanbul` does not contain `i`.
+
+Implementations SHOULD use the Unicode 16.0 table. One whose Unicode data is of another version
+differs only on code points whose simple folding is not the same in both versions. When the
+community folds such a code point and the client does not, the client leaves it in and the community
+rejects the publication. The difference costs a rejection and never lets a filtered word through.
 
 No other normalization is applied. Unicode normalization forms, compatibility mappings, confusable
 characters, whitespace and zero-width characters are compared as they are.
@@ -182,10 +190,12 @@ exactly this. The flag `i` without `u`, and `toLowerCase()`, do not.
 
 ### The community check
 
-A community MUST reject a publication when, for any of its wordfilter challenges, any path of that
-challenge's field set resolves to a string that contains any `src` of that challenge's rule set.
-Otherwise the wordfilter challenge succeeds. Each wordfilter challenge checks its own rules against
-its own field set.
+A community MUST reject a publication when, for any of its wordfilter challenges that applies to the
+publication, any path of that challenge's field set resolves to a string that contains any `src` of
+that challenge's rule set. Otherwise the wordfilter challenge succeeds. Each wordfilter challenge
+checks its own rules against its own field set. A wordfilter challenge does not apply to a publication
+whose author it excludes ([BSIP-3](./bsip-3.md#anti-spam-configuration)), and the community does not
+check that challenge's rules on it.
 
 An absent path, and a path whose value is not a string, MUST NOT cause a rejection. A vote has no
 `content`, and a path naming another publication type is absent on every request of this type.
@@ -213,7 +223,7 @@ A client reads the wordfilter challenges in `challenges` array order. It MUST sk
 challenge, both its rules and its field set, when:
 
 - `wordfilter/v1/rules` is not JSON text of an array whose elements are all objects with a non-empty
-  string `src` and a string `dst`; or
+  well-formed string `src` and a well-formed string `dst`; or
 - `wordfilter/v1/fieldNames` is present and is not JSON text of an array of strings.
 
 When the challenges it did not skip have more than 256 rules in total, the client MUST skip all of
@@ -249,10 +259,18 @@ replaces every occurrence of its `src` in the text with its `dst`: occurrences a
 of the text, left to right, without overlapping, and the search continues after the end of each match.
 Text that a replacement inserts is not searched again by the same rule in the same pass.
 
-The client repeats passes until a pass leaves the text unchanged, and that text is the result. A single
-pass is not enough: with the rules `ab → c` and `x → b`, the text `ax` becomes `ab` after one pass,
-which still contains a filtered word. A text no pass changes contains no `src`, which is exactly what
-the community checks.
+The client repeats passes until a pass makes no replacement, and the text after that pass is the
+result. A single pass is not enough: with the rules `ab → c` and `x → b`, the text `ax` becomes `ab`
+after one pass, which still contains a filtered word. A pass in which no rule matched shows that the
+text contains no `src`, which is exactly what the community checks.
+
+The client MUST NOT stop at a pass that makes replacements but leaves the text as it was. Such a pass
+does not show that no `src` is left: with `aa → ab` and `bb → ab`, a pass turns `aab` into `abb` and
+then back into `aab`, which still contains `aa`.
+
+The text and every `src` and `dst` are well-formed. A client MUST NOT apply the rules to a text that is
+not, and does not publish it: a publication carrying such a string is rejected
+([BSIP-4](./bsip-4.md#publication-acceptance)).
 
 The client MUST stop and MUST NOT publish when any [limit](#limits) is reached. It SHOULD tell the
 author that the community's rules could not be applied.
@@ -264,15 +282,16 @@ the same texts.
 
 | Limit | Value | Counted |
 | --- | --- | --- |
-| Passes | 32 | Per call. A client runs at most 32 passes, and fails when the 32nd still changes the text |
+| Passes | 32 | Per call. A client runs at most 32 passes, and fails when the 32nd still makes a replacement |
 | Replacements | 250,000 | Per call, across all passes and rules. Each occurrence replaced counts one |
 | Length | 80,000 bytes | After every replacement, the UTF-8 length of the text with the replacements made so far |
 
 A client MUST fail the call when the passes run out, when a replacement would be the 250,001st, or
 when the text is longer than 80,000 bytes after a replacement. The length is in UTF-8 bytes and in no
-other unit, so that every client stops at the same replacement. A publisher MUST NOT send a message
-larger than 80,000 bytes ([BSIP-4](./bsip-4.md#transport)), so a text the length limit stops could not
-have been sent anyway; the limit is there to bound the client's memory while it loops.
+other unit, so that every client stops at the same replacement. 80,000 bytes is the largest message
+a publisher may send ([BSIP-4](./bsip-4.md#transport)). The limit is there to bound the client's memory
+while it loops, and it has a cost: a text that grows past 80,000 bytes partway through and would have
+shrunk again cannot be posted.
 
 Real rule sets settle in one pass, or in a few when replacements join up with the text around them. A
 text that has not settled in 32 passes is not published.
@@ -361,8 +380,8 @@ grows before it settles, and one that follows the output lets a community make t
 grows with the square of the length. Fixed numbers bound the worst case whatever the community
 publishes, and fixed numbers in the contract mean every client accepts the same texts. The cost is
 that a valid rule set that needs more than 32 passes for some text cannot post that text, for example
-`ab → a` on `a` followed by 40 `b`s. Such texts are contrived, and every client refuses them in the
-same way. 250,000 replacements is three complete rewrites of the longest text a message can carry.
+`ab → a` on `a` followed by 40 `b`s, and neither can a text on which valid rules cycle, as `aa → ab`
+and `bb → ab` do on `aab`. Such texts are contrived, and every client refuses them in the same way. 250,000 replacements is three complete rewrites of the longest text a message can carry.
 Without that limit, 256 one-character rules forming a cycle, ordered so that each pass rewrites every
 character 128 times, cost 32 × 128 × 80,000 replacements, about 15 seconds.
 
@@ -374,8 +393,29 @@ implementation can check that when its settings are saved, for one challenge and
 client that also checked would gain nothing: the limits bound its work whatever the rules are, and a
 community that breaks the rule has made only its own board unusable.
 
-**Clients ignore `exclude`.** Filtering is harmless to an excluded author, and a client cannot always
-evaluate an exclude item, for example one based on karma it has not loaded.
+**Clients ignore `exclude`, the community does not.** An excluded author skips the challenge, as for
+every challenge ([BSIP-3](./bsip-3.md#anti-spam-configuration)), so a community can let its moderators
+write a filtered word. A client cannot always evaluate an exclude item, for example one based on karma
+it has not loaded, and filtering is harmless to an author who turns out to be excluded.
+
+**Stopping on a pass with no replacement.** Comparing the text before and after a pass is the obvious
+test, but replacements can undo each other within one pass. Counting replacements costs nothing, and a
+pass with none is a proof that no `src` is left.
+
+**Well-formed strings.** A lone surrogate has no UTF-8 encoding of its own, and two lone surrogates
+that a replacement brings together become one code point of a different length. Requiring well-formed
+text and rules keeps every client's byte count the same, and costs nothing, since a publication cannot
+carry an ill-formed string.
+
+**A pinned Unicode version.** Simple foldings are added in new Unicode versions, so two
+implementations on different versions can disagree on whether a text contains a `src`. Naming one
+version gives them something to agree on. 16.0 is the version of Node.js 22.
+
+**Showing the filtered text is not required.** Some clients publish without a person reviewing each
+publication, for example a bot that posts on a schedule. Requiring that the author see the text would
+make every such client non-conforming. A client used by people who type their own posts is where
+showing the text protects authors from rules that change their meaning, and this BSIP recommends it
+there.
 
 **One version per BSIP.** A change to the rule format, the matching or the limits changes which texts
 pass. It therefore needs a new key, and a new key gets its own specification.
@@ -385,7 +425,7 @@ pass. It therefore needs a new key, and a new key gets its own specification.
 [`@bitsocial/wordfilter-challenge`](https://github.com/bitsocialnet/wordfilter-challenge) 0.5.1, a
 challenge for pkc-js. Its `validateChallengeSettings` enforces the rules of [Rules](#rules) when a
 community's settings are saved, across all the community's wordfilter challenges, and also rejects a
-`src` or `dst` longer than 128 characters and a field path whose first segment is not one of the five
+`src` or `dst` longer than 384 bytes and a field path whose first segment is not one of the five
 publication types of BSIP-4. It exports the client loop as `applyWordfilters`, with no dependencies, so
 that a client can bundle it. Its README covers installation, settings and logs.
 
@@ -393,6 +433,9 @@ The loop, non-normatively, in JavaScript:
 
 ```js
 const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Well-formed: no lone surrogate. With the u flag, \p{Cs} matches only an unpaired surrogate.
+const isWellFormed = (str) => !/\p{Cs}/u.test(str);
 
 // The UTF-8 byte length of a string, as Buffer.byteLength(text, "utf8") gives it.
 const utf8Length = (text) => {
@@ -410,6 +453,9 @@ const utf8Length = (text) => {
 };
 
 function applyWordfilters(text, rules, maxPasses = 32, maxLength = 80_000, maxReplacements = 250_000) {
+    if (!isWellFormed(text) || !rules.every(({ src, dst }) => isWellFormed(src) && isWellFormed(dst))) {
+        throw new Error("wordfilter text and rules must be well-formed Unicode");
+    }
     const compiled = rules.map(({ src, dst }) => ({
         pattern: new RegExp(escapeRegExp(src), "giu"),
         dst,
@@ -420,7 +466,8 @@ function applyWordfilters(text, rules, maxPasses = 32, maxLength = 80_000, maxRe
     let replacementsLeft = maxReplacements;
     let out = text;
     for (let pass = 0; pass < maxPasses; pass++) {
-        const next = compiled.reduce(
+        const before = replacementsLeft;
+        out = compiled.reduce(
             (acc, { pattern, dst, dstBytes }) =>
                 // A function, not a string: a string replacement would read `$&` in dst.
                 acc.replace(pattern, (match) => {
@@ -431,8 +478,8 @@ function applyWordfilters(text, rules, maxPasses = 32, maxLength = 80_000, maxRe
                 }),
             out
         );
-        if (next === out) return out;
-        out = next;
+        // No replacement in a whole pass, so no src is left. An unchanged text would not prove that.
+        if (replacementsLeft === before) return out;
     }
     throw new Error("wordfilter rules did not stabilize");
 }
@@ -446,8 +493,8 @@ to the spelling pass. A community SHOULD NOT rely on a wordfilter to keep a word
 
 **The author signs text they did not type.** A community can publish rules that change the meaning of
 what an author writes, for example one that deletes `not`. The signed record carries the replaced text
-under the author's key. This is why a client shows the filtered text before it publishes, and why it
-never re-signs after a rejection without asking.
+under the author's key. This is why a client should show the filtered text before it publishes, and
+why it never re-signs after a rejection without asking.
 
 **Abuse and spam.** A wordfilter challenge is not an anti-spam measure: it accepts every publication
 that contains no filtered word. A hostile author can make the community check fail only for their own
