@@ -435,8 +435,11 @@ creates, on the node named by `node`.
 - A service that offers hosting MUST name `node` and MUST accept the account's token as that node's
   auth key ([BSIP-17](./bsip-17.md#connection-and-authentication)): the app connects to `node`
   followed by `/` and the token. BSIP-17 gives an auth key access to every method, so a node shared
-  by several accounts MUST itself limit each token to the communities created with it. Quotas and
-  which communities a token may create are the service's policy.
+  by several accounts MUST itself limit each token to the communities of its account. A community
+  belongs to the account whose token created it, not to that token: every valid token of the
+  account, including one issued on another device or after `credentials`, MUST give the same access
+  to all of the account's communities. Quotas and which communities an account may create are the
+  service's policy.
 - **Profile.** The app creates the profile on the node as a delegated community
   ([BSIP-11](./bsip-11.md)) with `anchor: { publicKey: <account address> }`, configured as
   [BSIP-14](./bsip-14.md) specifies. The node generates the minter key. The app signs the anchor
