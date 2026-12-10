@@ -419,13 +419,15 @@ there is none. The request serves three cases:
 `email`, `authSecret`, and `encryptedKey` are built from the new email and password exactly as at
 sign-up. The service answers `409 email_taken` if another account has the email. On success it
 revokes every token of the account and answers `200 { "token": "<token>" }`. A service that verifies
-email addresses MAY answer `202 { "verification": "email" }` when the email changes; the change then
-takes effect, and tokens are revoked, only when [`verify`](#verify) completes it.
+email addresses MUST instead answer `202 { "verification": "email" }` when the email changes; the
+change then takes effect, and tokens are revoked, only when [`verify`](#verify) completes it. When a
+credentials change takes effect, through `200` or through `verify`, the service MUST discard every
+other pending `credentials` request of the account.
 
 #### `delete`
 
 Deletes the account bound to the key that signed `keyProof` (action `delete`), with its email, auth
-secret hash, encrypted account key, and tokens, and answers `200 {}`, or `404 no_account` if there is
+secret hash, encrypted account key, tokens, and pending `credentials` requests, and answers `200 {}`, or `404 no_account` if there is
 none. What happens to communities the service hosts for the account is the service's policy. Their
 identities stay with their anchor keys ([BSIP-11](./bsip-11.md)).
 
@@ -452,7 +454,8 @@ A service MAY use other codes. An app treats a code it does not know as a generi
 ### Tokens
 
 A token is an opaque string of 16 to 256 characters from `A`–`Z`, `a`–`z`, `0`–`9`, `-`, and `_`, so
-that it fits in a URL path. A token authorizes `logout` and whatever the service attaches to the
+that it fits in a URL path. A service MUST generate each token with a cryptographically secure random
+generator, with at least 128 bits of entropy. A token authorizes `logout` and whatever the service attaches to the
 account, such as [hosting](#hosting). It does not authorize `credentials` or `delete`, which need a
 key proof.
 
