@@ -2,10 +2,11 @@
 // Check the BSIP test vectors in this directory with Node built-ins only, independently of pkc-js:
 // test keys and addresses, the CBOR signing bytes and Ed25519 signatures (BSIP-2, BSIP-4), comment
 // CIDs (BSIP-2), the ed25519-aes-gcm encryption of a challenge request (BSIP-4), and the author wallet
-// proofs (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt). The `pkcJs`
-// fields record what pkc-js returned when the vectors were generated and are not re-checked here.
+// proofs (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt), and the Bitsocial
+// account derivation, encrypted key and key proof (BSIP-26). The `pkcJs` fields record what pkc-js
+// returned when the vectors were generated and are not re-checked here.
 //
-// Usage: node assets/verify-vectors.mjs
+// Usage: node assets/verify-vectors.mjs (Node 24.7 or later also checks BSIP-26's Argon2id step)
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -460,6 +461,78 @@ for (const v of walletVectors.cases) {
   const authorKeyAddress = (v.authorKey === 'other' ? walletVectors.otherKey : walletVectors.authorKey).address;
   check(`wallet proof ${v.name}: ${v.outcome}`, classifyWalletEntry(v.entry, authorKeyAddress, v.verifierTime) === v.outcome);
 }
+
+// --- BSIP-26 non-custodial email accounts ---
+
+// crypto.argon2Sync exists from Node 24.7; on older Node the Argon2id step is skipped and the rest is
+// checked from the recorded master key.
+const accounts = load('./bsip-26/account-vectors.json');
+const unpadded = (base64) => !base64.includes('=');
+let argon2Skipped = false;
+const normalizeEmail = (email) => email.normalize('NFC').trim().toLowerCase().normalize('NFC');
+const validEmail = (email) =>
+  Buffer.byteLength(email, 'utf8') <= 254 && !/[\p{White_Space}\p{Cc}\uFEFF]/u.test(email) && email.lastIndexOf('@') > 0 && email.lastIndexOf('@') < email.length - 1;
+for (const n of accounts.emailNormalization) {
+  const label = `account email ${JSON.stringify(n.input)}`;
+  check(`${label}: normalized`, normalizeEmail(n.input) === n.email);
+  check(`${label}: normalized form is stable`, normalizeEmail(n.email) === n.email);
+  check(`${label}: validity`, validEmail(n.email) === (n.valid !== false));
+}
+for (const v of accounts.cases) {
+  const label = `account ${v.name}`;
+  const email = normalizeEmail(v.emailInput);
+  check(`${label}: normalized email`, email === v.email);
+  const password = Buffer.from(v.passwordInput.normalize('NFC'), 'utf8');
+  check(`${label}: NFC password`, hex(password) === v.passwordNfcHex);
+  const salt = Buffer.from(`bitsocial-account-v1:${email}`, 'utf8');
+  check(`${label}: salt`, hex(salt) === v.saltHex);
+  if (typeof crypto.argon2Sync === 'function') {
+    const { memoryKiB, iterations, parallelism, tagLength } = accounts.argon2id;
+    const master = crypto.argon2Sync('argon2id', { message: password, nonce: salt, memory: memoryKiB, passes: iterations, parallelism, tagLength });
+    check(`${label}: Argon2id master key`, hex(master) === v.masterKeyHex);
+  } else argon2Skipped = true;
+  const master = fromHex(v.masterKeyHex);
+  const hkdf = (info) => Buffer.from(crypto.hkdfSync('sha256', master, Buffer.alloc(32), Buffer.from(info, 'utf8'), 32));
+  const authSecret = hkdf('bitsocial-account-v1:auth');
+  const wrapKey = hkdf('bitsocial-account-v1:key-wrap');
+  check(`${label}: authSecret`, authSecret.toString('base64url') === v.authSecret);
+  check(`${label}: wrap key`, hex(wrapKey) === v.wrapKeyHex);
+  const seed = Buffer.from(v.accountPrivateKey, 'base64');
+  check(`${label}: account key encoding`, seed.length === 32 && unpadded(v.accountPrivateKey) && unpadded(v.accountPublicKey));
+  const pub = ed25519PublicKey(seed);
+  check(`${label}: account public key`, pub.toString('base64').replace(/=+$/, '') === v.accountPublicKey);
+  check(`${label}: account address`, base58btc(peerIdBytes(pub)) === v.accountAddress);
+  const { encryptedKey } = v;
+  check(`${label}: encryptedKey members`, JSON.stringify(Object.keys(encryptedKey)) === '["v","iv","ciphertext"]' && encryptedKey.v === 1);
+  const iv = Buffer.from(encryptedKey.iv, 'base64url');
+  check(`${label}: iv`, hex(iv) === v.ivHex);
+  const cipher = crypto.createCipheriv('aes-256-gcm', wrapKey, iv);
+  const sealed = Buffer.concat([cipher.update(seed), cipher.final(), cipher.getAuthTag()]);
+  check(`${label}: ciphertext`, sealed.toString('base64url') === encryptedKey.ciphertext);
+  const open = (key, data) => {
+    try {
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+      decipher.setAuthTag(data.subarray(-16));
+      return Buffer.concat([decipher.update(data.subarray(0, -16)), decipher.final()]);
+    } catch {
+      return undefined;
+    }
+  };
+  check(`${label}: decrypts to the account key`, open(wrapKey, sealed)?.equals(seed) === true);
+  const tampered = Buffer.from(sealed);
+  tampered[0] ^= 1;
+  check(`${label}: tampered ciphertext rejected`, open(wrapKey, tampered) === undefined);
+  check(`${label}: other wrap key rejected`, open(hkdf('bitsocial-account-v1:auth'), sealed) === undefined);
+  const p = v.keyProof;
+  const message = `bitsocial-account-v1\naction: ${p.action}\nservice: ${p.service}\nchallenge: ${p.challenge}`;
+  check(`${label}: key proof message`, message === p.message);
+  check(`${label}: key proof public key`, p.publicKey === v.accountPublicKey && unpadded(p.signature));
+  const signature = Buffer.from(p.signature, 'base64');
+  check(`${label}: key proof signature`, ed25519Verify(Buffer.from(message, 'utf8'), signature, pub));
+  check(`${label}: key proof bound to its action`, !ed25519Verify(Buffer.from(message.replace(`action: ${p.action}`, 'action: delete'), 'utf8'), signature, pub));
+  check(`${label}: key proof bound to its service`, !ed25519Verify(Buffer.from(message.replace(p.service, 'https://other.example'), 'utf8'), signature, pub));
+}
+if (argon2Skipped) console.warn(`Skipped the BSIP-26 Argon2id checks: Node ${process.version} has no crypto.argon2Sync (Node 24.7 or later).`);
 
 if (failures.length) {
   console.error(`${failures.length} of ${checks} vector checks failed:\n  ${failures.join('\n  ')}`);
