@@ -133,6 +133,10 @@ The app derives the auth secret and the wrapping key from the email and the pass
       U+FEFF, the set ECMAScript's `String.prototype.trim` removes.
    3. Lowercase with the Unicode default case conversion, full mappings, independent of locale, as
       ECMAScript's `String.prototype.toLowerCase` does.
+   4. NFC again, because lowercasing can leave a string that is not in NFC: `T` followed by U+0308
+      lowercases to `t` followed by U+0308, whose NFC form is U+1E97.
+
+   An email is in normalized form when these steps leave it unchanged.
 
    The result is the **normalized email**. It MUST be at most 254 UTF-8 bytes, MUST contain no
    whitespace or control characters, and MUST contain `@` with at least one code point before its
@@ -327,8 +331,12 @@ Creates an account for the email, bound to the key that signed `keyProof` (actio
 - A service that verifies email addresses instead answers `202 { "verification": "email" }` and
   sends the user a link of its own. Until the user follows it, `login` answers
   `403 email_unverified`. The app tells the user to check their email; the account key is already on
-  the device, so the app does not need to wait for the link to use it. A service MAY hold several
-  unverified sign-ups for one email. The first whose link is followed becomes the account, and the
+  the device, so the app does not need to wait for the link to use it, but it MUST tell the user that
+  the account does not exist until the link is followed, and SHOULD NOT start a sign-up with a new
+  key for an email while the device holds a key from an unverified one: it offers to send the link
+  again instead, by repeating `signup` with the same key, which replaces the unverified sign-up of
+  that email and key. A service MAY hold several unverified sign-ups for one email, with different
+  keys. The first whose link is followed becomes the account, and the
   service MUST then delete the others for that email and for that key. A service SHOULD delete an
   unverified sign-up whose link was not followed within 24 hours.
 
@@ -345,6 +353,11 @@ Checks the auth secret for the email and returns a new token and the encrypted a
 
 The app decrypts the key with the wrapping key it derived from the same email and password, and
 from then on signs as the account address.
+
+If the device already holds a key for that email at that service and `login` returns a different
+key, the app MUST NOT replace the key on the device silently. It MUST tell the user that the account
+is bound to another key, and MUST keep the earlier key available for export. This happens when the
+user signed up more than once before verifying the email and followed the link of another sign-up.
 
 ```mermaid
 sequenceDiagram
@@ -580,7 +593,7 @@ const enc = new TextEncoder();
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 async function deriveAccountSecrets(email, password, argon2id) {
-  const normalized = email.normalize('NFC').trim().toLowerCase();
+  const normalized = email.normalize('NFC').trim().toLowerCase().normalize('NFC');
   const master = await argon2id({
     password: enc.encode(password.normalize('NFC')),
     salt: enc.encode(`bitsocial-account-v1:${normalized}`),
@@ -624,7 +637,9 @@ async function deriveAccountSecrets(email, password, argon2id) {
   own quotas limit this. Sign-up answers `email_taken`, so it reveals whether an email has an
   account; `login` does not. A service that does not verify emails lets anyone register an address
   they do not own, which blocks its owner from signing up there with it. At a service that verifies,
-  an unverified sign-up blocks nobody. Services SHOULD verify
+  an unverified sign-up blocks nobody. The cost is that a user who signs up twice before verifying,
+  with two keys, keeps only the key whose link they follow as the account's key; the other key still
+  works, but logging in no longer restores it ([`login`](#login)). Services SHOULD verify
   email addresses.
 - **Privacy and metadata exposure.** The service links an email address, often tied to a real name,
   to the account address, which is the user's public author identity, and sees the addresses and

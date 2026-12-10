@@ -469,9 +469,15 @@ for (const v of walletVectors.cases) {
 const accounts = load('./bsip-26/account-vectors.json');
 const unpadded = (base64) => !base64.includes('=');
 let argon2Skipped = false;
+const normalizeEmail = (email) => email.normalize('NFC').trim().toLowerCase().normalize('NFC');
+for (const n of accounts.emailNormalization) {
+  const label = `account email ${JSON.stringify(n.input)}`;
+  check(`${label}: normalized`, normalizeEmail(n.input) === n.email);
+  check(`${label}: normalized form is stable`, normalizeEmail(n.email) === n.email);
+}
 for (const v of accounts.cases) {
   const label = `account ${v.name}`;
-  const email = v.emailInput.normalize('NFC').trim().toLowerCase();
+  const email = normalizeEmail(v.emailInput);
   check(`${label}: normalized email`, email === v.email);
   const password = Buffer.from(v.passwordInput.normalize('NFC'), 'utf8');
   check(`${label}: NFC password`, hex(password) === v.passwordNfcHex);

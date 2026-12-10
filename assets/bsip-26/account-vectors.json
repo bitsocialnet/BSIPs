@@ -11,6 +11,11 @@
     "tagLength": 32,
     "version": 19
   },
+  "emailNormalization": [
+    { "input": "T\u0308@x.de", "email": "\u1e97@x.de" },
+    { "input": "\u1e97@x.de", "email": "\u1e97@x.de" },
+    { "input": "\ufeff A\u030a@Example.SE\u00a0", "email": "\u00e5@example.se" }
+  ],
   "cases": [
     {
       "name": "ascii",
