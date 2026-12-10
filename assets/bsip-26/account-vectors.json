@@ -33,11 +33,11 @@
       },
       "keyProof": {
         "action": "signup",
-        "service": "https://accounts.example",
+        "service": "https://accounts.example/bitsocial-account/v1",
         "challenge": "test-challenge-ascii",
-        "message": "bitsocial-account-v1\naction: signup\nservice: https://accounts.example\nchallenge: test-challenge-ascii",
+        "message": "bitsocial-account-v1\naction: signup\nservice: https://accounts.example/bitsocial-account/v1\nchallenge: test-challenge-ascii",
         "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
-        "signature": "0NC/7h2f5X7sWCQmcxPN2hlhWb9EynGsK2f/MopiS4HDOjHimxPRpaon/iLTh8Euy/vkAFkiU+rzQtfaT9niBQ"
+        "signature": "HrkvFFqGmCLn8/Z/MlLeiI5Z6aFOtLvow+oVQk/1Z5E+eR+WOZA6FAaFv3sYEQt/M06j3yJNfRS/xqtuGaSyBA"
       }
     },
     {
@@ -61,11 +61,11 @@
       },
       "keyProof": {
         "action": "signup",
-        "service": "https://accounts.example",
+        "service": "https://accounts.example/bitsocial-account/v1",
         "challenge": "test-challenge-unicode",
-        "message": "bitsocial-account-v1\naction: signup\nservice: https://accounts.example\nchallenge: test-challenge-unicode",
+        "message": "bitsocial-account-v1\naction: signup\nservice: https://accounts.example/bitsocial-account/v1\nchallenge: test-challenge-unicode",
         "publicKey": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E",
-        "signature": "mRqOghLGJ/D2m0RXPyKMj9KGvzXzlPQQM8p+6+GH8ybi47rx4UKftDUHl1mWdSBka7ixvae4zJNhFKqoAiKzAg"
+        "signature": "fzm5AzwKG0hznsNCmoPomJLnhIZRqfSHrVIny6qGcMH2VzzdJ4YhQCf7yk9e8W/YF7+wu0OCtAK42W5Jj4xaCA"
       }
     }
   ]

@@ -204,8 +204,10 @@ challenge: <challenge>
 The lines are joined by a single line feed (U+000A), with no trailing line feed.
 
 - `action` is the name of the endpoint the proof is for: `signup`, `credentials`, or `delete`.
-- `service` is the origin of the service's `api` URL ([Finding a service](#finding-a-service)),
-  serialized as the WHATWG URL standard serializes an origin, for example `https://accounts.example`.
+- `service` is the service's `api` URL, character for character as the discovery document gives it
+  ([Finding a service](#finding-a-service)), for example
+  `https://accounts.example/bitsocial-account/v1`. Two services on one host have different `api`
+  URLs, so a proof for one does not verify at the other.
 - `challenge` is the challenge exactly as the service issued it.
 
 The proof is sent as:
@@ -214,17 +216,17 @@ The proof is sent as:
 {
   "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
   "challenge": "test-challenge-ascii",
-  "signature": "0NC/7h2f5X7sWCQmcxPN2hlhWb9EynGsK2f/MopiS4HDOjHimxPRpaon/iLTh8Euy/vkAFkiU+rzQtfaT9niBQ"
+  "signature": "HrkvFFqGmCLn8/Z/MlLeiI5Z6aFOtLvow+oVQk/1Z5E+eR+WOZA6FAaFv3sYEQt/M06j3yJNfRS/xqtuGaSyBA"
 }
 ```
 
 `publicKey` (32 bytes) and `signature` (64 bytes) are base64 in the standard alphabet without `=`
 padding, as in [BSIP-2](./bsip-2.md#signatures). This example signs `action: signup` with `service:
-https://accounts.example`.
+https://accounts.example/bitsocial-account/v1`.
 
 A service MUST accept a key proof only if the challenge is one it issued, has not expired, and has
-not been presented before, and if the signature verifies over the message built with its own origin
-and the action of the endpoint that received it. A challenge is spent by the first request that
+not been presented before, and if the signature verifies over the message built with its own `api`
+URL and the action of the endpoint that received it. A challenge is spent by the first request that
 presents it, whatever the outcome, and the service MUST spend it atomically so that two concurrent
 requests cannot both use it.
 
@@ -243,8 +245,9 @@ A service is named by a host name, for example `accounts.example`. The app fetch
 ```
 
 - `v` (REQUIRED): the number `1`.
-- `api` (REQUIRED): an `https:` URL with no query or fragment. Each endpoint is at `api` followed by
-  `/` and the endpoint's name. Its origin is the `service` of every key proof.
+- `api` (REQUIRED): an `https:` URL with no query or fragment that does not end with `/`. Each
+  endpoint is at `api` followed by `/` and the endpoint's name. The URL, as written here, is the
+  `service` of every key proof.
 - `node` (OPTIONAL): a `wss:` URL with no path, query, or fragment, of a [BSIP-17](./bsip-17.md) node
   that accepts the account's token as its auth key ([Hosting](#hosting)).
 - `antispam` (OPTIONAL): what the service requires at sign-up ([`signup`](#signup)).
@@ -317,13 +320,17 @@ Creates an account for the email, bound to the key that signed `keyProof` (actio
   service rejects a missing or failed check with `403 antispam_failed`. An app that does not support
   the service's type cannot sign up there and SHOULD say so.
 - The service answers `409 email_taken` if the email has an account and `409 key_taken` if the key
-  has one.
+  has one. An account whose email is not verified yet does not count for either: it MUST NOT block a
+  later sign-up with the same email or the same key.
 - On success the service stores the email, the hash of the auth secret, the encrypted account key,
   and the public key, and answers `200 { "token": "<token>" }`.
 - A service that verifies email addresses instead answers `202 { "verification": "email" }` and
   sends the user a link of its own. Until the user follows it, `login` answers
   `403 email_unverified`. The app tells the user to check their email; the account key is already on
-  the device, so the app does not need to wait for the link to use it.
+  the device, so the app does not need to wait for the link to use it. A service MAY hold several
+  unverified sign-ups for one email. The first whose link is followed becomes the account, and the
+  service MUST then delete the others for that email and for that key. A service SHOULD delete an
+  unverified sign-up whose link was not followed within 24 hours.
 
 #### `login`
 
@@ -605,8 +612,10 @@ async function deriveAccountSecrets(email, password, argon2id) {
   the service attaches to the account, such as control of hosted communities on the node, but not
   the key, and it cannot change credentials or delete the account. BSIP-17 carries the token in the
   connection URL, so nodes and proxies SHOULD NOT log request paths.
-- **Key proof replay.** A proof names one action, one service origin, and one single-use challenge,
-  so it cannot be replayed at another endpoint, at another service, or twice. The message is UTF-8
+- **Key proof replay.** A proof names one action, one service by its `api` URL, and one single-use
+  challenge, so it cannot be replayed at another endpoint, at another service, or twice. It does not
+  cover the request body: the only party that accepts the proof is the service that issued the
+  challenge, which receives the body in the same request. The message is UTF-8
   text beginning with `bitsocial-account-v1`. A signed publication is a CBOR map
   ([BSIP-2](./bsip-2.md#signatures)), whose first byte is in `0xA0`–`0xBF`, so a key proof cannot be
   read as a publication or the reverse.
@@ -614,7 +623,8 @@ async function deriveAccountSecrets(email, password, argon2id) {
   one claim resources. `antispam`, rate limits, one account per email and per key, and the service's
   own quotas limit this. Sign-up answers `email_taken`, so it reveals whether an email has an
   account; `login` does not. A service that does not verify emails lets anyone register an address
-  they do not own, which blocks its owner from signing up there with it. Services SHOULD verify
+  they do not own, which blocks its owner from signing up there with it. At a service that verifies,
+  an unverified sign-up blocks nobody. Services SHOULD verify
   email addresses.
 - **Privacy and metadata exposure.** The service links an email address, often tied to a real name,
   to the account address, which is the user's public author identity, and sees the addresses and
