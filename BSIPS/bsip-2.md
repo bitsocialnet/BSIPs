@@ -399,6 +399,9 @@ pkc-js counted in UTF-16 code units. The limits are now in UTF-8 bytes, as for e
 BSIPs ([BSIP-1](./bsip-1.md#what-belongs-in-a-successful-bsip)). One UTF-16 code unit is at most 3
 UTF-8 bytes, so the byte limits are three times the old numbers, and every value valid under the old
 limits stays valid. Readers check these limits, so a lower limit would make published comments invalid.
+The other direction does not hold until readers update: a reader that still applies the old limits
+rejects a comment whose value is valid now but longer than 2000 or 1000 UTF-16 code units. An author
+who needs every reader to accept a comment keeps these values within the old limits until then.
 
 ## Security Considerations
 
