@@ -338,15 +338,18 @@ Creates an account for the email, bound to the key that signed `keyProof` (actio
 
 A service that verifies email addresses holds a `signup`, or a `credentials` request that changes
 the email, as **pending**: it answers `202 { "verification": "email" }` and sends a code to the
-email address. The code is 6 to 64 characters from `A`–`Z`, `a`–`z`, and `0`–`9`, and belongs to
-that one pending request. The user enters the code in the app, which sends `verify` with the same
+email address. The code is 8 to 64 characters from `A`–`Z`, `a`–`z`, and `0`–`9`, and belongs to
+that one pending request. A service MUST generate each code with a cryptographically secure random
+generator, with at least 40 bits of entropy, for example 8 characters from a 32-character alphabet:
+anyone can start a pending request for any email, so the code is all that stands between a third
+party and the address. The user enters the code in the app, which sends `verify` with the same
 `email` and `authSecret` as the pending request.
 
 - The service completes the pending request for that email whose auth secret and code both match,
   and answers `200 { "token": "<token>" }`: it creates the account, or applies the credentials
   change and revokes every earlier token of the account.
 - Anything else answers `401 invalid_code`. A service MUST discard a pending request after at most
-  10 wrong codes, and SHOULD discard one that is not completed within 24 hours.
+  10 wrong codes; a request that replaces it starts with a new code, and SHOULD discard one that is not completed within 24 hours.
 - A pending request MUST NOT be completed in any other way. An email MAY carry a link that hands the
   code to the app, but following a link alone completes nothing: whoever completes a request has to
   hold both the code, which proves the address, and the auth secret, which proves they made the
@@ -462,6 +465,9 @@ key proof.
 - `login` and `verify` each issue a new token, as do `signup` and `credentials` when they answer
   `200`. A `202` answer issues no token and revokes nothing. `logout` revokes the token presented. A
   credentials change revokes all of the account's tokens when it takes effect, and so does `delete`.
+- A disabled account gets no token from any endpoint. Disabling an account revokes its tokens, and
+  `credentials` and `verify` answer `403 account_disabled` for it, as `login` does, once the key
+  proof or the auth secret and code checked out.
 - An app MUST send a token only to the service's `api` and `node`, and SHOULD store it as it stores
   the account key.
 
@@ -493,6 +499,8 @@ creates, on the node named by `node`.
   account, including one issued on another device or after `credentials`, MUST give the same access
   to all of the account's communities. Quotas and which communities an account may create are the
   service's policy.
+- BSIP-17 checks an auth key only when a connection opens. When a token is revoked, the node MUST
+  close every connection that was opened with it and refuse it afterwards.
 - **Profile.** The app creates the profile on the node as a delegated community
   ([BSIP-11](./bsip-11.md)) with `anchor: { publicKey: <account address> }`, configured as
   [BSIP-14](./bsip-14.md) specifies. The node generates the minter key. The app signs the anchor
