@@ -107,8 +107,11 @@ A community MUST NOT publish a rule set in which:
 - a `src` is empty;
 - a `src` or `dst` is not well-formed. JSON can spell a lone surrogate as an escape such as `\ud800`;
 - a `dst` contains a `src` ([Matching](#matching)) of the same rule set, or of another wordfilter
-  challenge whose field set shares a field path with this one. Such rules never settle: the
-  replacement is itself filtered, so no text containing the word can pass.
+  challenge whose field set shares a field path with this one. This forbids every rule set in which a
+  replacement can be filtered again. Some of them settle, such as `cloud → butt` with `butt → bum`,
+  but the ones that loop forever on any text containing a word are among them, a `dst` that contains
+  its own `src` or a chain of rules that leads back to its start, and the simple ban is easy to
+  check when settings are saved. A chain can always be written as one rule: `cloud → bum`.
 
 A community SHOULD NOT publish two rules whose `src` values match each other, of which the second never
 applies. A community MAY limit the length of `src` and `dst`.
@@ -231,7 +234,7 @@ them. A client MUST NOT fail to load or display a community because of its wordf
 skipped challenge costs the filter, not the board: the worst that follows is a rejection.
 
 A client is not required to check the other rules of [Rules](#rules). In particular it does not need
-to look for a `dst` containing a `src`: the [limits](#limits) stop the loop such rules cause.
+to look for a `dst` containing a `src`: the [limits](#limits) stop any loop such rules cause.
 
 A client applies the rules whatever the challenge's `exclude`
 ([BSIP-3](./bsip-3.md#anti-spam-configuration)) says. A client cannot always tell whether an exclude
@@ -391,7 +394,7 @@ pass, and it is large enough that a community does not run into it.
 **No loop check on clients.** The community must not publish a `dst` that contains a `src`, and an
 implementation can check that when its settings are saved, for one challenge and across challenges. A
 client that also checked would gain nothing: the limits bound its work whatever the rules are, and a
-community that breaks the rule has made only its own board unusable.
+community that breaks the rule puts only its own board at risk.
 
 **Clients ignore `exclude`, the community does not.** An excluded author skips the challenge, as for
 every challenge ([BSIP-3](./bsip-3.md#anti-spam-configuration)), so a community can let its moderators
@@ -409,7 +412,7 @@ carry an ill-formed string.
 
 **A pinned Unicode version.** Simple foldings are added in new Unicode versions, so two
 implementations on different versions can disagree on whether a text contains a `src`. Naming one
-version gives them something to agree on. 16.0 is the version of Node.js 22.
+version gives them something to agree on.
 
 **Showing the filtered text is not required.** Some clients publish without a person reviewing each
 publication, for example a bot that posts on a schedule. Requiring that the author see the text would
@@ -453,6 +456,8 @@ const utf8Length = (text) => {
 };
 
 function applyWordfilters(text, rules, maxPasses = 32, maxLength = 80_000, maxReplacements = 250_000) {
+    // An absent field passes through, as it passes the community check.
+    if (typeof text !== "string") return text;
     if (!isWellFormed(text) || !rules.every(({ src, dst }) => isWellFormed(src) && isWellFormed(dst))) {
         throw new Error("wordfilter text and rules must be well-formed Unicode");
     }
@@ -463,23 +468,25 @@ function applyWordfilters(text, rules, maxPasses = 32, maxLength = 80_000, maxRe
     }));
     // The text changes only by replacements, so adding each one's difference keeps the count exact.
     let bytes = utf8Length(text);
-    let replacementsLeft = maxReplacements;
+    // Counted up: a budget of Infinity is never used up, so counting down from it could not detect
+    // a pass with no replacement.
+    let replacements = 0;
     let out = text;
     for (let pass = 0; pass < maxPasses; pass++) {
-        const before = replacementsLeft;
+        const before = replacements;
         out = compiled.reduce(
             (acc, { pattern, dst, dstBytes }) =>
                 // A function, not a string: a string replacement would read `$&` in dst.
                 acc.replace(pattern, (match) => {
                     bytes += dstBytes - utf8Length(match);
                     if (bytes > maxLength) throw new Error("wordfilter output exceeded the maximum length");
-                    if (--replacementsLeft < 0) throw new Error("wordfilter rules made too many replacements");
+                    if (++replacements > maxReplacements) throw new Error("wordfilter rules made too many replacements");
                     return dst;
                 }),
             out
         );
         // No replacement in a whole pass, so no src is left. An unchanged text would not prove that.
-        if (replacementsLeft === before) return out;
+        if (replacements === before) return out;
     }
     throw new Error("wordfilter rules did not stabilize");
 }
