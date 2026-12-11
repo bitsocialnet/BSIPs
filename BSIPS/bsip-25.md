@@ -135,8 +135,12 @@ publication, under the key that carries it in the request
 names the publication type, and the rest is the path inside the publication as it is on the wire.
 
 To resolve a path, start at the publication map and, for each segment in order, take the member of the
-current value with that name. When the current value is not an object, or has no such member, the
-path is **absent**. The path's value is what remains after the last segment.
+current value with that name. In a JSON array, a segment that is an index written in decimal without
+leading zeros (`0`, `1`, ...) takes the element at that index, so `comment.flairs.1.text` is the `text`
+of the second flair. When the current value is not a JSON object or array, or has no such member or
+element, the path is **absent**. Only the members of the JSON value count, never ones a language adds
+to it, such as an array's length. The path's value is what remains after the last segment. A path
+names one element, so filtering every element of an array takes one path per index.
 
 A path whose first segment is not the type of the request's publication is absent on that request:
 `commentEdit.content` never sees a new comment, and `comment.content` never sees an edit. This BSIP
