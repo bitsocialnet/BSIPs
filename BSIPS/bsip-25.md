@@ -107,11 +107,14 @@ A community MUST NOT publish a rule set in which:
 - a `src` is empty;
 - a `src` or `dst` is not well-formed. JSON can spell a lone surrogate as an escape such as `\ud800`;
 - a `dst` contains a `src` ([Matching](#matching)) of the same rule set, or of another wordfilter
-  challenge whose field set shares a field path with this one. This forbids every rule set in which a
-  replacement can be filtered again. Some of them settle, such as `cloud → butt` with `butt → bum`,
-  but the ones that loop forever on any text containing a word are among them, a `dst` that contains
-  its own `src` or a chain of rules that leads back to its start, and the simple ban is easy to
-  check when settings are saved. A chain can always be written as one rule: `cloud → bum`.
+  challenge whose field set shares a field path with this one. Some of the rule sets this forbids
+  settle, such as `cloud → butt` with `butt → bum`, but it covers every rule set that loops on any
+  text containing a word, a `dst` that contains its own `src` or a chain of rules that leads back
+  to its start, and it is easy to check when settings are saved. It does not cover a replacement
+  that forms a `src` together with the text around it, which the [limits](#limits) handle. A
+  community can often replace a chain with one rule, such as `cloud → bum`, though not always with
+  the same result: with `a → bb` and `bb → c`, `aba` becomes `ccb`, and with `a → c` alone it
+  becomes `cbc`.
 
 A community SHOULD NOT publish two rules whose `src` values match each other, of which the second never
 applies. A community MAY limit the length of `src` and `dst`.
