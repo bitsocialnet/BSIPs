@@ -536,10 +536,15 @@ filtered word; the community's other challenges and its own messages may say mor
 **Resource cost.** The community check scans each configured field once per rule: at most 256 scans of
 a publication of at most 40,000 bytes ([BSIP-4](./bsip-4.md#publication-acceptance)), a few
 milliseconds. Settings validation compares rules pairwise across challenges, at most 256² comparisons,
-when settings are saved. On the client, a hostile community can make each publish attempt run the loop
-to its limits. Measured with the reference implementation, the worst case is about 20 ms of replacing
-plus about 65 ms for 256 rules to scan 80,000 bytes of text 32 times. The work happens only when an author
-publishes. A client that only reads a community never runs the rules.
+when settings are saved. On the client, a hostile community can make each call run the loop to its
+limits. Measured with the reference implementation, the worst case for one call is about 20 ms of
+replacing plus about 65 ms for 256 rules to scan 80,000 bytes of text 32 times. The limits apply per
+call, and a publish attempt makes one call for each string the client publishes at a configured path
+([Combining challenges](#combining-challenges)), so its worst case is that cost times the number of
+those strings. The community chooses which paths are filtered, but only the client decides which
+strings the publication carries, so a community cannot raise the number of calls beyond the handful of
+text fields an author fills in. The work happens only when an author publishes. A client that only reads
+a community never runs the rules.
 
 ## Copyright
 
