@@ -116,9 +116,14 @@ A community MUST NOT publish a rule set in which:
   the same result: with `a → bb` and `bb → c`, `aba` becomes `ccb`, and with `a → c` alone it
   becomes `cbc`.
 
-A community SHOULD NOT publish two rules whose `src` values match each other. The second applies only
-to an occurrence that a replacement of the first forms with the text around it, as `ab → a` then
-`ab → x` turn `abb` into `ab` and then `x`, which is rarely what the community meant. A community MAY limit the length of `src` and `dst`.
+A community SHOULD NOT publish two rules whose `src` values match each other and that a client
+combines for the same field ([Combining challenges](#combining-challenges)), whether in one rule set
+or in two challenges whose field sets share a path. The second applies only to an occurrence that a
+replacement of the first forms with the text around it, as `ab → a` then `ab → x` turn `abb` into
+`ab` and then `x`, which is rarely what the community meant. Rules for different fields never meet,
+so the same `src` in each is fine.
+
+A community MAY limit the length of `src` and `dst`.
 
 The rules of all the community's wordfilter challenges together MUST NOT number more than 256. The
 limit is on the total because a client combines every challenge's rules
@@ -156,6 +161,12 @@ sit under a member with the same name as its type.
 
 The value of `wordfilter/v1/fieldNames` is a JSON array of field paths. A community MUST NOT publish a
 value that is not a JSON array of non-empty strings.
+
+A community SHOULD name only fields that hold text a person writes. A client filters whatever string
+a path names, so a path to a field that refers to something else, such as `comment.quotedCids.0` or
+`comment.link`, lets a rule change what the publication refers to: a rule that turns one CID into
+another makes the reply quote a different comment
+([Security Considerations](#security-considerations)).
 
 ### Default field set
 
@@ -509,7 +520,10 @@ to the spelling pass. A community SHOULD NOT rely on a wordfilter to keep a word
 **The author signs text they did not type.** A community can publish rules that change the meaning of
 what an author writes, for example one that deletes `not`. The signed record carries the replaced text
 under the author's key. This is why a client should show the filtered text before it publishes, and
-why it never re-signs after a rejection without asking.
+why it never re-signs after a rejection without asking. The same goes for a field that refers to
+something else: a community that names `comment.quotedCids.0` can swap one CID for another, and the
+signed reply then quotes a comment the author did not choose. A client that shows the author the
+filtered publication, references included, lets them see this and decline.
 
 **Abuse and spam.** A wordfilter challenge is not an anti-spam measure: it accepts every publication
 that contains no filtered word. A hostile author can make the community check fail only for their own
