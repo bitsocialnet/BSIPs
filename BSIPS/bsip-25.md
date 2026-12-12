@@ -116,8 +116,9 @@ A community MUST NOT publish a rule set in which:
   the same result: with `a → bb` and `bb → c`, `aba` becomes `ccb`, and with `a → c` alone it
   becomes `cbc`.
 
-A community SHOULD NOT publish two rules whose `src` values match each other, of which the second never
-applies. A community MAY limit the length of `src` and `dst`.
+A community SHOULD NOT publish two rules whose `src` values match each other. The second applies only
+to an occurrence that a replacement of the first forms with the text around it, as `ab → a` then
+`ab → x` turn `abb` into `ab` and then `x`, which is rarely what the community meant. A community MAY limit the length of `src` and `dst`.
 
 The rules of all the community's wordfilter challenges together MUST NOT number more than 256. The
 limit is on the total because a client combines every challenge's rules
