@@ -395,8 +395,9 @@ be absent on a comment signed before it became required
 ([BSIP-10](./bsip-10.md#backwards-compatibility)).
 
 `link`, a gallery item's `url` and `alt` were once limited to 2000, 2000 and 1000 characters, which
-pkc-js counted in UTF-16 code units. The limits are now in UTF-8 bytes, as for every length in the
-BSIPs ([BSIP-1](./bsip-1.md#what-belongs-in-a-successful-bsip)). One UTF-16 code unit is at most 3
+pkc-js counted in UTF-16 code units. The limits are now in UTF-8 bytes, the unit
+[BSIP-1](./bsip-1.md#what-belongs-in-a-successful-bsip) sets for strings that are not counted as
+characters a person sees. One UTF-16 code unit is at most 3
 UTF-8 bytes, so the byte limits are three times the old numbers, and every value valid under the old
 limits stays valid. Readers check these limits, so a lower limit would make published comments invalid.
 The other direction does not hold until readers update: a reader that still applies the old limits

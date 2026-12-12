@@ -631,7 +631,9 @@ re-sign filter to 4,096 entries each.
 
 ### Implementation status
 
-Everything above is implemented in `@bitsocial/pubsub-voting` 0.7.11. Its consumers are 5chan, whose
+Everything above is implemented in `@bitsocial/pubsub-voting` 0.7.11, except that 0.7.11 counts the
+253-byte limit on a vote entry's `community.name` in UTF-16 code units
+([pubsub-voting issue #79](https://github.com/bitsocialnet/pubsub-voting/issues/79)). Its consumers are 5chan, whose
 directory contests are in a test deployment, and bitsocial-seeder. 5chan's manifest uses a
 single-leaf `erc5192-min-balance` gate on Base Sepolia (chain 84532) with 1,800-block buckets and a
 720-bucket expiry, about one hour and thirty days. Composite gates and host-registered rule types are
@@ -758,7 +760,12 @@ Pubsub voting is new and changes no existing record or message. Within it:
   bytes, the unit [BSIP-1](./bsip-1.md#what-belongs-in-a-successful-bsip) sets for lengths and the one
   the reference implementation's message size cap assumes. ASCII names are unaffected. A non-ASCII name
   of at most 253 UTF-16 code units but more than 253 bytes was accepted by implementations that counted
-  `.length`, and is now invalid.
+  `.length`, and is now invalid. The change does not alter any criteria document, so it opens no new
+  topic, and until every peer counts bytes, peers on one topic disagree about such a bundle: an old peer
+  counts its votes and an updated one rejects it. It ships in the same order as a new rule type: release
+  implementations that count bytes, then upgrade clients and seeders. A client MUST NOT publish a bundle
+  whose `community.name` is longer than 253 bytes, so only a bundle written to exploit the gap is
+  disputed, and it needs a non-ASCII name of at least 64 characters.
 
 ## Reference Implementation
 
