@@ -349,7 +349,9 @@ earlier vote and expires strictly later than it.
 
 A verifier checks a bundle in this order, and the first failure decides the outcome:
 
-1. **Decode.** The block is well formed and satisfies [Bundles](#bundles). Failure: reject.
+1. **Decode.** The block is well formed and satisfies [Bundles](#bundles). Failure: reject, except
+   that a bundle whose only failure is a `community.name` longer than 253 bytes but at most 253 UTF-16
+   code units is ignored ([Backwards Compatibility](#backwards-compatibility)).
 2. **Signature.** `signature.type` is `"eip712"` and the recovered signer equals `address`. Failure:
    reject.
 3. **Constraints.** If `votes` is non-empty, it has at most `maxVotesPerAddress` entries and every
@@ -764,8 +766,13 @@ Pubsub voting is new and changes no existing record or message. Within it:
   topic, and until every peer counts bytes, peers on one topic disagree about such a bundle: an old peer
   counts its votes and an updated one rejects it. It ships in the same order as a new rule type: release
   implementations that count bytes, then upgrade clients and seeders. A client MUST NOT publish a bundle
-  whose `community.name` is longer than 253 bytes, so only a bundle written to exploit the gap is
-  disputed, and it needs a non-ASCII name of at least 64 characters.
+  whose `community.name` is longer than 253 bytes. Until clients upgrade, an old client can still
+  publish one in good faith; it takes a non-ASCII name of at least 64 characters. Such a bundle was valid
+  under the old count, so an updated peer ignores it rather than rejecting it
+  ([Validity](#validity)): it neither counts nor forwards it, and does not penalize an old peer for
+  relaying it. An updated peer keeps counting such bundles it accepted before upgrading until they
+  expire or are replaced, as with [name re-points](#security-considerations), and need not revalidate
+  them or clear its verdict cache.
 
 ## Reference Implementation
 
