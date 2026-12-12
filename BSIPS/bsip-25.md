@@ -533,20 +533,21 @@ publication.
 only the filtered publication. A rejection tells the author that some configured field contained some
 filtered word; the community's other challenges and its own messages may say more.
 
-**Resource cost.** The community check scans each configured field once per rule: at most 256 scans of
-a publication of at most 40,000 bytes ([BSIP-4](./bsip-4.md#publication-acceptance)), a few
-milliseconds. Settings validation compares rules pairwise across challenges, at most 256² comparisons,
-when settings are saved. On the client, a hostile community can make each call run the loop to its
-limits: 32 passes of 256 rules over up to 80,000 bytes, and up to 250,000 replacements. The time that
-takes depends on the engine and the device. One measurement with the reference implementation on Node.js
-took about 20 ms of replacing plus about 65 ms for 256 rules to scan 80,000 bytes of text 32 times;
-these figures are an example, not a bound. The limits apply per call, and a publish attempt makes one
-call for each string the client publishes at a configured path
-([Combining challenges](#combining-challenges)), so its cost is at most the cost of one call at its
-limits times the number of those strings. The community chooses which paths are filtered, but only the client decides which
-strings the publication carries, so a community cannot raise the number of calls beyond the handful of
-text fields an author fills in. The work happens only when an author publishes. A client that only reads
-a community never runs the rules.
+**Resource cost.** The community check scans each configured field once per rule: at most 256 scans of a
+publication of at most 40,000 bytes ([BSIP-4](./bsip-4.md#publication-acceptance)), a few milliseconds.
+Settings validation compares rules pairwise across challenges, at most 256² comparisons, when settings
+are saved. On the client, a hostile community can make each call run the loop to its limits: 32 passes
+of 256 rules, and up to 250,000 replacements. The 80,000-byte limit applies to the text after a
+replacement, so a scan covers at most 80,000 bytes or the author's own text, whichever is longer; only
+the author decides how long that is. The time a call takes depends on the engine and the device. One
+measurement with the reference implementation on Node.js took about 20 ms of replacing plus about 65 ms
+for 256 rules to scan 80,000 bytes of text 32 times; these figures are an example, not a bound. The
+limits apply per call, and a publish attempt makes one call for each string the client publishes at a
+configured path ([Combining challenges](#combining-challenges)), so its cost is at most the cost of one
+call at its limits times the number of those strings. The community chooses which paths are filtered,
+but only the client decides which strings the publication carries, so a community cannot raise the
+number of calls beyond the handful of text fields an author fills in. The work happens only when an
+author publishes. A client that only reads a community never runs the rules.
 
 ## Copyright
 
