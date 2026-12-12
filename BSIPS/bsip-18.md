@@ -275,7 +275,7 @@ A bundle in its logical form:
     base58btc without a multibase prefix. A verifier rejects a value that does not decode to a valid
     multihash. This is the community's identity in the contest.
   - `community.name`: OPTIONAL. The community's name ([BSIP-10](./bsip-10.md#names)), a claim checked
-    as in [Community names](#community-names). When present it MUST be 1 to 253 characters with at
+    as in [Community names](#community-names). When present it MUST be 1 to 253 bytes long, the DNS limit, with at
     least two `.`-separated labels, each non-empty and free of whitespace. When the vote carries no
     name the key is omitted; an empty string is invalid.
   - `vote`: an integer.
@@ -631,7 +631,9 @@ re-sign filter to 4,096 entries each.
 
 ### Implementation status
 
-Everything above is implemented in `@bitsocial/pubsub-voting` 0.7.11. Its consumers are 5chan, whose
+Everything above is implemented in `@bitsocial/pubsub-voting` 0.7.11, except that 0.7.11 counts the
+253-byte limit on a vote entry's `community.name` in UTF-16 code units
+([pubsub-voting issue #79](https://github.com/bitsocialnet/pubsub-voting/issues/79)). Its consumers are 5chan, whose
 directory contests are in a test deployment, and bitsocial-seeder. 5chan's manifest uses a
 single-leaf `erc5192-min-balance` gate on Base Sepolia (chain 84532) with 1,800-block buckets and a
 720-bucket expiry, about one hour and thirty days. Composite gates and host-registered rule types are
@@ -754,6 +756,13 @@ Pubsub voting is new and changes no existing record or message. Within it:
   version field to bump.
 - The bulk fetch key is additive. A peer that does not serve it answers NOT_FOUND or a protocol error,
   and requesters fall back to the per-contest key.
+- A vote entry's `community.name` was limited to 253 characters, with no unit named. It is now 253 UTF-8
+  bytes, the unit [BSIP-1](./bsip-1.md#what-belongs-in-a-successful-bsip) sets for lengths and the one
+  the reference implementation's message size cap assumes. ASCII names are unaffected. A non-ASCII name
+  of at most 253 UTF-16 code units but more than 253 bytes was accepted by implementations that counted
+  `.length`, and is now invalid. The change does not alter any criteria document, so it opens no new
+  topic. Clients and seeders all switch to counting bytes at the same time, so peers on one topic do
+  not disagree about such a bundle.
 
 ## Reference Implementation
 
