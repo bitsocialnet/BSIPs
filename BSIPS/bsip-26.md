@@ -640,17 +640,23 @@ Non-normative. Seedit's sign-in implements the prerelease described in
 service implementation is public yet. The test vectors are checked with Node built-ins by
 [`assets/verify-vectors.mjs`](../assets/verify-vectors.mjs).
 
-The derivation in a browser, with WebCrypto and any Argon2id implementation:
+The derivation in a browser, with WebCrypto and any Argon2id implementation. It leaves out the
+email's length and syntax checks:
 
 ```js
 const enc = new TextEncoder();
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-async function deriveAccountSecrets(email, password, argon2id) {
-  // Reject code points unassigned in Unicode 16.0 before this line (see Derivation).
+// `ranges` is the `ranges` array of assets/bsip-26/unicode-16.0-assigned.json. A code point passes
+// only if Unicode 16.0 assigns it and this runtime's own Unicode data knows it too.
+const supported = (text, ranges) => [...text].every((ch) =>
+  !/\p{Cn}/u.test(ch) && ranges.some(([first, last]) => ch.codePointAt(0) >= first && ch.codePointAt(0) <= last));
+
+async function deriveAccountSecrets(email, password, argon2id, ranges) {
   const normalized = email.normalize('NFC').trim().toLowerCase().normalize('NFC');
+  if (!supported(email, ranges) || !supported(normalized, ranges)) throw new Error('invalid email');
+  if (!supported(password, ranges)) throw new Error('invalid password');
   const master = await argon2id({
-    // Reject code points unassigned in Unicode 16.0 in the password as well.
     password: enc.encode(password.normalize('NFC')),
     salt: enc.encode(`bitsocial-account-v1:${normalized}`),
     memoryKiB: 65536, passes: 3, parallelism: 4, tagLength: 32,
