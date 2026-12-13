@@ -480,6 +480,11 @@ for (const n of accounts.emailNormalization) {
   check(`${label}: normalized form is stable`, normalizeEmail(n.email) === n.email);
   check(`${label}: validity`, validEmail(n.email) === (n.valid !== false));
 }
+for (const n of accounts.passwordNormalization) {
+  const label = `account password ${JSON.stringify(n.input)}`;
+  check(`${label}: validity`, assigned(n.input) === (n.valid !== false));
+  if (n.valid !== false) check(`${label}: NFC bytes`, hex(Buffer.from(n.input.normalize('NFC'), 'utf8')) === n.nfcHex);
+}
 for (const v of accounts.cases) {
   const label = `account ${v.name}`;
   const email = normalizeEmail(v.emailInput);

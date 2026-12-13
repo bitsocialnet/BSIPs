@@ -154,7 +154,9 @@ The app derives the auth secret and the wrapping key from the email and the pass
    `Cc`), or is U+FEFF, and MUST contain `@` with at least one code point before its
    last `@` and one after it. Apps and services MAY apply stricter syntax checks.
 2. **Encode the password** as the UTF-8 bytes of its NFC form. The password is not trimmed or
-   case-folded.
+   case-folded. NFC also uses the data of Unicode 16.0: the app MUST reject a password that contains
+   a code point not assigned in Unicode 16.0, or one its own Unicode data leaves unassigned, because
+   runtimes with different data would order or compose such code points differently.
 3. **Build the salt**: the UTF-8 bytes of `bitsocial-account-v1:` followed by the normalized email.
 4. **Derive the master key** with Argon2id ([RFC 9106](https://www.rfc-editor.org/rfc/rfc9106),
    version `0x13`) over the password bytes and the salt, with no secret value and no associated
@@ -648,6 +650,7 @@ async function deriveAccountSecrets(email, password, argon2id) {
   // Reject code points unassigned in Unicode 16.0 before this line (see Derivation).
   const normalized = email.normalize('NFC').trim().toLowerCase().normalize('NFC');
   const master = await argon2id({
+    // Reject code points unassigned in Unicode 16.0 in the password as well.
     password: enc.encode(password.normalize('NFC')),
     salt: enc.encode(`bitsocial-account-v1:${normalized}`),
     memoryKiB: 65536, passes: 3, parallelism: 4, tagLength: 32,

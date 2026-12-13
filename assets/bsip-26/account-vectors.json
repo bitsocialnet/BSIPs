@@ -19,6 +19,10 @@
     { "input": "\ua7cb@x.de", "email": "\u0264@x.de" },
     { "input": "\u088f@x.de", "email": "\u088f@x.de", "valid": false }
   ],
+  "passwordNormalization": [
+    { "input": "passworda\u0897\u0316", "nfcHex": "70617373776f726461cc96e0a297" },
+    { "input": "password\u088f", "valid": false }
+  ],
   "cases": [
     {
       "name": "ascii",
