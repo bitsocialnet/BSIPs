@@ -22,8 +22,9 @@ communities on a list.
 
 A program that reads or writes Bitsocial records without meeting these requirements uses the
 Bitsocial protocol, but it is not a Bitsocial client and should not be described as one. This BSIP
-defines the term and gives a way to check a client against it. The Bitsocial project lists only
-clients that pass that check. The BSIP grants and restricts no legal right to the name.
+defines the term and gives a way to check a client against it. Once this BSIP reaches Living, the
+Bitsocial project will list only clients that pass that check. The BSIP grants and restricts no
+legal right to the name.
 
 ## Motivation
 
@@ -232,8 +233,8 @@ from outside the program, as [Checking a client](#checking-a-client) describes.
 
 ### Listing
 
-The Bitsocial project lists clients on its websites and in its documentation. Those lists are where
-it applies this definition.
+The following rules take effect when this BSIP reaches [Living](./bsip-1.md#bsip-process). They
+apply to both new and existing entries on the Bitsocial project's websites and in its documentation.
 
 1. A list of clients that the Bitsocial project maintains MUST include only clients that have passed
    [Checking a client](#checking-a-client), run against the client as the list links to it: the
@@ -260,6 +261,11 @@ confirmed, a report that the community is unreachable from this client
 ([BSIP-16](./bsip-16.md#failures)) says nothing about the client under test, and the result is
 inconclusive. Once it is confirmed, a client that still reports the community as unreachable, not
 found, or failed to load has failed step 1.
+
+Where a step uses an account, the tester MUST use only fresh, disposable test accounts in both
+clients and MUST keep their wallets unfunded. A client can derive a wallet from the author key,
+so importing that key in step 3 can give the other client control of the wallet. Never reuse the
+test keys outside this check or publish private keys or account files with the results.
 
 1. Create a community on the node, unrelated to the client's operator and absent from every list,
    and configure it to meet the client's published kind criteria, if it has any. Publish a post
@@ -361,9 +367,8 @@ keeps the key private; see [Security Considerations](#security-considerations).
 - **Existing clients.** A review of 5chan and Seedit against this draft, from their source, found
   gaps in requirement 1, in how they showed crossposts and galleries, and in requirement 3: neither
   documents the account file it exports. Neither has yet been run through
-  [Checking a client](#checking-a-client), which [Listing](#listing) requires before either is
-  listed under this BSIP. That check, and any change to the requirements it prompts, comes before
-  Review.
+  [Checking a client](#checking-a-client). Both checks and any changes they prompt to the
+  requirements come before Review. The [listing rules](#listing) take effect only at Living.
 
 ## Backwards Compatibility
 
