@@ -93,7 +93,7 @@ including how firmly it is tied to such a service, and not the service.
 1. A Bitsocial client MUST let the user open a community by its key address
    ([BSIP-10](./bsip-10.md#key-addresses)), both by entering the address and by following a link to
    it that the client handles.
-2. For every TLD the client resolves, it MUST do the same for names
+2. For every TLD the client resolves, it MUST do the same for valid names
    ([BSIP-10](./bsip-10.md#names)). A Bitsocial client SHOULD resolve `.bso` names.
 3. A client MAY limit itself to one kind of community, such as imageboards or video channels, by
    stating kind criteria. Kind criteria MUST:
@@ -126,8 +126,10 @@ including how firmly it is tied to such a service, and not the service.
    client shows, and SHOULD say which criterion it does not meet. It MUST NOT present the community
    as missing, offline, or failed to load.
 6. Whether a community opens MUST NOT depend on who runs the community's node, on the community
-   being registered with the operator, or on its presence in any list. The only refusals permitted
-   are those of item 5 and of [Curation and blocking](#5-curation-and-blocking).
+   being registered with the operator, or on its presence in any list. The Core BSIPs require some
+   refusals. For example, [BSIP-10](./bsip-10.md#names) requires a client to reject an invalid name
+   for a TLD it resolves. The only other refusals permitted are those of item 5 and of
+   [Curation and blocking](#5-curation-and-blocking).
 
 For example, an imageboard client can require a community whose `features` demand a media link on
 every post and set a `pseudonymityMode` ([BSIP-3](./bsip-3.md#features)). Any owner who configures a
