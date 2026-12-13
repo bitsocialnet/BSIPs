@@ -77,7 +77,7 @@ and the following content fields. The author MUST set at least one of `title`, `
 
 - `title` — string, the post title.
 - `content` — string, the body text (Markdown).
-- `link` — string URL, 1 to 2000 characters.
+- `link` — string URL, 1 to 6,000 bytes.
 - `linkWidth`, `linkHeight` — positive numbers, the media dimensions of `link`, when known.
 - `linkHtmlTagName` — non-empty string, a hint for how to embed `link` (for example `img`, `video`,
   or `audio`).
@@ -92,8 +92,8 @@ and the following content fields. The author MUST set at least one of `title`, `
 - `crosspost` — a repost of another comment record, embedded verbatim. Its shape and verification are
   specified in [BSIP-12](./bsip-12.md). A comment whose only payload is `crosspost` is valid.
 - `gallery` — a non-empty array of media items (images, videos, or audio). Each item is an object
-  with `url` (string, 1 to 2000 characters), `htmlTagName` (`img`, `video`, or `audio`), and
-  optional `width` and `height` (positive numbers) and `alt` (string of at most 1000 characters, the
+  with `url` (string, 1 to 6,000 bytes), `htmlTagName` (`img`, `video`, or `audio`), and
+  optional `width` and `height` (positive numbers) and `alt` (string of at most 3,000 bytes, the
   author's text description of the media). Items MAY carry further members, which are signed with the
   comment and MUST be preserved. A comment without a gallery omits the field; an empty array is
   invalid. A comment whose only payload is `gallery` is valid. A comment MAY carry both `link` and
@@ -393,6 +393,16 @@ set of fields remain verifiable, as long as they carry no reserved name, and pub
 records carry `communityPublicKey`. `communityName` is absent when the community has no name, and may
 be absent on a comment signed before it became required
 ([BSIP-10](./bsip-10.md#backwards-compatibility)).
+
+`link`, a gallery item's `url` and `alt` were once limited to 2000, 2000 and 1000 characters, which
+pkc-js counted in UTF-16 code units. The limits are now in UTF-8 bytes, the unit
+[BSIP-1](./bsip-1.md#what-belongs-in-a-successful-bsip) sets for strings that are not counted as
+characters a person sees. One UTF-16 code unit is at most 3
+UTF-8 bytes, so the byte limits are three times the old numbers, and every value valid under the old
+limits stays valid. Readers check these limits, so a lower limit would make published comments invalid.
+The other direction does not hold until readers update: a reader that still applies the old limits
+rejects a comment whose value is valid now but longer than 2000 or 1000 UTF-16 code units. An author
+who needs every reader to accept a comment keeps these values within the old limits until then.
 
 ## Security Considerations
 
