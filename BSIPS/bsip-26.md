@@ -313,7 +313,7 @@ logged-in devices.
 #### `challenge`
 
 Returns `{ "challenge": "<string>", "expiresAt": <Unix time in milliseconds> }`. The challenge is 1 to
-512 characters in the range U+0021 to U+007E. A service SHOULD expire challenges 5 minutes after
+512 bytes, each in the range 0x21 to 0x7E. A service SHOULD expire challenges 5 minutes after
 issuing them.
 
 #### `signup`
@@ -338,7 +338,7 @@ Creates an account for the email, bound to the key that signed `keyProof` (actio
 
 A service that verifies email addresses holds a `signup`, or a `credentials` request that changes
 the email, as **pending**: it answers `202 { "verification": "email" }` and sends a code to the
-email address. The code is 8 to 64 characters from `A`–`Z`, `a`–`z`, and `0`–`9`, and belongs to
+email address. The code is 8 to 64 bytes from `A`–`Z`, `a`–`z`, and `0`–`9`, and belongs to
 that one pending request. A service MUST generate each code with a cryptographically secure random
 generator, with at least 40 bits of entropy, for example 8 characters from a 32-character alphabet:
 anyone can start a pending request for any email, so the code is all that stands between a third
@@ -456,7 +456,7 @@ A service MAY use other codes. An app treats a code it does not know as a generi
 
 ### Tokens
 
-A token is an opaque string of 16 to 256 characters from `A`–`Z`, `a`–`z`, `0`–`9`, `-`, and `_`, so
+A token is an opaque string of 16 to 256 bytes from `A`–`Z`, `a`–`z`, `0`–`9`, `-`, and `_`, so
 that it fits in a URL path. A service MUST generate each token with a cryptographically secure random
 generator, with at least 128 bits of entropy. A token authorizes `logout` and whatever the service attaches to the
 account, such as [hosting](#hosting). It does not authorize `credentials` or `delete`, which need a
