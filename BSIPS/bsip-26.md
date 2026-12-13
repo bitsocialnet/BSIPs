@@ -140,6 +140,15 @@ The app derives the auth secret and the wrapping key from the email and the pass
 
    An email is in normalized form when these steps leave it unchanged.
 
+   The steps use the data of Unicode 16.0. Later Unicode versions assign new code points and give
+   some of them case mappings, so the same input could otherwise give different salts on different
+   runtimes. An email, as typed and after the steps, MUST therefore contain only code points
+   assigned in Unicode 16.0 (General_Category other than `Cn`); an app or service MUST reject any
+   other as invalid, and one whose Unicode data is older MUST also reject the code points its own
+   data leaves unassigned. For the code points assigned in 16.0, later versions keep NFC unchanged.
+   [`assets/bsip-26/unicode-16.0-assigned.json`](../assets/bsip-26/unicode-16.0-assigned.json) lists
+   the assigned ranges for runtimes that cannot ask for a Unicode version.
+
    The result is the **normalized email**. It MUST be at most 254 UTF-8 bytes, MUST contain no
    code point that has the Unicode `White_Space` property, is a control character (General_Category
    `Cc`), or is U+FEFF, and MUST contain `@` with at least one code point before its
@@ -366,8 +375,10 @@ party and the address. The user enters the code in the app, which sends `verify`
 - Repeating `signup` or `credentials` with the same email and key replaces the pending request and
   sends a new code.
 
-An app MUST tell the user that the account does not exist until the code is entered. The account
-key is already on the device, so the app can use it meanwhile. While the device holds a key from a
+For a pending sign-up, an app MUST tell the user that the account does not exist until the code is
+entered. The account key is already on the device, so the app can use it meanwhile. For a pending
+credentials change, the app tells the user that the change waits for the code and that the earlier
+email and password still work. While the device holds a key from a
 pending sign-up, the app SHOULD NOT start a sign-up for that email with a new key: it offers to send
 the code again instead.
 
@@ -634,6 +645,7 @@ const enc = new TextEncoder();
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 async function deriveAccountSecrets(email, password, argon2id) {
+  // Reject code points unassigned in Unicode 16.0 before this line (see Derivation).
   const normalized = email.normalize('NFC').trim().toLowerCase().normalize('NFC');
   const master = await argon2id({
     password: enc.encode(password.normalize('NFC')),

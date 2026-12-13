@@ -470,8 +470,10 @@ const accounts = load('./bsip-26/account-vectors.json');
 const unpadded = (base64) => !base64.includes('=');
 let argon2Skipped = false;
 const normalizeEmail = (email) => email.normalize('NFC').trim().toLowerCase().normalize('NFC');
+const assignedRanges = load('./bsip-26/unicode-16.0-assigned.json').ranges;
+const assigned = (text) => [...text].every((ch) => assignedRanges.some(([first, last]) => ch.codePointAt(0) >= first && ch.codePointAt(0) <= last));
 const validEmail = (email) =>
-  Buffer.byteLength(email, 'utf8') <= 254 && !/[\p{White_Space}\p{Cc}\uFEFF]/u.test(email) && email.lastIndexOf('@') > 0 && email.lastIndexOf('@') < email.length - 1;
+  assigned(email) && Buffer.byteLength(email, 'utf8') <= 254 && !/[\p{White_Space}\p{Cc}\uFEFF]/u.test(email) && email.lastIndexOf('@') > 0 && email.lastIndexOf('@') < email.length - 1;
 for (const n of accounts.emailNormalization) {
   const label = `account email ${JSON.stringify(n.input)}`;
   check(`${label}: normalized`, normalizeEmail(n.input) === n.email);
@@ -503,7 +505,7 @@ for (const v of accounts.cases) {
   check(`${label}: account public key`, pub.toString('base64').replace(/=+$/, '') === v.accountPublicKey);
   check(`${label}: account address`, base58btc(peerIdBytes(pub)) === v.accountAddress);
   const { encryptedKey } = v;
-  check(`${label}: encryptedKey members`, JSON.stringify(Object.keys(encryptedKey)) === '["v","iv","ciphertext"]' && encryptedKey.v === 1);
+  check(`${label}: encryptedKey members`, JSON.stringify(Object.keys(encryptedKey).sort()) === '["ciphertext","iv","v"]' && encryptedKey.v === 1);
   const iv = Buffer.from(encryptedKey.iv, 'base64url');
   check(`${label}: iv`, hex(iv) === v.ivHex);
   const cipher = crypto.createCipheriv('aes-256-gcm', wrapKey, iv);
