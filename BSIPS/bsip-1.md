@@ -264,6 +264,14 @@ using [`bsip-template.md`](../bsip-template.md). It is recommended that specific
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) for requirement keywords.
 
+A Standards Track BSIP states the length or size limits it sets for strings and encoded data in
+bytes, counting a string as its UTF-8 encoding. A limit on the characters a person sees MAY count
+Unicode code points instead, and the BSIP then says "code points". A BSIP does not measure in UTF-16
+code units, the unit of JavaScript's `.length`, which other languages would have to emulate, and
+does not give a limit in "characters" without naming one of these two units. Implementations count
+in exactly the unit the BSIP names: two that count differently accept different records. A limit on
+how many elements an array or members an object may have is a count of them, not a size.
+
 ## BSIP Header Preamble
 
 Each BSIP begins with an [RFC 822](https://www.ietf.org/rfc/rfc822.txt)-style header preamble,
