@@ -1,9 +1,13 @@
 # Can a community verify a stealth tip?
 
-**Yes, if the tipper privately gives the community enough information to check the payment.**
-A reader still cannot independently verify a hidden payment from the public tip record alone.
-This experiment for [BSIPs #88](https://github.com/bitsocialnet/BSIPs/issues/88) shows where
-those two guarantees diverge.
+**Yes. A reader can also verify both payments without the receipt identifying either
+transaction.** In the [zero-knowledge experiment](./zk/), the reader rebuilds two lists
+of eligible payments from its own local chain and checks a proof against both. Knowing
+when someone paid can still narrow those lists to a single pair.
+
+This experiment for [BSIPs #88](https://github.com/bitsocialnet/BSIPs/issues/88) compares
+two ways to verify a tip. A community node can inspect private payment details under
+either scheme. The independent proof currently covers ERC-5564 scheme 1 only.
 
 The tests mine signed transactions in an in-memory EthereumJS chain, recover the recipient's
 one-time key from an announcement and spend the funds. The experiment changes no BSIP or
@@ -19,9 +23,13 @@ corepack yarn install --immutable --mode=skip-build
 corepack yarn test
 ```
 
-Installation downloads the locked dependencies. The tests run offline. There is no wallet,
+Installation downloads the locked dependencies. The default tests run offline. There is no wallet,
 RPC endpoint, external Solidity compiler or live payment to configure. Run
 `node --test chain.test.mjs` for the payment cases alone.
+
+For the optional proof, install [the two pinned CLI tools](./zk/#run-it) and run
+`corepack yarn test:zk` from this directory. The first run also downloads the circuit
+dependencies and public proving parameters.
 
 ## What to look for
 
@@ -32,9 +40,11 @@ RPC endpoint, external Solidity compiler or live payment to configure. Run
 | Can a reader find payments for a public comment? | With the [v1 suffix](../../BSIPS/bsip-24.md#the-parent-binding), the CID matches all 50 target transfers and none of the 50 controls. Independent salts produce 100 distinct commitments. |
 | Does that make the recipient anonymous? | No. Matching sender, amount and minute leaves one candidate in one test window and two in another. These are constructed examples, not real-world anonymity estimates. |
 | Does a fresh ephemeral key prevent duplicate credit? | Two tips with fresh keys can reuse a fee. A node with a history of both tip and fee hashes catches that reuse. A fresh node without that history accepts it. |
+| Can a reader verify the tip and fee? | Yes, for scheme 1 with native coin or the test token. The [proof](./zk/) binds two distinct payments to the same comment and checks the one-time address. |
+| Can a reader detect a reused payment? | Yes, if it has seen the previous receipt. Separate public markers catch reuse of either the tip or the fee. |
 | Does revealing the hybrid shared secret suffice? | It reproduces the address and tag even if the ciphertext changes. Recomputing the announcement from the original randomness detects the change. |
 
-## Follow a payment
+## Follow a payment with private disclosure
 
 1. **Sender.** Generate one ephemeral secp256k1 key per payment. For hybrid payments,
    also draw fresh ML-KEM-768 randomness. Derive the one-time destination from the
@@ -85,11 +95,12 @@ and [two small fixtures](./Fixtures.sol). The token implements only the transfer
 needed here. Gas figures in the output describe this setup and vary with calldata.
 The model fixes one direct tip and one separate 2.5% fee in the same asset.
 
-The verifier assumes authenticated author keys, a trusted local chain view, a private
-channel to the community and a known fee policy. The community can link the payments.
-There is no key registry, wallet proof validation, finality handling, durable replay
-database or zero-knowledge proof. This is not a proposal to deploy either fixture.
+Both modes assume authenticated author keys, a trusted chain view and a known fee policy.
+Private disclosure also requires a secure channel to a community that can link the payments.
+Neither mode implements a key registry, wallet proof validation, finality handling or a
+durable replay database. The contracts are local test fixtures only.
 
-**Open question.** How can an independent reader check a successful transfer and its fees,
-their binding to the comment and their non-reuse without seeing which transactions they
-were? Proving that an announcement exists would leave the unpaid case above unresolved.
+**Open questions.** How often would one public sender have enough similar payments to
+hide the pair? How would readers agree on the chain window and which receipts have already
+been counted? The [proof experiment](./zk/) uses four candidates per payment and tests
+what an observer can infer from timing alone.

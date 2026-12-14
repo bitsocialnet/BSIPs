@@ -7,7 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test simulation.test.mjs chain.test.mjs"
+    "test": "node --test simulation.test.mjs chain.test.mjs",
+    "test:zk": "node zk/demo.mjs"
   },
   "devDependencies": {
     "@ethereumjs/block": "10.1.3",

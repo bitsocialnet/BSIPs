@@ -36,7 +36,7 @@ export function transfer(token, to, amount, binding = '') {
 
 // The experiment allows exactly one direct transfer, with 32 trailing bytes of
 // commitment. Check executed effects independently of the transaction input.
-function paid(tx, token, to, amount, binding) {
+export function paid(tx, token, to, amount, binding) {
   if (amount <= 0n || !to) return false;
   const request = transfer(token, to, amount, binding);
   if (tx.to !== request.to || tx.value !== request.value || tx.input !== request.data) return false;
