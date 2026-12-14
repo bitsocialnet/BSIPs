@@ -100,7 +100,8 @@ sequenceDiagram
    challenge types the client can present (for example `image/png`). The decrypted payload is a JSON
    object with exactly one publication under one of these keys — `comment` ([BSIP-2](./bsip-2.md)),
    `vote` ([BSIP-6](./bsip-6.md)), `commentEdit` ([BSIP-7](./bsip-7.md)), `commentModeration`
-   ([BSIP-8](./bsip-8.md)), or `communityEdit` ([BSIP-9](./bsip-9.md)) — and MAY also contain:
+   ([BSIP-8](./bsip-8.md)), `communityEdit` ([BSIP-9](./bsip-9.md)), or `communityQuery`
+   ([BSIP-27](./bsip-27.md)) — and MAY also contain:
    - `challengeAnswers` — pre-emptive answers to challenges known in advance, such as a static
      `challenge` published in the community record. It is a non-empty record mapping a challenge
      index to a string answer, for example `{ "2": "open sesame" }`. A challenge index is the
@@ -134,7 +135,9 @@ sequenceDiagram
    decrypts to `{ "comment": <comment record>, "commentUpdate": <reduced comment update> }`
    ([BSIP-5](./bsip-5.md#reduced-comment-updates)), so the author learns the CID and initial state of
    the accepted comment. When the comment was held for moderator approval, the reduced update carries
-   `pendingApproval: true`.
+   `pendingApproval: true`. On success for a community query it carries `encrypted`, which decrypts
+   to `{ "queryResults": <encrypted value> }`, the answers encrypted again to the key that signed the
+   query ([BSIP-27](./bsip-27.md#the-answer)).
 
 A community MUST treat a challenge whose index is not a key of the request's `challengeAnswers` as
 having no pre-emptive answer, exactly as if the request carried none: it MUST NOT read another

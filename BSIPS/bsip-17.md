@@ -199,8 +199,8 @@ subscription.
 `challengeRequestId`, `signature`, `encrypted`, `protocolVersion`, `userAgent`, `timestamp`, and the
 type-specific plaintext members such as `acceptedChallengeTypes`, `challengeSuccess`,
 `challengeErrors`, `reason`) plus the members of its decrypted payload (`comment`, `vote`,
-`commentEdit`, `commentModeration`, `communityEdit`, `challengeAnswers`, `challengeCommentCids`,
-`challenges`, `commentUpdate`) at the top level. Byte strings are encoded as text:
+`commentEdit`, `commentModeration`, `communityEdit`, `communityQuery`, `challengeAnswers`,
+`challengeCommentCids`, `challenges`, `commentUpdate`, `queryResults`) at the top level. Byte strings are encoded as text:
 
 - `challengeRequestId` as base58btc;
 - `signature.signature`, `signature.publicKey`, `encrypted.ciphertext`, `encrypted.iv`, and
@@ -235,6 +235,7 @@ are OPTIONAL. Exact schemas are in the [reference implementation](#reference-imp
 | `publishCommentEdit` | `{ commentEdit, challengeAnswers?, challengeCommentCids? }` | `{ subscriptionId }` |
 | `publishCommentModeration` | `{ commentModeration, challengeAnswers?, challengeCommentCids? }` | `{ subscriptionId }` |
 | `publishCommunityEdit` | `{ communityEdit, challengeAnswers?, challengeCommentCids? }` | `{ subscriptionId }` |
+| `publishCommunityQuery` | `{ communityQuery, challengeAnswers?, challengeCommentCids? }` | `{ subscriptionId }` |
 | `publishChallengeAnswers` | `{ subscriptionId, challengeAnswers }` | `{ success: true }` |
 | `publishCommunityList` | `{ communityListRawString }` | `{ cid }` |
 | **Running local communities** | | |
@@ -317,11 +318,16 @@ sequenceDiagram
     Client->>Node: unsubscribe
 ```
 
-The five publish methods take the decrypted payload of a `CHALLENGEREQUEST`
+The six publish methods take the decrypted payload of a `CHALLENGEREQUEST`
 ([BSIP-4](./bsip-4.md#the-exchange)): exactly one signed publication under its key — `comment`
 ([BSIP-2](./bsip-2.md)), `vote` ([BSIP-6](./bsip-6.md)), `commentEdit` ([BSIP-7](./bsip-7.md)),
-`commentModeration` ([BSIP-8](./bsip-8.md)), or `communityEdit` ([BSIP-9](./bsip-9.md)) — and the
-OPTIONAL `challengeAnswers` and `challengeCommentCids`.
+`commentModeration` ([BSIP-8](./bsip-8.md)), `communityEdit` ([BSIP-9](./bsip-9.md)), or
+`communityQuery` ([BSIP-27](./bsip-27.md)) — and the OPTIONAL `challengeAnswers` and
+`challengeCommentCids`.
+
+The answers to a community query reach the client as `queryResults` in the `challengeverification`
+event, still encrypted to the key that signed the query. The node cannot decrypt them and MUST relay
+them unchanged ([BSIP-27](./bsip-27.md#through-a-node)).
 
 - The publication MUST be complete and signed by the client, `signature` included. The node MUST
   NOT accept a private key in place of a signature, and MUST NOT re-sign or alter the publication.
@@ -518,7 +524,7 @@ The events of each kind of subscription:
 | `commentUpdateSubscribe` | `commentUpdateNotification` | `comment`: `{ comment, runtimeFields? }`; `update`: `{ commentUpdate, runtimeFields? }`; `runtimeupdate`: runtime fields alone; `updatingstatechange`: `{ state }`; `statechange`: `{ state }`; `error` |
 | `startCommunity`, `startedCommunitySubscribe` | `startCommunity` | `update`: a local community payload; `startedstatechange`: `{ state }`; `challengerequest`, `challenge`, `challengeanswer`: the decrypted message; `challengeverification`: `{ challengeVerification }`; `error` |
 | `publishComment` | `publishCommentNotification` | `challengerequest`, `challenge`, `challengeanswer`: the decrypted message; `challengeverification`: `{ challengeVerification, runtimeFields? }`; `publishingstatechange`: `{ state }`; `statechange`: `{ state }`; `error` |
-| `publishVote`, `publishCommentEdit`, `publishCommentModeration`, `publishCommunityEdit` | `publishVoteNotification`, `publishCommentEditNotification`, `publishCommentModerationNotification`, `publishCommunityEditNotification` | As `publishComment`, without `statechange`; `challengeverification` is `{ challengeVerification }` |
+| `publishVote`, `publishCommentEdit`, `publishCommentModeration`, `publishCommunityEdit`, `publishCommunityQuery` | `publishVoteNotification`, `publishCommentEditNotification`, `publishCommentModerationNotification`, `publishCommunityEditNotification`, `publishCommunityQueryNotification` | As `publishComment`, without `statechange`; `challengeverification` is `{ challengeVerification }` |
 | `communitiesSubscribe` | `communitiesNotification` | `communitieschange`: `{ communities }` |
 | `settingsSubscribe` | `settingsNotification` | `settingschange`: `{ pkcOptions, challenges, pageSorts? }` |
 | `exportsSubscribe` | `exportschange` | `exportschange`: `{ records }` |
