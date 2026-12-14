@@ -5,7 +5,172 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@noble/curves@npm:2.5.0":
+"@adraffy/ens-normalize@npm:^1.11.0":
+  version: 1.11.1
+  resolution: "@adraffy/ens-normalize@npm:1.11.1"
+  checksum: 10c0/b364e2a57131db278ebf2f22d1a1ac6d8aea95c49dd2bbbc1825870b38aa91fd8816aba580a1f84edc50a45eb6389213dacfd1889f32893afc8549a82d304767
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/binarytree@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/binarytree@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/rlp": "npm:^10.1.3"
+    "@ethereumjs/util": "npm:^10.1.3"
+    "@noble/hashes": "npm:^2.0.1"
+    debug: "npm:^4.4.0"
+    lru-cache: "npm:11.0.2"
+  checksum: 10c0/a1e8e13f2d025f76c7b67155565f83b3d5ff788e7d7c87b33995f9672ef16e5fbaf40262d14ca30db26a37a005969695aaa1ac88bbcd8811f3d864f7e4fb8e99
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/block@npm:10.1.3, @ethereumjs/block@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/block@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/common": "npm:^10.1.3"
+    "@ethereumjs/mpt": "npm:^10.1.3"
+    "@ethereumjs/rlp": "npm:^10.1.3"
+    "@ethereumjs/tx": "npm:^10.1.3"
+    "@ethereumjs/util": "npm:^10.1.3"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+  checksum: 10c0/33ae1681c5e61b6de8d191b4433a10a00cffbdf7da4d5250409673fa22dbbc88b7a38e2e0daf8c8ea77442a7b91ecc508b5d2d45eacfdf62f248f168c343f24e
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/common@npm:10.1.3, @ethereumjs/common@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/common@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/util": "npm:^10.1.3"
+    eventemitter3: "npm:^5.0.1"
+  checksum: 10c0/d42cdcef4a1222be73731a85e52ddbe6009209a2f6769210f5c4ade18f24e72cd9c1db07c3e5e939eac4e7364c7f1fb869bee75a2611aa070a5a218b4e6b99d9
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/evm@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/evm@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/common": "npm:^10.1.3"
+    "@ethereumjs/statemanager": "npm:^10.1.3"
+    "@ethereumjs/util": "npm:^10.1.3"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+    debug: "npm:^4.4.0"
+    eventemitter3: "npm:^5.0.1"
+  checksum: 10c0/c32c7471a68e45e9c1cebc80f629ad7ae44912b5809c69a6f9b44dc10916bdae20e6945bed1fa155137d649ae7fd87983f9dee46c7e5f19f9cde7f3cd465f1e5
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/mpt@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/mpt@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/rlp": "npm:^10.1.3"
+    "@ethereumjs/util": "npm:^10.1.3"
+    "@noble/hashes": "npm:^2.0.1"
+    debug: "npm:^4.4.0"
+    lru-cache: "npm:11.0.2"
+  checksum: 10c0/177baf2793c44042a331a125ce48c7363771c1848b3bc4b8d6ecde5369d83be51ec6c9dd11afb96bd4b2505b740ceeb06673040e1130325bcd077c25b6f7c571
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/rlp@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/rlp@npm:10.1.3"
+  bin:
+    rlp: bin/rlp.cjs
+  checksum: 10c0/02389d790557a5f54f6f0878b39fdf3778cebedcde216126b800859abfbf942b8a85dc62ec3ea076c217455c7dba86fa2f1a72ce830bd6ae0cdba1838c3145e2
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/statemanager@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/statemanager@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/binarytree": "npm:^10.1.3"
+    "@ethereumjs/common": "npm:^10.1.3"
+    "@ethereumjs/mpt": "npm:^10.1.3"
+    "@ethereumjs/rlp": "npm:^10.1.3"
+    "@ethereumjs/util": "npm:^10.1.3"
+    "@js-sdsl/ordered-map": "npm:^4.4.2"
+    "@noble/hashes": "npm:^2.0.1"
+    debug: "npm:^4.4.0"
+    lru-cache: "npm:11.0.2"
+  checksum: 10c0/179e5c038aeb6f341ffb28ea9b5e331973e5067e519732ccde4843568f09493034458add17813c48ab9d22cde0bd764dd748028eeee8c6a089ff601c94c6524b
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/tx@npm:10.1.3, @ethereumjs/tx@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/tx@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/common": "npm:^10.1.3"
+    "@ethereumjs/rlp": "npm:^10.1.3"
+    "@ethereumjs/util": "npm:^10.1.3"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+  checksum: 10c0/27611357be9943091c1f5108e6c1e1f1f4fb8003aefc71f844dbc683a73516428754019734c799442391fec14039312852ff59045a7f923e97f4ff4c14198841
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/util@npm:10.1.3, @ethereumjs/util@npm:^10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/util@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/rlp": "npm:^10.1.3"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+  checksum: 10c0/13481dc9dc99de03e9593d4eadc1286f74402c2c1ac5b183c3be257b1864c3c09256f277fc548dcb3ca3f4a90ac9e759bb43822ee0eaabc8a203c9de2cb0e2a7
+  languageName: node
+  linkType: hard
+
+"@ethereumjs/vm@npm:10.1.3":
+  version: 10.1.3
+  resolution: "@ethereumjs/vm@npm:10.1.3"
+  dependencies:
+    "@ethereumjs/block": "npm:^10.1.3"
+    "@ethereumjs/common": "npm:^10.1.3"
+    "@ethereumjs/evm": "npm:^10.1.3"
+    "@ethereumjs/mpt": "npm:^10.1.3"
+    "@ethereumjs/rlp": "npm:^10.1.3"
+    "@ethereumjs/statemanager": "npm:^10.1.3"
+    "@ethereumjs/tx": "npm:^10.1.3"
+    "@ethereumjs/util": "npm:^10.1.3"
+    "@noble/hashes": "npm:^2.0.1"
+    debug: "npm:^4.4.0"
+    eventemitter3: "npm:^5.0.1"
+  checksum: 10c0/d2d638cb6043e59ad29dbdc10f52f3dd094ee43ae2f4e01054ea72ebeafb5f4278ab427d4dd77e749f4dbe41758b120a71992dfe473a085e3a5dd1bca4f80c3b
+  languageName: node
+  linkType: hard
+
+"@js-sdsl/ordered-map@npm:^4.4.2":
+  version: 4.4.2
+  resolution: "@js-sdsl/ordered-map@npm:4.4.2"
+  checksum: 10c0/cc7e15dc4acf6d9ef663757279600bab70533d847dcc1ab01332e9e680bd30b77cdf9ad885cc774276f51d98b05a013571c940e5b360985af5eb798dc1a2ee2b
+  languageName: node
+  linkType: hard
+
+"@noble/ciphers@npm:^1.3.0":
+  version: 1.3.0
+  resolution: "@noble/ciphers@npm:1.3.0"
+  checksum: 10c0/3ba6da645ce45e2f35e3b2e5c87ceba86b21dfa62b9466ede9edfb397f8116dae284f06652c0cd81d99445a2262b606632e868103d54ecc99fd946ae1af8cd37
+  languageName: node
+  linkType: hard
+
+"@noble/curves@npm:1.9.1":
+  version: 1.9.1
+  resolution: "@noble/curves@npm:1.9.1"
+  dependencies:
+    "@noble/hashes": "npm:1.8.0"
+  checksum: 10c0/39c84dbfecdca80cfde2ecea4b06ef2ec1255a4df40158d22491d1400057a283f57b2b26c8b1331006e6e061db791f31d47764961c239437032e2f45e8888c1e
+  languageName: node
+  linkType: hard
+
+"@noble/curves@npm:2.5.0, @noble/curves@npm:^2.0.1":
   version: 2.5.0
   resolution: "@noble/curves@npm:2.5.0"
   dependencies:
@@ -14,10 +179,33 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/hashes@npm:2.5.0":
+"@noble/curves@npm:~1.9.0":
+  version: 1.9.7
+  resolution: "@noble/curves@npm:1.9.7"
+  dependencies:
+    "@noble/hashes": "npm:1.8.0"
+  checksum: 10c0/150014751ebe8ca06a8654ca2525108452ea9ee0be23430332769f06808cddabfe84f248b6dbf836916bc869c27c2092957eec62c7506d68a1ed0a624017c2a3
+  languageName: node
+  linkType: hard
+
+"@noble/hashes@npm:1.8.0":
+  version: 1.8.0
+  resolution: "@noble/hashes@npm:1.8.0"
+  checksum: 10c0/06a0b52c81a6fa7f04d67762e08b2c476a00285858150caeaaff4037356dd5e119f45b2a530f638b77a5eeca013168ec1b655db41bae3236cb2e9d511484fc77
+  languageName: node
+  linkType: hard
+
+"@noble/hashes@npm:2.5.0, @noble/hashes@npm:^2.0.1":
   version: 2.5.0
   resolution: "@noble/hashes@npm:2.5.0"
   checksum: 10c0/107dc0923367948e8ef08a61c1c86c60577ad355e6a551602c65cc63bbbc394c8be99ceb9d9615d4a2b4d990696df04ef7def58340ed64cef4e1357091ffb150
+  languageName: node
+  linkType: hard
+
+"@noble/hashes@npm:^1.8.0, @noble/hashes@npm:~1.8.0":
+  version: 1.8.2
+  resolution: "@noble/hashes@npm:1.8.2"
+  checksum: 10c0/4031b072e48cc552a676eacc11a353a929b86860a988cbb88b6f72804a2c8efcf607f02a4e7991e5af6ad7d387f067c87f7174c8cce3a0346e82f1d7c22e5a2a
   languageName: node
   linkType: hard
 
@@ -31,12 +219,257 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@scure/base@npm:~1.2.5":
+  version: 1.2.6
+  resolution: "@scure/base@npm:1.2.6"
+  checksum: 10c0/49bd5293371c4e062cb6ba689c8fe3ea3981b7bb9c000400dc4eafa29f56814cdcdd27c04311c2fec34de26bc373c593a1d6ca6d754398a488d587943b7c128a
+  languageName: node
+  linkType: hard
+
+"@scure/bip32@npm:1.7.0, @scure/bip32@npm:^1.7.0":
+  version: 1.7.0
+  resolution: "@scure/bip32@npm:1.7.0"
+  dependencies:
+    "@noble/curves": "npm:~1.9.0"
+    "@noble/hashes": "npm:~1.8.0"
+    "@scure/base": "npm:~1.2.5"
+  checksum: 10c0/e3d4c1f207df16abcd79babcdb74d36f89bdafc90bf02218a5140cc5cba25821d80d42957c6705f35210cc5769714ea9501d4ae34732cdd1c26c9ff182a219f7
+  languageName: node
+  linkType: hard
+
+"@scure/bip39@npm:1.6.0, @scure/bip39@npm:^1.6.0":
+  version: 1.6.0
+  resolution: "@scure/bip39@npm:1.6.0"
+  dependencies:
+    "@noble/hashes": "npm:~1.8.0"
+    "@scure/base": "npm:~1.2.5"
+  checksum: 10c0/73a54b5566a50a3f8348a5cfd74d2092efeefc485efbed83d7a7374ffd9a75defddf446e8e5ea0385e4adb49a94b8ae83c5bad3e16333af400e932f7da3aaff8
+  languageName: node
+  linkType: hard
+
+"abitype@npm:1.2.3":
+  version: 1.2.3
+  resolution: "abitype@npm:1.2.3"
+  peerDependencies:
+    typescript: ">=5.0.4"
+    zod: ^3.22.0 || ^4.0.0
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+    zod:
+      optional: true
+  checksum: 10c0/c8740de1ae4961723a153224a52cb9a34a57903fb5c2ad61d5082b0b79b53033c9335381aa8c663c7ec213c9955a9853f694d51e95baceedef27356f7745c634
+  languageName: node
+  linkType: hard
+
+"abitype@npm:^1.2.3":
+  version: 1.3.0
+  resolution: "abitype@npm:1.3.0"
+  peerDependencies:
+    typescript: ">=5.0.4"
+    zod: ^3.22.0 || ^4.0.0
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+    zod:
+      optional: true
+  checksum: 10c0/368b0209c10396952e57d0e927da0fad6c079dd23632ab463da2dfff0fe454ba218804322f6fdd6da014b3fbe96afafb4bb1da3585507f3891c2b47c69c63980
+  languageName: node
+  linkType: hard
+
 "bsips-stealth-tips-experiment@workspace:.":
   version: 0.0.0-use.local
   resolution: "bsips-stealth-tips-experiment@workspace:."
   dependencies:
+    "@ethereumjs/block": "npm:10.1.3"
+    "@ethereumjs/common": "npm:10.1.3"
+    "@ethereumjs/tx": "npm:10.1.3"
+    "@ethereumjs/util": "npm:10.1.3"
+    "@ethereumjs/vm": "npm:10.1.3"
     "@noble/curves": "npm:2.5.0"
     "@noble/hashes": "npm:2.5.0"
     "@noble/post-quantum": "npm:0.8.0"
+    solc: "npm:0.9.0"
+    viem: "npm:2.58.10"
   languageName: unknown
   linkType: soft
+
+"command-exists@npm:^1.2.8":
+  version: 1.2.9
+  resolution: "command-exists@npm:1.2.9"
+  checksum: 10c0/75040240062de46cd6cd43e6b3032a8b0494525c89d3962e280dde665103f8cc304a8b313a5aa541b91da2f5a9af75c5959dc3a77893a2726407a5e9a0234c16
+  languageName: node
+  linkType: hard
+
+"commander@npm:^8.1.0":
+  version: 8.3.0
+  resolution: "commander@npm:8.3.0"
+  checksum: 10c0/8b043bb8322ea1c39664a1598a95e0495bfe4ca2fad0d84a92d7d1d8d213e2a155b441d2470c8e08de7c4a28cf2bc6e169211c49e1b21d9f7edc6ae4d9356060
+  languageName: node
+  linkType: hard
+
+"debug@npm:^4.4.0":
+  version: 4.4.3
+  resolution: "debug@npm:4.4.3"
+  dependencies:
+    ms: "npm:^2.1.3"
+  peerDependenciesMeta:
+    supports-color:
+      optional: true
+  checksum: 10c0/d79136ec6c83ecbefd0f6a5593da6a9c91ec4d7ddc4b54c883d6e71ec9accb5f67a1a5e96d00a328196b5b5c86d365e98d8a3a70856aaf16b4e7b1985e67f5a6
+  languageName: node
+  linkType: hard
+
+"eventemitter3@npm:5.0.1":
+  version: 5.0.1
+  resolution: "eventemitter3@npm:5.0.1"
+  checksum: 10c0/4ba5c00c506e6c786b4d6262cfbce90ddc14c10d4667e5c83ae993c9de88aa856033994dd2b35b83e8dc1170e224e66a319fa80adc4c32adcd2379bbc75da814
+  languageName: node
+  linkType: hard
+
+"eventemitter3@npm:^5.0.1":
+  version: 5.0.4
+  resolution: "eventemitter3@npm:5.0.4"
+  checksum: 10c0/575b8cac8d709e1473da46f8f15ef311b57ff7609445a7c71af5cd42598583eee6f098fa7a593e30f27e94b8865642baa0689e8fa97c016f742abdb3b1bf6d9a
+  languageName: node
+  linkType: hard
+
+"follow-redirects@npm:^1.12.1":
+  version: 1.16.3
+  resolution: "follow-redirects@npm:1.16.3"
+  peerDependenciesMeta:
+    debug:
+      optional: true
+  checksum: 10c0/0ad440d1d921ce8d7e8cbb3a2f25a15e682086209eb49a84cf2f1d5960d0f238b697d5613893f72e7deb9c915f0bc4c7924f04a0e0c5544b8b7d3b797af5121d
+  languageName: node
+  linkType: hard
+
+"isows@npm:1.0.7":
+  version: 1.0.7
+  resolution: "isows@npm:1.0.7"
+  peerDependencies:
+    ws: "*"
+  checksum: 10c0/43c41fe89c7c07258d0be3825f87e12da8ac9023c5b5ae6741ec00b2b8169675c04331ea73ef8c172d37a6747066f4dc93947b17cd369f92828a3b3e741afbda
+  languageName: node
+  linkType: hard
+
+"js-sha3@npm:0.8.0":
+  version: 0.8.0
+  resolution: "js-sha3@npm:0.8.0"
+  checksum: 10c0/43a21dc7967c871bd2c46cb1c2ae97441a97169f324e509f382d43330d8f75cf2c96dba7c806ab08a425765a9c847efdd4bffbac2d99c3a4f3de6c0218f40533
+  languageName: node
+  linkType: hard
+
+"lru-cache@npm:11.0.2":
+  version: 11.0.2
+  resolution: "lru-cache@npm:11.0.2"
+  checksum: 10c0/c993b8e06ead0b24b969c1dbb5b301716aed66e320e9014a80012f5febe280b438f28ff50046b2c55ff404e889351ccb332ff91f8dd175a21f5eae80e3fb155f
+  languageName: node
+  linkType: hard
+
+"memorystream@npm:^0.3.1":
+  version: 0.3.1
+  resolution: "memorystream@npm:0.3.1"
+  checksum: 10c0/4bd164657711d9747ff5edb0508b2944414da3464b7fe21ac5c67cf35bba975c4b446a0124bd0f9a8be54cfc18faf92e92bd77563a20328b1ccf2ff04e9f39b9
+  languageName: node
+  linkType: hard
+
+"ms@npm:^2.1.3":
+  version: 2.1.3
+  resolution: "ms@npm:2.1.3"
+  checksum: 10c0/d924b57e7312b3b63ad21fc5b3dc0af5e78d61a1fc7cfb5457edaf26326bf62be5307cc87ffb6862ef1c2b33b0233cdb5d4f01c4c958cc0d660948b65a287a48
+  languageName: node
+  linkType: hard
+
+"ox@npm:0.14.67":
+  version: 0.14.67
+  resolution: "ox@npm:0.14.67"
+  dependencies:
+    "@adraffy/ens-normalize": "npm:^1.11.0"
+    "@noble/ciphers": "npm:^1.3.0"
+    "@noble/curves": "npm:1.9.1"
+    "@noble/hashes": "npm:^1.8.0"
+    "@scure/bip32": "npm:^1.7.0"
+    "@scure/bip39": "npm:^1.6.0"
+    abitype: "npm:^1.2.3"
+    eventemitter3: "npm:5.0.1"
+  peerDependencies:
+    typescript: ">=5.4.0"
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10c0/1c609abc4108e60d3b1031cfed5971c7d704047d934eb7ecd14873fc3a25f4f618c70b3178d64ca4bd2b50924e38b435fd604d5341e87dc62bd5435aba4e4526
+  languageName: node
+  linkType: hard
+
+"semver@npm:^5.5.0":
+  version: 5.7.3
+  resolution: "semver@npm:5.7.3"
+  bin:
+    semver: bin/semver
+  checksum: 10c0/46308a549dd9d9b9dd2b89c47acce5905e81d456d1e105880c07f31a93469fcd4416c9b6cf437cbcad22093ba8371bca2ad6c4a874c6f073af3500645f236979
+  languageName: node
+  linkType: hard
+
+"solc@npm:0.9.0":
+  version: 0.9.0
+  resolution: "solc@npm:0.9.0"
+  dependencies:
+    command-exists: "npm:^1.2.8"
+    commander: "npm:^8.1.0"
+    follow-redirects: "npm:^1.12.1"
+    js-sha3: "npm:0.8.0"
+    memorystream: "npm:^0.3.1"
+    semver: "npm:^5.5.0"
+    tmp: "npm:0.2.6"
+  bin:
+    solcjs: solc.js
+  checksum: 10c0/b8a68e2d1b6ac91eda9fee4d00ea20097280ce5b503f3b60c45cc81e52715a04e943ad31df35c46024a6926aa309b301ef67ec53a584e3fe14201b17ffed3ce0
+  languageName: node
+  linkType: hard
+
+"tmp@npm:0.2.7":
+  version: 0.2.7
+  resolution: "tmp@npm:0.2.7"
+  checksum: 10c0/59eb55584f2f07210d3231b6a1f6b5c2b9794d8a7b509c8ee867ed2acad6d2245ee2448b7937b676ffbff3155a70077edde8a69f9d7cf0f90c86a62e8910c357
+  languageName: node
+  linkType: hard
+
+"viem@npm:2.58.10":
+  version: 2.58.10
+  resolution: "viem@npm:2.58.10"
+  dependencies:
+    "@noble/curves": "npm:1.9.1"
+    "@noble/hashes": "npm:1.8.0"
+    "@scure/bip32": "npm:1.7.0"
+    "@scure/bip39": "npm:1.6.0"
+    abitype: "npm:1.2.3"
+    isows: "npm:1.0.7"
+    ox: "npm:0.14.67"
+    ws: "npm:8.23.1"
+  peerDependencies:
+    mppx: ">=0.17.0"
+    typescript: ">=5.0.4"
+  peerDependenciesMeta:
+    mppx:
+      optional: true
+    typescript:
+      optional: true
+  checksum: 10c0/db4bd0e377c46ff6a0efcca6e436f47d06933b3fe802f69df79af9f2d3cfd52c82ef3c73448b954725680bf8160a2ab68535f4d49e1b1822be5c1ca46d035592
+  languageName: node
+  linkType: hard
+
+"ws@npm:8.23.1":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
+  peerDependencies:
+    bufferutil: ^4.0.1
+    utf-8-validate: ">=5.0.2"
+  peerDependenciesMeta:
+    bufferutil:
+      optional: true
+    utf-8-validate:
+      optional: true
+  checksum: 10c0/32af99bf5f81d55a76446de997d4335e4a2597f2d70ed6e1955fad2df397f48ed076ccc26595980890b71da68e72bfa87f7a99f7a8d2e8f65f2a998ea32b8c68
+  languageName: node
+  linkType: hard

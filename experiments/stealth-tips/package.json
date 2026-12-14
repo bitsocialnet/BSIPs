@@ -7,11 +7,21 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test simulation.test.mjs"
+    "test": "node --test simulation.test.mjs chain.test.mjs"
   },
   "devDependencies": {
+    "@ethereumjs/block": "10.1.3",
+    "@ethereumjs/common": "10.1.3",
+    "@ethereumjs/tx": "10.1.3",
+    "@ethereumjs/util": "10.1.3",
+    "@ethereumjs/vm": "10.1.3",
     "@noble/curves": "2.5.0",
     "@noble/hashes": "2.5.0",
-    "@noble/post-quantum": "0.8.0"
+    "@noble/post-quantum": "0.8.0",
+    "solc": "0.9.0",
+    "viem": "2.58.10"
+  },
+  "resolutions": {
+    "solc/tmp": "0.2.7"
   }
 }

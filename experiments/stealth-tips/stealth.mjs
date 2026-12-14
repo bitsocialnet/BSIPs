@@ -1,4 +1,4 @@
-// Local experiment for BSIPs #88. Only use synthetic inputs. No wallet or network.
+// Research code for BSIPs #88. Use synthetic inputs only, never real wallet keys.
 import { randomBytes } from 'node:crypto';
 import { secp256k1 as ec } from '@noble/curves/secp256k1.js';
 import { keccak_256, sha3_256 } from '@noble/hashes/sha3.js';
@@ -27,35 +27,43 @@ export function paymentOpening(scheme) {
 
 function derive(meta, sharedPoint, ephemeralPubKey, kemSecret) {
   if (meta.scheme === 1) {
-    const hash = keccak_256(sharedPoint); // Compressed ECDH point as in Ephemeral's scheme 1.
+    const hash = keccak_256(sharedPoint); // Hash the complete 33-byte compressed ECDH point.
     return { offset: scalar(hash), tag: hash[0] };
   }
   // ERC-8441 sections 1 and 2.4. The wire field is epk || ciphertext.
   const secret = digest(sha3_256, 'pq-stealth/hybrid-payment/v1',
     sharedPoint.subarray(1), kemSecret, ephemeralPubKey, meta.view, meta.ek);
+  return hybridFields(secret);
+}
+
+export function hybridFields(secret) {
   const offset = scalar(digest(sha256, 'pq-stealth/offset/v1', secret));
   if (offset === 0n || offset >= ec.Point.Fn.ORDER) throw new Error('invalid offset');
   return { offset, tag: digest(sha256, 'pq-stealth/view-tag/v1', secret)[0] };
 }
 
+export function destinationFor(spend, offset) {
+  return address(ec.Point.fromBytes(spend).add(ec.Point.BASE.multiply(offset)));
+}
+
 // The node can rerun the sender calculation with the public meta-address and private opening.
 export function announce(meta, { esk, m }) {
   if (meta.scheme !== 1 && meta.scheme !== 3) throw new Error('unknown scheme');
-  if (meta.scheme === 3 && m?.length !== 32) throw new Error('missing ML-KEM randomness');
+  if (meta.spend.length !== 33 || meta.view.length !== 33) throw new Error('expected compressed public keys');
+  if (meta.scheme === 3 && (!(m instanceof Uint8Array) || m.length !== 32)) throw new Error('missing ML-KEM randomness');
   const epk = ec.getPublicKey(esk);
   const pq = meta.scheme === 3 ? kem.encapsulate(meta.ek, m) : undefined;
   const ephemeralPubKey = pq ? Buffer.concat([epk, pq.cipherText]) : Buffer.from(epk);
   const point = ec.getSharedSecret(esk, meta.view, true);
   const { offset, tag } = derive(meta, point, ephemeralPubKey, pq?.sharedSecret);
-  const destination = ec.Point.fromBytes(meta.spend).add(ec.Point.BASE.multiply(offset));
-  return { scheme: meta.scheme, ephemeralPubKey, tag, to: address(destination) };
+  return { scheme: meta.scheme, ephemeralPubKey, tag, to: destinationFor(meta.spend, offset) };
 }
 
-export function verifiesReceiver(meta, opening, announcement, paidTo) {
-  if (meta.scheme !== announcement.scheme || paidTo !== announcement.to) return false;
+export function verifiesAnnouncement(meta, opening, announcement) {
   try {
+    if (meta.scheme !== announcement.scheme) return false;
     const expected = announce(meta, opening);
-    return expected.to === paidTo && expected.tag === announcement.tag &&
+    return expected.to === announcement.to && expected.tag === announcement.tag &&
       expected.ephemeralPubKey.equals(announcement.ephemeralPubKey);
   } catch {
     return false;
@@ -63,18 +71,27 @@ export function verifiesReceiver(meta, opening, announcement, paidTo) {
 }
 
 // The recipient has only its own keys and the public announcement. Derive the spending
-// scalar independently and check its address without returning or logging the scalar.
-export function canRecover({ meta, keys }, { scheme, ephemeralPubKey, tag, to }) {
-  if (meta.scheme !== scheme || ephemeralPubKey.length !== (scheme === 3 ? 1121 : 33)) return false;
+// scalar independently. Keep the key in the local VM test and never print it.
+export function recoverSpendKey({ meta, keys }, announcement) {
   try {
+    const { scheme, ephemeralPubKey, tag, to } = announcement;
+    if (meta.scheme !== scheme || (scheme !== 1 && scheme !== 3)) return;
+    if (ephemeralPubKey.length !== (scheme === 3 ? 1121 : 33)) return;
     const point = ec.getSharedSecret(keys.view, ephemeralPubKey.subarray(0, 33), true);
     const pq = scheme === 3 ? kem.decapsulate(ephemeralPubKey.subarray(33), keys.dk) : undefined;
     const derived = derive(meta, point, ephemeralPubKey, pq);
     const sk = (scalar(keys.spend) + derived.offset) % ec.Point.Fn.ORDER;
-    return tag === derived.tag && sk !== 0n && address(ec.Point.BASE.multiply(sk)) === to;
+    if (tag === derived.tag && sk !== 0n && address(ec.Point.BASE.multiply(sk)) === to) {
+      return ec.Point.Fn.toBytes(sk);
+    }
   } catch {
-    return false;
+    // Malformed or unrelated announcement. Scanning should continue.
+    return undefined;
   }
+}
+
+export function canRecover(author, announcement) {
+  return recoverSpendKey(author, announcement) !== undefined;
 }
 
 // BSIP-24 "The parent binding". Fees and the tip carry the same 65-byte suffix.
