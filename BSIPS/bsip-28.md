@@ -253,6 +253,10 @@ pkc-js implements this BSIP. An operator makes the queue private with the node s
 `pkc.createCommunityQuery({ signer, queries: { modQueue: true } })`; the answer is exposed as
 `results.modQueue`, an object with the same interface as a public queue whose `getPage` decrypts.
 
+An edit of the node settings replaces them as a whole, so an edit that leaves out
+`settings.queries` makes the queue public again. A client that edits settings MUST start from the
+community's current settings, and SHOULD ask the operator before it removes `settings.queries.modQueue`.
+
 ## Security Considerations
 
 - **What the record reveals.** `stateId` shows that the queue changed between two records. It does
