@@ -200,7 +200,7 @@ subscription.
 type-specific plaintext members such as `acceptedChallengeTypes`, `challengeSuccess`,
 `challengeErrors`, `reason`) plus the members of its decrypted payload (`comment`, `vote`,
 `commentEdit`, `commentModeration`, `communityEdit`, `communityQuery`, `challengeAnswers`,
-`challengeCommentCids`, `challenges`, `commentUpdate`, `queryResults`) at the top level. Byte strings are encoded as text:
+`challengeCommentCids`, `challenges`, `commentUpdate`, `queryResult`) at the top level. Byte strings are encoded as text:
 
 - `challengeRequestId` as base58btc;
 - `signature.signature`, `signature.publicKey`, `encrypted.ciphertext`, `encrypted.iv`, and
@@ -325,9 +325,9 @@ The six publish methods take the decrypted payload of a `CHALLENGEREQUEST`
 `communityQuery` ([BSIP-27](./bsip-27.md)) — and the OPTIONAL `challengeAnswers` and
 `challengeCommentCids`.
 
-The answers to a community query reach the client as `queryResults` in the `challengeverification`
-event, still encrypted to the key that signed the query. The node cannot decrypt them and MUST relay
-them unchanged ([BSIP-27](./bsip-27.md#through-a-node)).
+The answer to a community query reaches the client as `queryResult` in the `challengeverification`
+event, still encrypted to the key that signed the query. The node cannot decrypt it and MUST relay
+it unchanged ([BSIP-27](./bsip-27.md#through-a-node)).
 
 - The publication MUST be complete and signed by the client, `signature` included. The node MUST
   NOT accept a private key in place of a signature, and MUST NOT re-sign or alter the publication.

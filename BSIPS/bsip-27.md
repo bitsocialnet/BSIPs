@@ -14,10 +14,10 @@ requires: 2, 3, 4, 8
 ## Abstract
 
 A **community query** lets a key read data that a community does not publish. The key signs a
-`communityQuery` publication that names one or more queries and sends it through the challenge
-exchange ([BSIP-4](./bsip-4.md)). The community authorizes the signer for each query, stores nothing,
-and answers inside the `CHALLENGEVERIFICATION`. The answers are encrypted a second time, to the key
-that signed the query, so that a party that only runs the exchange cannot read them. This BSIP
+`communityQuery` publication that names one query and sends it through the challenge
+exchange ([BSIP-4](./bsip-4.md)). The community authorizes the signer for that query, stores nothing,
+and answers inside the `CHALLENGEVERIFICATION`. The answer is encrypted a second time, to the key
+that signed the query, so that a party that only runs the exchange cannot read it. This BSIP
 defines the publication, how a community validates and answers it, how the answer is encrypted, and
 how a community record advertises the queries it answers. It defines no query itself: each query
 name is specified by its own BSIP.
@@ -49,12 +49,11 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 2. It signs a `communityQuery` and publishes it to the community under the `communityQuery` key of
    an encrypted `CHALLENGEREQUEST` ([BSIP-4](./bsip-4.md)).
 3. The community applies the common acceptance rules
-   ([BSIP-4, Publication acceptance](./bsip-4.md#publication-acceptance)) and validates every query
-   in the request. A community query targets no comment, so BSIP-4's checks on a targeted comment do
+   ([BSIP-4, Publication acceptance](./bsip-4.md#publication-acceptance)) and validates the query. A community query targets no comment, so BSIP-4's checks on a targeted comment do
    not apply.
 4. The community runs its challenges as for any publication.
-5. The community answers every query and sends a `CHALLENGEVERIFICATION` whose `encrypted` payload
-   holds the answers, encrypted to the signer of the query.
+5. The community answers the query and sends a `CHALLENGEVERIFICATION` whose `encrypted` payload
+   holds the answer, encrypted to the signer of the query.
 
 A community stores nothing about a query. Reading again means publishing a new one.
 
@@ -62,10 +61,14 @@ A community stores nothing about a query. Reading again means publishing a new o
 
 A `communityQuery` publication is a JSON object with:
 
-- `queries` — REQUIRED. A non-empty object mapping a **query name** to that query's options. The
-  value is `true` for a query without options, or a non-empty object of options. The value MUST NOT
-  be an empty object: empty objects are removed from a publication before it is signed, so a query
-  written as `{}` would not be sent.
+- `query` — REQUIRED. The one query this publication asks, an object with:
+  - `name` — REQUIRED. A non-empty string, the **query name**.
+  - `options` — OPTIONAL. An object of options for that query. Empty objects are removed from a
+    publication before it is signed, so a query without options carries no `options`, and a
+    community MUST treat an absent `options` as no options.
+
+  `query` MUST NOT carry any other field. A publication asks exactly one query; a client that needs
+  the answers to two queries publishes two.
 
 and the [common publication fields](./bsip-2.md#common-publication-fields): `timestamp`,
 `protocolVersion`, and `signature` (REQUIRED), `author` (OPTIONAL), and `communityPublicKey` and
@@ -74,7 +77,7 @@ and the [common publication fields](./bsip-2.md#common-publication-fields): `tim
 The publication is signed following [BSIP-2, Signatures](./bsip-2.md#signatures). Every top-level
 field other than `signature` MUST be listed in `signedPropertyNames`. pkc-js lists the present fields
 in this order: `author`, `communityPublicKey`, `communityName`, `protocolVersion`, `timestamp`,
-`queries`. Verifiers MUST NOT depend on the order.
+`query`. Verifiers MUST NOT depend on the order.
 
 A query name and the meaning of its options and of its answer are defined by the BSIP that specifies
 that query. A query is always named: there is no way to ask for a field of the community by path.
@@ -84,7 +87,7 @@ Example community query:
 
 ```jsonc
 {
-  "queries": { "modQueue": true },
+  "query": { "name": "modQueue" },
   "communityPublicKey": "12D3KooWBexQF4qDvyaxDgK4r2qPNk5z8s9b1eU5z2bnR6dExamPLe",
   "communityName": "jokes.bso",
   "timestamp": 1797242400,
@@ -93,7 +96,7 @@ Example community query:
     "type": "ed25519",
     "signature": "<base64>",
     "publicKey": "<base64, 32 bytes>",
-    "signedPropertyNames": ["communityPublicKey", "communityName", "protocolVersion", "timestamp", "queries"]
+    "signedPropertyNames": ["communityPublicKey", "communityName", "protocolVersion", "timestamp", "query"]
   }
 }
 ```
@@ -119,15 +122,13 @@ A community MUST reject a `communityQuery` that fails the common acceptance rule
 
 1. **It carries a reserved top-level field**: `challengeAnswers`, `challengeCommentCids`,
    `shortCommunityAddress`, `communityAddress`, `state`, `publishingState`, `signer`, `clients`,
-   `nameResolved`, or `results`.
+   `nameResolved`, or `result`.
 2. **It names a query the community does not answer.**
-3. **Its signer is not allowed to ask one of its queries**, under the authorization rule of the BSIP
+3. **Its signer is not allowed to ask its query**, under the authorization rule of the BSIP
    that specifies that query. Where a query is restricted to roles, roles are matched as in
    [BSIP-8, Role matching](./bsip-8.md#role-matching).
 
-A request is accepted or refused **as a whole**. If any one of its queries fails rule 2 or 3, the
-community MUST refuse the request and MUST NOT answer its other queries. The `reason` of the refusal
-SHOULD identify the failing query. pkc-js ends the reason with `: <queryName>`, for example
+The `reason` of a refusal under rule 2 or 3 SHOULD identify the query. pkc-js ends the reason with `: <queryName>`, for example
 `CommunityQuery asks a query this community does not answer: modQueue`.
 
 Validation happens before any challenge is sent, so a request that will be refused costs the
@@ -155,7 +156,7 @@ decrypts with the exchange key to:
 
 ```jsonc
 {
-  "queryResults": {
+  "queryResult": {
     "ciphertext": "<base64>",
     "iv": "<base64>",
     "tag": "<base64>",
@@ -164,33 +165,30 @@ decrypts with the exchange key to:
 }
 ```
 
-`queryResults` is a second encrypted value. Because it is carried inside JSON, its binary fields are
+`queryResult` is a second encrypted value. Because it is carried inside JSON, its binary fields are
 strings: standard base64 ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4))
 **without padding**.
 
-`queryResults` is encrypted with the `ed25519-aes-gcm` scheme of
+`queryResult` is encrypted with the `ed25519-aes-gcm` scheme of
 [BSIP-4, Encryption](./bsip-4.md#encryption), where:
 
 - the sender is the community key, the key that signs the `CHALLENGEVERIFICATION`; and
 - the recipient is the `signature.publicKey` of the `communityQuery`.
 
 The recipient is therefore the key that signed the query, not the exchange key that signed the
-`CHALLENGEREQUEST`. A community MUST NOT send the answers of a query outside `queryResults`, and MUST
-NOT encrypt `queryResults` to any other key.
+`CHALLENGEREQUEST`. A community MUST NOT send the answer of a query outside `queryResult`, and MUST
+NOT encrypt `queryResult` to any other key.
 
-The signer decrypts `queryResults` with its private key and the public key that signed the
-`CHALLENGEVERIFICATION`. The plaintext is a JSON object mapping each query name of the request to
-that query's answer:
+The signer decrypts `queryResult` with its private key and the public key that signed the
+`CHALLENGEVERIFICATION`. The plaintext is a JSON object, the answer to the query that was asked. Its
+fields are defined by the BSIP that specifies that query. For example, for `modQueue`:
 
 ```jsonc
-{
-  "modQueue": { "stateId": "p7Xq2mE4vT9sKc1LhR8dZw" }
-}
+{ "stateId": "p7Xq2mE4vT9sKc1LhR8dZw" }
 ```
 
-A client MUST treat a verification whose `queryResults` it cannot decrypt, or whose plaintext is not
-such an object, as a failed query. Readers MUST ignore query names and answer fields they do not
-know.
+A client MUST treat a verification whose `queryResult` it cannot decrypt, or whose plaintext is not
+a JSON object, as a failed query. Readers MUST ignore answer fields they do not know.
 
 ### Through a node
 
@@ -202,8 +200,8 @@ A client that publishes through a node ([BSIP-17](./bsip-17.md#publishing)) sign
   `publishCommunityQueryNotification` and the same events as the other publish methods.
 
 The node runs the exchange with its own exchange key and decrypts the outer payload. It MUST relay
-`queryResults` to the client unchanged in the `challengeverification` event. The node does not hold
-the key that signed the query and cannot decrypt it. The client decrypts `queryResults` itself.
+`queryResult` to the client unchanged in the `challengeverification` event. The node does not hold
+the key that signed the query and cannot decrypt it. The client decrypts `queryResult` itself.
 
 ## Rationale
 
@@ -214,17 +212,19 @@ the key that signed the query and cannot decrypt it. The client decrypts `queryR
 - **Named queries.** A general getter over the community's fields would need a rule for every field,
   including private challenge configuration. A name has one meaning and one authorization rule,
   written down once.
-- **Refused as a whole.** A request that could be half answered needs per-query errors and a client
-  that reconciles them. One rule, applied before any work is done, is simpler for both sides. A
-  client that asked for a query an older community does not know retries without it, and the record's
-  `queries` lets it avoid asking in the first place.
+- **One query per publication.** A request that carried several queries would need a rule for
+  duplicate names, per-query errors for a request that is half answered, and a bound on the combined
+  size of the answers. It would also leave a community no single name to challenge or rate-limit by.
+  Queries change on different occasions, so a client rarely needs two at once, and a second exchange
+  is cheap for a key the community already excuses from challenges. Several queries in one request
+  can be added later as a new field without changing this one.
 - **Encrypted to the signer.** The verification is already encrypted, but to the exchange key. A
   client that publishes through a node does not hold that key: the node does, and would read every
-  answer it relays. Encrypting the answers to the key that signed the query keeps them with the party
+  answer it relays. Encrypting the answer to the key that signed the query keeps it with the party
   the community authorized, at the cost of one more small encryption per reply.
-- **`true` for a query without options.** The natural spelling, an empty options object, cannot be
-  sent, because empty objects are stripped from every record before signing. `true` survives, and
-  leaves room for options later.
+- **A named object with optional `options`.** A query has one type, whether or not it takes options.
+  `name` is always present, so the object is never empty and is not stripped before signing, which a
+  map from query name to an empty options object would be.
 - **Advertised in the record.** Without it a client learns what a community answers by being
   refused. The same field carries each query's public details, so later queries need no new record
   fields.
@@ -241,8 +241,8 @@ the key that signed the query and cannot decrypt it. The client decrypts `queryR
 
 ## Reference Implementation
 
-pkc-js implements this BSIP: `pkc.createCommunityQuery({ signer, queries })` on the client, with the
-answers on the instance's `results` once the verification arrives, and the validation and answering
+pkc-js implements this BSIP: `pkc.createCommunityQuery({ signer, query })` on the client, with the
+answer on the instance's `result` once the verification arrives, and the validation and answering
 in the community node.
 
 ## Security Considerations
@@ -254,9 +254,9 @@ in the community node.
   is answered. Without the second check, a key whose role was removed while it was solving a
   challenge would still be answered.
 - **Who can read an answer.** The outer payload is readable by whoever holds the exchange key, which
-  for a client behind a node is the node. Only `queryResults` is private to the signer. A community
+  for a client behind a node is the node. Only `queryResult` is private to the signer. A community
   that put an answer anywhere else in the verification would expose it to that node.
-- **Recorded exchanges.** `queryResults` is encrypted with the community key as the sender, like the
+- **Recorded exchanges.** `queryResult` is encrypted with the community key as the sender, like the
   rest of the exchange. Someone who records the verification and later obtains the community's
   private key, or breaks the key agreement, can decrypt it. This is the exposure every challenge
   exchange has, and the second layer does not reduce it.

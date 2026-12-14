@@ -82,8 +82,8 @@ Example, as part of a community record:
 
 ### The query
 
-The query name is `modQueue`. It has no options, so its value in `queries` is `true`
-([BSIP-27, Fields](./bsip-27.md#fields)).
+The query name is `modQueue`. It has no options, so the request carries
+`"query": { "name": "modQueue" }` ([BSIP-27, Fields](./bsip-27.md#fields)).
 
 Authorization: the signer of the `communityQuery` MUST hold one of the roles in
 `queries.modQueue.roles`, matched as in [BSIP-8, Role matching](./bsip-8.md#role-matching). Authority
@@ -250,8 +250,8 @@ a new query and read from its answer.
 
 pkc-js implements this BSIP. An operator makes the queue private with the node setting
 `settings.queries.modQueue`, optionally naming `roles`. A client reads it with
-`pkc.createCommunityQuery({ signer, queries: { modQueue: true } })`; the answer is exposed as
-`results.modQueue`, an object with the same interface as a public queue whose `getPage` decrypts.
+`pkc.createCommunityQuery({ signer, query: { name: "modQueue" } })`; the answer is exposed as
+`result`, an object with the same interface as a public queue whose `getPage` decrypts.
 
 An edit of the node settings replaces them as a whole, so an edit that leaves out
 `settings.queries` makes the queue public again. A client that edits settings MUST start from the
@@ -267,7 +267,7 @@ community's current settings, and SHOULD ask the operator before it removes `set
   observer who learns a page's CID, for example from provider records or from a peer's requests, sees
   its size, which hints at the queue's length, and how often it is replaced. Padding pages to a fixed
   size would hide the length and is not required.
-- **Key delivery.** The key travels in the `CHALLENGEVERIFICATION`, inside `queryResults`. Someone who
+- **Key delivery.** The key travels in the `CHALLENGEVERIFICATION`, inside `queryResult`. Someone who
   recorded that message, kept the encrypted pages, and later obtains the community's private key or
   breaks the key agreement of [BSIP-4](./bsip-4.md#encryption) can read that state of the queue. The
   pages themselves are not weakened by this: without the key, AES-256-GCM protects them. Because a
