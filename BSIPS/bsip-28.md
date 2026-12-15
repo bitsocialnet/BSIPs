@@ -248,14 +248,16 @@ a new query and read from its answer.
 
 ## Reference Implementation
 
-pkc-js implements this BSIP. An operator makes the queue private with the node setting
-`settings.queries.modQueue`, optionally naming `roles`. A client reads it with
-`pkc.createCommunityQuery({ signer, query: { name: "modQueue" } })`; the answer is exposed as
-`result`, an object with the same interface as a public queue whose `getPage` decrypts.
+pkc-js implements this BSIP. An operator chooses with the node setting `settings.modQueue.visibility`,
+`"private"` or `"public"`, and names who may ask with `settings.queries.modQueue.roles`. A client
+reads a private queue with `pkc.createCommunityQuery({ signer, query: { name: "modQueue" } })`; the
+answer is exposed as `result`, an object with the same interface as a public queue whose `getPage`
+decrypts.
 
-An edit of the node settings replaces them as a whole, so an edit that leaves out
-`settings.queries` makes the queue public again. A client that edits settings MUST start from the
-community's current settings, and SHOULD ask the operator before it removes `settings.queries.modQueue`.
+An edit of the node settings replaces them as a whole. pkc-js stores the visibility with every edit
+and reads settings that leave it out as `"private"`, so a queue becomes public only when an edit
+says `"public"`. A community created before the setting existed keeps its public queue. A client
+SHOULD show the operator this choice as an explicit control.
 
 ## Security Considerations
 
