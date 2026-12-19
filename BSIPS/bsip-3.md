@@ -101,6 +101,9 @@ Posts and indexes:
   of a directory of post comment updates ([BSIP-5](./bsip-5.md#fetching-comment-updates)).
 - `pageSorts` — `{ "posts"?: { <sortName>: PageSort }, "replies"?: { <sortName>: PageSort } }`,
   describing each configured sort (see [Pages](#pages)).
+- `queries` — an object mapping the name of each community query the community answers to public
+  information about it ([BSIP-27](./bsip-27.md#advertising-queries)). `queries.modQueue` means the
+  moderation queue is private ([BSIP-28](./bsip-28.md)).
 - `lastPostCid` — CID of the most recent post.
 - `lastCommentCid` — CID of the most recent comment (post or reply).
 - `statsCid` — CID of a statistics record. Its format is not specified by a BSIP.
@@ -284,6 +287,10 @@ have the same shape as other pages, but each entry carries the reduced comment u
 [BSIP-5](./bsip-5.md#reduced-comment-updates), and entries MAY be at any depth with different
 parents. Mod-queue pages are never preloaded.
 
+A community MAY keep its moderation queue private instead. Its record then carries `queries.modQueue`
+and no `modQueue`, and the queue is read with a community query
+([BSIP-28](./bsip-28.md)).
+
 ### Anti-spam configuration
 
 The record's `challenges` array is the **public** description of the community's anti-spam policy:
@@ -315,7 +322,7 @@ An author skips a challenge when **any** of its exclude items matches, and an it
   community.
 - `firstCommentTimestamp` — a duration in seconds: the author's first comment in this community is at
   least this old.
-- `publicationType` — `{ post?, reply?, vote?, commentEdit?, commentModeration?, communityEdit? }`:
+- `publicationType` — `{ post?, reply?, vote?, commentEdit?, commentModeration?, communityEdit?, communityQuery? }`:
   the publication is one of the types set to `true`.
 - `rateLimit` — the author has published fewer than this many publications of this type in the past
   hour; `rateLimitChallengeSuccess: false` counts failed attempts instead of successful ones.
