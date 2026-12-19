@@ -477,8 +477,12 @@ These methods back up a local community's database. The reference node's backup 
 - `exportsSubscribe` reports a community's exports. Its `exportschange` payload is
   `{ "records": [ … ] }`, each record `{ exportId, name?, publicKey, includePrivateKey, progress,
   size?, sha256?, url?, error? }`. `progress` runs from 0 to 1; at 1 the record carries `size`,
-  `sha256` (hex), and `url`; a failed or cancelled export carries `error: { code, message }`, with
-  code `ERR_EXPORT_CANCELLED` for a cancellation. `url` is the relative path `/exports/<exportId>`,
+  `sha256` (hex), and `url`; a failed or cancelled export carries `error: { code, message }`. The
+  code is `ERR_EXPORT_CANCELLED` for a cancellation, `ERR_EXPORT_COMMUNITY_DELETED` when the
+  community was deleted before the export finished, and `ERR_EXPORT_SETTINGS_CHANGED` when
+  `setSettings` changed the node's settings before it finished. Renaming the community does not end an
+  export: one that has not finished when the rename begins goes on, and its record takes the new
+  `name`. A finished record keeps the name it had. `url` is the relative path `/exports/<exportId>`,
   which the client resolves against the node's HTTP origin (the WebSocket URL with `ws` replaced by
   `http`, `wss` by `https`, and the path removed). The node sends the list on subscribe and on every
   change. Ending the subscription does not cancel exports.
