@@ -240,13 +240,15 @@ adopts a new community record.
    [Verifying what was fetched](#verifying-what-was-fetched).
 3. Over a trusted IPFS node or its own libp2p node, a reader MAY first resolve the path to the CID of
    the file and skip a file it has already checked. It MUST NOT skip one on a gateway's word.
-4. A path lookup that reports the post is missing from a folder establishes absence for that
-   bucket. Over gateways, the equivalent is an HTTP 404 from every configured gateway for that
-   path. A timeout, an unreachable provider, or a mix of 404s and failures leaves the result
-   uncertain.
+4. A reader reports absence for a bucket only when it establishes that the folder was read
+   and has no entry for the post. A trusted node can report a missing entry when resolving the
+   path. A gateway reader can verify the folder against its CID. An HTTP 404 alone, even from
+   every gateway, leaves the result uncertain because a [path gateway](https://specs.ipfs.tech/http-gateways/path-gateway/#404-not-found)
+   also returns 404 for a missing root block.
 5. If no bucket yields an update and every eligible bucket reports absence, the lookup returns
-   **no update**. If at least one bucket could not be fetched, the lookup returns a **retriable
-   failure**. The reader chooses when to retry.
+   **no update**. If no bucket yields an update and at least one result is uncertain, including a
+   timeout or unreachable provider, the lookup returns a **retriable failure**. The reader
+   chooses when to retry.
 
 A reply's comment update is read from verified reply pages
 ([BSIP-5](./bsip-5.md#fetching-comment-updates)), which are immutable records.

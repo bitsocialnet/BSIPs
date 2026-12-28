@@ -379,7 +379,9 @@ that still holds a community's old name after a rename finds it by its key.
   It never overrides a stop.
 - `stopCommunity` stops a running local community for every client, sends a final `update` and a
   `startedstatechange` to `stopped` on every start subscription, and records the stop so that the
-  community is not restarted automatically. Start subscriptions receive nothing further.
+  community is not restarted automatically. Start subscriptions receive nothing further after
+  this explicit stop. A `stopped` notification alone does not close a subscription. The same
+  notification can occur during a `setSettings` restart.
 - `editCommunity` applies `editOptions` and returns the resulting local community payload.
   `editOptions` has the members `title`, `description`, `rules`, `roles`, `features`, `suggested`,
   `flairs`, `pubsubTopic`, `name`, and `settings`, with the meanings of [BSIP-3](./bsip-3.md);
@@ -469,7 +471,10 @@ default challenge because the owner configured none.
   `startedCommunitySubscribe` keeps its ID. While the community restarts, the client may see
   `started: false` and stopped states followed by the started states. If the restart fails, the
   node sends the final `update` and `startedstatechange` described under `stopCommunity` and
-  leaves the community stopped. The option set is implementation-specific.
+  leaves the community stopped. The two notifications alone do not distinguish these cases.
+  A client that wants to keep following the community MUST keep its handler attached through a
+  restart. It can check the current communities list after the switch to see whether the
+  community is running. The option set is implementation-specific.
 
 #### Export
 
@@ -571,8 +576,9 @@ State events carry `{ "state": <string> }`. The values are:
 In an updating state, `succeeded` and `failed` describe the last attempt. The subscription
 keeps updating. The value `waiting-retry` means the node will try again.
 
-In the community started state, `waiting-retry` means that the last publishing cycle failed
-and the next cycle will retry automatically. The community remains running. For a Kubo RPC
+When a publishing cycle fails and the next cycle will retry automatically, the node MUST
+report `waiting-retry` as the community started state. The community remains running. For
+all other publishing cycle failures, the node MUST report `failed`. For a Kubo RPC
 connection failure or timeout, the accompanying `error` event carries
 `ERR_KUBO_RPC_CONNECTION_FAILED` with `details.retriableError: true`. Clients following the
 community SHOULD keep their subscriptions open.
