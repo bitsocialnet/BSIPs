@@ -370,6 +370,18 @@ BSIP that specifies Bitsocial Chain's `.bso` registry has reached Last Call. Tha
   from `sunsetAt`; and
 - defines its own fees and their recipient. This BSIP does not bind it.
 
+The registry cannot list a name's record keys. To import the other records, the importer MUST
+collect the text keys from the plaintext `key` field of the registry's `TextChanged` events and
+the coin types from its `AddressChanged` events for that node, from deployment through the freeze.
+The `bitsocial` key is already known, and `contenthash` has no key to discover.
+
+The importer MUST read the values from the registry's state at `sunsetAt`, using the name's
+current `recordVersion`. Re-registration clears records without removing their old events.
+The importer must also distinguish stored values from resolver answers. During the grace period
+the getters return empty records even when the name still has stored values. For an active name
+without an ETH address record, the resolver returns the owner. That fallback is not a stored
+coin type 60 record.
+
 ## Rationale
 
 - **An interim registry now.** Waiting for Bitsocial Chain would leave `.bso` without a registry
