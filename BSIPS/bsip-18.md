@@ -367,13 +367,24 @@ five is **valid**. Validity does not depend on the current bucket: an expired bu
 A verifier resolves a carried name through the resolver interface of
 [BSIP-10](./bsip-10.md#resolver-interface): `.bso` names as in
 [BSIP-13](./bsip-13.md#resolving-bso-names). It resolves at the head of the registry's chain; v1 does not pin
-name reads to a block. The reference implementation asks only the first configured resolver whose
-`canResolve` accepts the name.
+name reads to a block.
+
+The reference implementation checks spelling before reading a cached result or querying a
+registry. Each resolver that handles the name must return it unchanged from `normalize`. A changed
+spelling or a normalization error fails the name check. The signed spelling is never rewritten.
+
+On a cache miss the implementation tries eligible resolvers one at a time, moving recently failed
+ones to the end. A thrown lookup error advances to the next resolver. A returned key or an explicit
+absence of a record ends the search. If every lookup throws, there is no outcome. The treatment of
+an absent record differs from [BSIP-10](./bsip-10.md#resolver-interface), which tries the next
+resolver after an absence. For example, with two eligible resolvers and no cached result, a timeout
+followed by a matching key verifies the claim. An absent record on the first resolver fails it
+without asking the second.
 
 | Resolution outcome ([BSIP-10](./bsip-10.md#verification-outcomes)) | Result |
 | --- | --- |
 | found, equal to `community.publicKey` | the name verifies |
-| found, any other key; no record; invalid record | fails |
+| found, any other key; no record; invalid record; not normalized | fails |
 | unsupported (no resolver for the name) | fails |
 | failed (error, timeout) | no outcome |
 
@@ -631,15 +642,23 @@ re-sign filter to 4,096 entries each.
 
 ### Implementation status
 
-Everything above is implemented in `@bitsocial/pubsub-voting` 0.7.11, except that 0.7.11 counts the
-253-byte limit on a vote entry's `community.name` in UTF-16 code units
-([pubsub-voting issue #79](https://github.com/bitsocialnet/pubsub-voting/issues/79)). Its consumers are 5chan, whose
-directory contests are in a test deployment, and bitsocial-seeder. 5chan's manifest uses a
-single-leaf `erc5192-min-balance` gate on Base Sepolia (chain 84532) with 1,800-block buckets and a
-720-bucket expiry, about one hour and thirty days. Composite gates and host-registered rule types are
-implemented but used by no published contest. The bulk fetch key is implemented in code but not yet
-described in the repository's design document. The following are designed or acknowledged but not
-shipped:
+This draft describes [`@bitsocial/pubsub-voting` 0.8.4](https://github.com/bitsocialnet/pubsub-voting/tree/v0.8.4).
+The library has supported resolver failover since 0.7.17. Since 0.8.0 the
+[vote schema](https://github.com/bitsocialnet/pubsub-voting/blob/v0.8.4/src/schema/votes.ts)
+counts the 253-byte limit in UTF-8 and the
+[name checks](https://github.com/bitsocialnet/pubsub-voting/blob/v0.8.4/src/verify/name-resolution-cache.ts)
+require normalized spelling. Clients check spelling before signing and verifiers check it before
+accepting a name claim.
+
+The [5chan manifest](https://github.com/bitsocialnet/lists/blob/0a4244715d3fbac20252e5c136eaa941657fba69/5chan-directory-criteria.jsonc)
+and [Seedit's bundled manifest](https://github.com/bitsocialnet/seedit/blob/fe1e11ea64fbe6c85342b182c2fcf7b88040c676/src/data/seedit-directory-criteria.jsonc)
+are test configurations on Base Sepolia (chain 84532). Both specify one `erc5192-min-balance`
+gate, constant weight, 18,000 blocks per bucket and an expiry of 720 buckets (12,960,000 blocks).
+These are settings for those contests. They do not set a protocol-wide bucket duration.
+[bitsocial-seeder](https://github.com/bitsocialnet/bitsocial-seeder/blob/e8d57c57ee0288114312ecc5e94a453848d3d0c8/package.json)
+also uses the library. Neither test manifest uses composite gates or custom rules.
+
+The following features remain outside the built-in rules or are still under discussion:
 
 | Item | State |
 | --- | --- |
@@ -730,14 +749,20 @@ Open questions:
   because a fungible balance cannot be soulbound.
 - **Contests without a chain.** The EIP-712 `chainId`, the tie seed, and the sample block would all
   need new definitions.
-- **Received-byte canonicality.** The reference decoder accepts a bundle whose map keys are out of
-  order and hashes it as received, while a strict decoder would reject it; the two would count
-  different sets. A later revision should require one behavior.
+- **Received-byte canonicality.** The reference decoder accepts out-of-order map keys. To
+  reproduce this with the [bundle block](#test-vectors), exchange the first two key-value pairs
+  (`votes` and `address`). In zero-based byte offsets the new order is `[0, 1)`, `[91, 120)`,
+  `[1, 91)`, `[120, 235)`. Version 0.8.4 decodes the same fields but computes a different CID from
+  the received bytes, `bafyreianmkxpgn3dkkivi5hys3mximde6ontdxuxkr2am5l3j6uacf4rga`. This
+  example checks decoding only. The signature is a placeholder. For a correctly signed bundle,
+  a decoder that enforces key order and one that accepts either order can disagree about which
+  votes count. A later revision should require one behavior.
 - **`vote` magnitude.** The tally ignores `vote`; a document allowing values other than 1 has no
   defined meaning for them yet.
-- **Alignment with BSIP-10.** The bundle schema does not apply BSIP-10's rule that a name is valid
-  only in normalized form, accepts any multihash as `publicKey` rather than only Ed25519 key addresses, and consults only
-  the first matching resolver instead of each in turn.
+- **Alignment with BSIP-10.** The bundle schema checks that `publicKey` decodes to a multihash
+  but does not restrict it to an Ed25519 key address. An explicit no-record answer ends a
+  [name lookup](#community-names) even if another eligible resolver would return a key.
+  The two lookup policies can therefore disagree about which bundles count.
 - **Late peer scoring.** Restoring a penalty for floods of never-valid bundles needs a per-peer record
   judged after the fact and fed to gossipsub's application-specific score, which the host configures.
 
@@ -766,8 +791,8 @@ Pubsub voting is new and changes no existing record or message. Within it:
 
 ## Reference Implementation
 
-[`@bitsocial/pubsub-voting`](https://github.com/bitsocialnet/pubsub-voting) (TypeScript, version
-0.7.11 at the time of writing) runs on a host's existing libp2p/Helia node, which must provide
+[`@bitsocial/pubsub-voting`](https://github.com/bitsocialnet/pubsub-voting/tree/v0.8.4) (TypeScript,
+version 0.8.4) runs on a host's existing libp2p/Helia node, which must provide
 gossipsub, the libp2p fetch service, and a blockstore. With pkc-js that node is
 `pkc.clients.libp2pJsClients[key].heliaNode`. Relevant modules: `src/schema/` (criteria, gate tree,
 bundles), `src/topic.ts`, `src/signer/eip712.ts`, `src/crdt/codec.ts` and `src/crdt/crdt.ts` (block
