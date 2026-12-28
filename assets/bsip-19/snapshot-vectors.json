@@ -1,0 +1,293 @@
+{
+  "description": "Each lookup starts with held. Replace the top-level fields in patch, leaving other fields as written in held. The result is the decision on the fetched snapshot. The winner and optional order describe the snapshot kept after that decision. Addresses are example names, compared here without resolving them.",
+  "held": {
+    "schemaVersion": 1,
+    "revision": 7,
+    "directoryCode": "funny",
+    "communities": [
+      {
+        "address": "bravo.bso",
+        "score": 1,
+        "addedAt": 1700000000
+      },
+      {
+        "address": "alpha.bso",
+        "score": 1,
+        "addedAt": 1700000010
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "wrong-version",
+      "patch": {
+        "schemaVersion": 2
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "missing-code",
+      "patch": {
+        "directoryCode": ""
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "other-directory",
+      "patch": {
+        "directoryCode": "news"
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "zero-revision",
+      "patch": {
+        "revision": 0
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "fractional-revision",
+      "patch": {
+        "revision": 7.5
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "empty",
+      "patch": {
+        "revision": 8,
+        "communities": []
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "lower-revision",
+      "patch": {
+        "revision": 6,
+        "communities": [
+          {
+            "address": "alpha.bso",
+            "score": 2
+          },
+          {
+            "address": "bravo.bso",
+            "score": 1,
+            "addedAt": 1700000000
+          }
+        ]
+      },
+      "result": "ignore",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "same-revision-winner",
+      "patch": {
+        "communities": [
+          {
+            "address": "alpha.bso",
+            "score": 2
+          },
+          {
+            "address": "bravo.bso",
+            "score": 1,
+            "addedAt": 1700000000
+          }
+        ]
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "same-revision-members",
+      "patch": {
+        "communities": [
+          {
+            "address": "bravo.bso",
+            "score": 1,
+            "addedAt": 1700000000
+          },
+          {
+            "address": "charlie.bso"
+          }
+        ]
+      },
+      "result": "reject",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "same-revision-description",
+      "patch": {
+        "description": "A new description"
+      },
+      "result": "accept",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "same-revision-reorder",
+      "patch": {
+        "communities": [
+          {
+            "address": "alpha.bso",
+            "score": 1,
+            "addedAt": 1700000010
+          },
+          {
+            "address": "bravo.bso",
+            "score": 1,
+            "addedAt": 1700000000
+          }
+        ]
+      },
+      "result": "accept",
+      "winner": "bravo.bso",
+      "order": [
+        "bravo.bso",
+        "alpha.bso"
+      ]
+    },
+    {
+      "name": "same-revision-score",
+      "patch": {
+        "communities": [
+          {
+            "address": "alpha.bso",
+            "score": 1,
+            "addedAt": 1700000010
+          },
+          {
+            "address": "bravo.bso",
+            "score": 4
+          }
+        ]
+      },
+      "result": "accept",
+      "winner": "bravo.bso"
+    },
+    {
+      "name": "higher-revision-winner",
+      "patch": {
+        "revision": 8,
+        "communities": [
+          {
+            "address": "alpha.bso",
+            "score": 2
+          },
+          {
+            "address": "bravo.bso",
+            "score": 1,
+            "addedAt": 1700000000
+          }
+        ]
+      },
+      "result": "accept",
+      "winner": "alpha.bso",
+      "order": [
+        "alpha.bso",
+        "bravo.bso"
+      ]
+    },
+    {
+      "name": "higher-revision-members",
+      "patch": {
+        "revision": 8,
+        "communities": [
+          {
+            "address": "charlie.bso"
+          }
+        ]
+      },
+      "result": "accept",
+      "winner": "charlie.bso",
+      "order": [
+        "charlie.bso"
+      ]
+    },
+    {
+      "name": "missing-score-and-date",
+      "patch": {
+        "revision": 8,
+        "communities": [
+          {
+            "address": "bravo.bso"
+          },
+          {
+            "address": "alpha.bso",
+            "score": 0
+          },
+          {
+            "address": "charlie.bso",
+            "addedAt": 1712345678
+          },
+          {
+            "address": "zulu.bso",
+            "score": 1
+          }
+        ]
+      },
+      "result": "accept",
+      "winner": "zulu.bso",
+      "order": [
+        "zulu.bso",
+        "charlie.bso",
+        "alpha.bso",
+        "bravo.bso"
+      ]
+    },
+    {
+      "name": "code-unit-order",
+      "patch": {
+        "revision": 8,
+        "communities": [
+          {
+            "address": "z.bso"
+          },
+          {
+            "address": "á.bso"
+          },
+          {
+            "address": "u.bso"
+          }
+        ]
+      },
+      "result": "accept",
+      "winner": "u.bso",
+      "order": [
+        "u.bso",
+        "z.bso",
+        "á.bso"
+      ]
+    },
+    {
+      "name": "first-duplicate-wins",
+      "patch": {
+        "revision": 8,
+        "communities": [
+          {
+            "address": "bravo.bso"
+          },
+          {
+            "address": "alpha.bso",
+            "score": 3
+          },
+          {
+            "address": "bravo.bso",
+            "score": 5
+          }
+        ]
+      },
+      "result": "accept",
+      "winner": "alpha.bso",
+      "order": [
+        "alpha.bso",
+        "bravo.bso"
+      ]
+    }
+  ]
+}

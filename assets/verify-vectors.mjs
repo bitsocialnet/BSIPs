@@ -4,8 +4,8 @@
 // publication signatures, field coverage and signer permissions (BSIP-6 through BSIP-9),
 // edits in updates and crosspost records (BSIP-5 and BSIP-12), page sizes (BSIP-3), community lists
 // (BSIP-15), name verification and delegation (BSIP-10, BSIP-11), challenge request
-// encryption (BSIP-4), author wallet
-// proofs (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt), and the Bitsocial
+// encryption (BSIP-4), directory snapshots (BSIP-19), author wallet proofs
+// (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt), and the Bitsocial
 // account derivation, encrypted key and key proof (BSIP-26). The `pkcJs` fields record what pkc-js
 // returned when the vectors were generated and are not re-checked here.
 //
@@ -538,6 +538,45 @@ for (const name of ['ordinary', 'delegated', 'minter-first', 'revoked-minter', '
 for (const v of chains.cases) {
   const result = readChain(v);
   check(`BSIP-11 ${v.name}: chain outcome`, result.error === v.error && result.identity === v.identity);
+}
+
+// --- BSIP-19 directory snapshots ---
+
+// The fixtures use exact, already normalized names. Each fetch starts
+// from the same held file, including after a rejected or ignored update.
+const directories = load('./bsip-19/snapshot-vectors.json');
+const rankSnapshot = (snapshot) => {
+  const unique = new Map();
+  for (const candidate of snapshot.communities) {
+    if (!unique.has(candidate.address)) unique.set(candidate.address, candidate);
+  }
+  return [...unique.values()].sort((a, b) =>
+    (b.score ?? 0) - (a.score ?? 0) ||
+    (a.addedAt === b.addedAt ? 0 : (a.addedAt ?? Infinity) - (b.addedAt ?? Infinity)) ||
+    (a.address < b.address ? -1 : a.address > b.address ? 1 : 0)
+  ).map(({ address }) => address);
+};
+const decideSnapshot = (current, fetched) => {
+  if (fetched.schemaVersion !== 1 || fetched.directoryCode !== current.directoryCode ||
+      !Number.isInteger(fetched.revision) || fetched.revision < 1 ||
+      !Array.isArray(fetched.communities) || !fetched.communities.length) return 'reject';
+  if (fetched.revision < current.revision) return 'ignore';
+  if (fetched.revision === current.revision) {
+    const before = rankSnapshot(current);
+    const after = rankSnapshot(fetched);
+    if (before[0] !== after[0] || before.length !== after.length ||
+        after.some((address) => !before.includes(address))) return 'reject';
+  }
+  return 'accept';
+};
+for (const v of directories.cases) {
+  const label = `BSIP-19 ${v.name}`;
+  const fetched = { ...directories.held, ...v.patch };
+  const result = decideSnapshot(directories.held, fetched);
+  const order = rankSnapshot(result === 'accept' ? fetched : directories.held);
+  check(`${label}: decision`, result === v.result);
+  check(`${label}: winner`, order[0] === v.winner);
+  if (v.order) check(`${label}: order`, JSON.stringify(order) === JSON.stringify(v.order));
 }
 
 // --- BSIP-4 encryption ---

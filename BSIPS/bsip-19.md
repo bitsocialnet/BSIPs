@@ -76,12 +76,12 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 | Subscriptions and durable links by address | Whether winners are voted, and the contest criteria |
 | How a change of winner is presented | Where its files are published |
 
-The namespaces in use or planned today:
+The table lists the current and planned namespaces.
 
 | Namespace | Client | Route | Codes | Candidates published in | File format | Voting |
 | --- | --- | --- | --- | --- | --- | --- |
-| `5chan` | [5chan](https://github.com/bitsocialnet/5chan) | `/<code>/`, for example `/biz/` | 65 listed, plus the hidden `trash` | `5chan-directories/` | [legacy](#legacy-format) | One contest per code on a test network; tallies shown, not used for winners |
-| `seedit` | [Seedit](https://github.com/bitsocialnet/seedit) | `/s/<code>` | 11 | `seedit-directories/` | [format 1](#format-1) | None |
+| `5chan` | [5chan](https://github.com/bitsocialnet/5chan) | `/<code>/`, for example `/biz/` | 65 listed, plus the hidden `trash` | `5chan-directories/` | [legacy](#legacy-format) | One test contest per listed code. Tallies do not choose winners |
+| `seedit` | [Seedit](https://github.com/bitsocialnet/seedit) | `/s/<code>` | 11 | `seedit-directories/` | [format 1](#format-1) | One bundled test contest per code. Tallies do not choose winners |
 | `forum` (planned) | [Bitsocial Forum](https://github.com/bitsocialnet/bitsocial-forum), not released | `/s/<code>` | 10 sections | `src/data/sections.ts` in the client; planned `forum-directories/` | Planned format 1 | Planned |
 
 The folders are in [bitsocialnet/lists](https://github.com/bitsocialnet/lists). The forum's sections
@@ -97,8 +97,9 @@ the forum is never a single community.
   ([BSIP-10](./bsip-10.md#names)). A client can therefore tell a code from an address in the same
   route segment.
 - Codes are compared as exact strings.
-- A namespace's code set is defined by its client: fixed in the client (Seedit, the forum) or read
-  from the namespace's defaults file (5chan). A client MUST treat a route segment as a directory
+- A namespace's client defines its code set. The forum fixes it in the client. 5chan and Seedit
+  read it from the namespace's defaults file. Seedit starts with cached or bundled codes until
+  it can read the published index. A client MUST treat a route segment as a directory
   code only when it is a code of the client's own namespace, and MUST then resolve it as that
   directory; any other segment is an address. A namespace MUST NOT define a code equal to a route
   segment its client reserves for something else.
@@ -350,16 +351,16 @@ from an update (see [Security Considerations](#security-considerations)).
 ### Winners decided by voting
 
 Winners are meant to be decided by holder voting over pubsub ([BSIP-18](./bsip-18.md)) instead of
-by pull requests. 5chan runs these contests today, but their results do not yet pick winners.
+by pull requests. The [5chan and Seedit manifests](./bsip-18.md#implementation-status)
+configure test contests on Base Sepolia. Both clients skip those contests when choosing winners.
 
 - **Contests.** A namespace that votes runs exactly one contest per code. Its criteria are derived
-  from a manifest of shared defaults and one entry per contest, published next to the directory
-  files and processed as BSIP-18 specifies. For 5chan the manifest is
-  [`5chan-directory-criteria.jsonc`](https://github.com/bitsocialnet/lists/blob/master/5chan-directory-criteria.jsonc),
-  generated from the defaults file. It holds one contest for each of the 65 listed codes, gated on
-  the 5chan Pass on Base Sepolia with one vote per holder. Each `contestId` encodes its code:
-  `5chan-dir-<code>-vote-test-<n>` for the current test-network contests, and
-  `5chan-dir-<code>-vote-<n>` expected on mainnet. A client MUST reject a manifest in which two
+  from a manifest of shared defaults and one entry per contest, processed as BSIP-18 specifies.
+  [5chan's published manifest](https://github.com/bitsocialnet/lists/blob/0a4244715d3fbac20252e5c136eaa941657fba69/5chan-directory-criteria.jsonc)
+  covers the 65 listed codes. [Seedit's bundled manifest](https://github.com/bitsocialnet/seedit/blob/fe1e11ea64fbe6c85342b182c2fcf7b88040c676/src/data/seedit-directory-criteria.jsonc)
+  covers 11 codes. Both allow one vote per holder of the same test pass. Their contest IDs have the
+  forms `5chan-dir-<code>-vote-test-<n>` and `seedit-dir-<code>-vote-test-<n>` respectively.
+  The clients also recognize IDs without `test-`. A client MUST reject a manifest in which two
   contests encode the same code, or a contest whose `contestId` encodes no code.
 - **Matching tally rows to candidates.** A ballot names a community by `publicKey` and an optional
   `name`, and tally rows are keyed by `publicKey` (BSIP-18). A row belongs to the candidate whose
@@ -369,13 +370,11 @@ by pull requests. 5chan runs these contests today, but their results do not yet 
   back but the snapshot does not list. Voting for an unlisted community is how 5chan users nominate
   one. Clients MAY show nominations, but a nomination is not a candidate.
 - **Effect today.** A tally MUST NOT change the winner. A client MAY show each candidate's weight
-  and MAY order its listing of a directory's candidates by weight. 5chan orders by weight only when
-  the contest does not run on a test network, so on the current contests the tally is shown and the
-  listing keeps the file's order.
+  and MAY order its listing of a directory's candidates by weight. For the test contests above,
+  5chan and Seedit show weights while keeping listed candidates in their snapshot ranking.
 - **How voting plugs in.** Voting enters at the first ranking key: a finalized tally's weight is
-  meant to take the place of `score`, with the later keys unchanged. 5chan's candidate listing
-  already orders by weight first. How a live tally is finalized into a snapshot, and who publishes
-  that snapshot, is not yet decided ([Open questions](#open-questions)).
+  meant to take the place of `score`, with the later keys unchanged. How a live tally is finalized
+  into a snapshot, and who publishes that snapshot, is not yet decided ([Open questions](#open-questions)).
 
 ### Resolving a directory
 
@@ -487,6 +486,21 @@ a community list as a directory snapshot. A namespace MAY also publish a communi
 candidates for feeds or search across its directories, as the forum plans for its cross-section view.
 Entries in such a list carry no rank and do not decide winners.
 
+## Test Vectors
+
+The [snapshot vectors](../assets/bsip-19/snapshot-vectors.json) cover format 1. Each case
+starts with the same held file. Replace its top-level members with those in `patch` to obtain
+the fetched file. Arrays replace whole arrays. Check the decision, then the winner and any
+expected ranking of the snapshot the reader keeps.
+
+For example, the held file lists Bravo before Alpha in the ranking because both have one
+point and Bravo joined first. A file that raises Alpha's score above Bravo's must have a
+higher revision. Reordering the same two entries in the file changes no rank and needs no
+revision increase. A rejected file and an older file both leave Bravo in place.
+
+These examples use exact names and do not require a network lookup. They cover snapshot
+ranking and replacement. They do not model vote finalization, stand-ins or subscriptions.
+
 ## Rationale
 
 - **A code is a route, not an identity.** The value of a directory is that its winner can change. Any
@@ -563,6 +577,9 @@ This BSIP describes conventions that 5chan and Seedit already implement, with th
   which is looser than name equivalence: it also matches the bare label.
 - **NSFW.** Seedit lets a community's own `features.safeForWork` override the candidate entry's
   `nsfw`. No current entry carries `nsfw`, so no displayed classification differs today.
+- **Seedit codes.** Seedit accepts only 1 to 24 lowercase ASCII letters or digits. It skips
+  `all`, `mod`, `about` and inherited object property names. This is a subset of the general
+  code syntax. The current eleven codes satisfy both.
 - **The forum.** The forum's candidates are hardcoded in its client, highest-ranked first, without
   `score`, `addedAt`, or revisions. Its plan is to move them to `forum-directories/` in format 1.
 
@@ -583,7 +600,14 @@ Non-normative.
 - **Seedit.** In [bitsocialnet/seedit](https://github.com/bitsocialnet/seedit): format 1 validation,
   ranking, and revision checks in `src/lib/utils/directory-list-utils.ts`
   (`normalizeRemoteDirectoryList`); route resolution in `src/hooks/use-resolved-community-route.ts`;
-  change-of-winner handling in `src/lib/utils/directory-subscriptions.ts`.
+  change-of-winner handling in `src/lib/utils/directory-subscriptions.ts`. The client reads
+  published codes in `src/lib/utils/directory-registry.ts` and bundles its contest criteria in
+  `src/data/seedit-directory-criteria.jsonc`.
+- **Voting.** The winner watchers in [5chan](https://github.com/bitsocialnet/5chan/blob/b5ac42cd1275dc08ea7ba1fad6ec5d823ee26f38/src/hooks/use-vote-tally.ts#L316-L317)
+  and [Seedit](https://github.com/bitsocialnet/seedit/blob/fe1e11ea64fbe6c85342b182c2fcf7b88040c676/src/hooks/use-vote-tally.ts#L251-L252)
+  skip test networks. Both clients have code to use live tallies for Ethereum mainnet.
+  Activating that behavior would depart from the snapshot rule above. How to finalize a tally
+  remains [open](#open-questions).
 - **Bitsocial Forum.** In
   [bitsocialnet/bitsocial-forum](https://github.com/bitsocialnet/bitsocial-forum): sections in
   `src/data/sections.ts`, `src/lib/sections.ts`, and `src/views/section/section.tsx`; the design in
