@@ -2,7 +2,8 @@
 // Check the BSIP test vectors in this directory with Node built-ins only, independently of pkc-js:
 // test keys and addresses, CBOR signing bytes and Ed25519 signatures, comment CIDs (BSIP-2),
 // publication signatures, field coverage and signer permissions (BSIP-6 through BSIP-9),
-// page sizes (BSIP-3), community lists (BSIP-15), challenge request encryption (BSIP-4), author wallet
+// edits in updates and crosspost records (BSIP-5 and BSIP-12), page sizes (BSIP-3), community lists
+// (BSIP-15), challenge request encryption (BSIP-4), author wallet
 // proofs (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt), and the Bitsocial
 // account derivation, encrypted key and key proof (BSIP-26). The `pkcJs` fields record what pkc-js
 // returned when the vectors were generated and are not re-checked here.
@@ -330,6 +331,72 @@ const pagePadding = [1046870, 2095446, 4192598, 8386902, 16775510, 33552726, 335
 for (const [hops, padding] of pagePadding.entries()) {
   const limit = Math.min(2 ** hops, 32) * 1024 * 1024;
   checkSizeBoundary(`BSIP-3 page after ${hops} nextCid hops`, page, padding, limit);
+}
+
+// --- BSIP-5 edits in updates and BSIP-12 crosspost records ---
+
+// Keep the outer signature valid in every example, including a negative
+// case. Otherwise a verifier could reject it without examining the embed.
+const verifies = (record) => {
+  const { signature } = record;
+  return signature.type === 'ed25519' && ed25519Verify(
+    signedBytes(record, signature.signedPropertyNames),
+    Buffer.from(signature.signature, 'base64'),
+    Buffer.from(signature.publicKey, 'base64'),
+  );
+};
+const sameSigner = (a, b) => Buffer.from(a.signature.publicKey, 'base64').equals(Buffer.from(b.signature.publicKey, 'base64'));
+const updates = load('./bsip-5/nested-vectors.json');
+const communityRecord = signatures.vectors.find((v) => v.name === 'community-record').object;
+const editErrors = {
+  'edit': null, 'wrong-signer': 'author', 'wrong-target': 'target', 'changed-content': 'signature',
+  'reserved-state': 'reserved', 'missing-community-key': 'communityPublicKey',
+};
+for (const [name, error] of Object.entries(editErrors)) {
+  check(`BSIP-5: includes ${name}`, updates.vectors.some((v) => v.name === name && v.error === error));
+}
+for (const { name, object, error } of updates.vectors) {
+  const label = `BSIP-5 ${name}`;
+  check(`${label}: outer signature and coverage`, verifies(object) && allFieldsSigned(object));
+  check(`${label}: signed by the community`, sameSigner(object, communityRecord));
+  check(`${label}: target`, object.cid === post.cidV0);
+  const { edit } = object;
+  check(`${label}: edit coverage`, allFieldsSigned(edit));
+  check(`${label}: edit signature`, verifies(edit) === (error !== 'signature'));
+  check(`${label}: same author`, sameSigner(edit, post.record) === (error !== 'author'));
+  check(`${label}: same target`, (edit.commentCid === object.cid) === (error !== 'target'));
+  // These examples use state as a representative reserved member.
+  check(`${label}: reserved state`, Object.hasOwn(edit, 'state') === (error === 'reserved'));
+  check(`${label}: community key present`, Object.hasOwn(edit, 'communityPublicKey') === (error !== 'communityPublicKey'));
+}
+
+// The author-signable names in BSIP-12, tier 1, check 3. Community-set
+// fields such as depth and unknown extensions do not require a signature.
+const signable = new Set([
+  'title', 'content', 'link', 'linkWidth', 'linkHeight', 'linkHtmlTagName', 'flairs', 'spoiler', 'nsfw',
+  'parentCid', 'postCid', 'quotedCids', 'crosspost', 'gallery', 'author', 'communityPublicKey',
+  'communityName', 'timestamp', 'protocolVersion',
+]);
+const crossposts = load('./bsip-12/nested-vectors.json');
+const embedErrors = {
+  'crosspost': null, 'changed-record': 'cid', 'changed-content': 'signature', 'unsigned-nsfw': 'coverage', 'unknown-extension': null,
+};
+for (const [name, error] of Object.entries(embedErrors)) {
+  check(`BSIP-12: includes ${name}`, crossposts.vectors.some((v) => v.name === name && v.error === error));
+}
+for (const { name, object, error } of crossposts.vectors) {
+  const label = `BSIP-12 ${name}`;
+  check(`${label}: outer signature and coverage`, verifies(object) && allFieldsSigned(object));
+  const { cid, comment } = object.crosspost;
+  if (name === 'crosspost') check(`${label}: original record`, cid === post.cidV0);
+  if (name === 'unknown-extension') check(`${label}: extra field present`, Object.hasOwn(comment, 'extraField'));
+  const bytes = Buffer.from(stableStringify(comment), 'utf8');
+  check(`${label}: single-level example`, !comment.crosspost && bytes.length <= 262144);
+  check(`${label}: CID`, (singleChunk(bytes).cidV0 === cid) === (error !== 'cid'));
+  check(`${label}: community key`, comment.communityPublicKey === post.record.communityPublicKey);
+  const covered = Object.keys(comment).every((key) => !signable.has(key) || comment.signature.signedPropertyNames.includes(key));
+  check(`${label}: author field coverage`, covered === (error !== 'coverage'));
+  check(`${label}: author signature`, verifies(comment) === (error !== 'signature'));
 }
 
 // --- BSIP-15 community lists ---

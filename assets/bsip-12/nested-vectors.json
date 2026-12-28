@@ -1,0 +1,341 @@
+{
+  "description": "Single-level crossposts of the BSIP-2 post. Bob signs the entire outer publication in each case. The first uses createComment in the published 0.0.198 API. The others use the BSIP-2 test key and cborg. The error belongs to the embedded record. A null result means the listed checks pass.",
+  "vectors": [
+    {
+      "name": "crosspost",
+      "object": {
+        "title": "Crosspost",
+        "crosspost": {
+          "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+          "comment": {
+            "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "communityName": "example.bso",
+            "protocolVersion": "1.0.0",
+            "title": "Test vector post",
+            "content": "Hello, Bitsocial! café ☕ 😀",
+            "link": "https://example.com/cat.png",
+            "linkWidth": 1024,
+            "linkHeight": 768.25,
+            "spoiler": false,
+            "flairs": [
+              {
+                "text": "meta",
+                "backgroundColor": "#336699"
+              }
+            ],
+            "author": {
+              "displayName": "Alice ☕"
+            },
+            "timestamp": 1767225600,
+            "signature": {
+              "signature": "q1aJYV5ARY+njCF/bTSoqnhrkgI345ubMba9w78c8UB0xRnOeTMnA1EHmcqmmtdByndSo8WjdX2oMpsnotgEDg",
+              "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+              "type": "ed25519",
+              "signedPropertyNames": [
+                "flairs",
+                "spoiler",
+                "content",
+                "title",
+                "link",
+                "linkWidth",
+                "linkHeight",
+                "author",
+                "communityPublicKey",
+                "communityName",
+                "protocolVersion",
+                "timestamp"
+              ]
+            },
+            "depth": 0,
+            "previousCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5"
+          }
+        },
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225900,
+        "signature": {
+          "signature": "NmUJdwIhJ94z32XpldM1PyzUT5KuaJJsLhxTDEjASWlfmIFUPUI9n+RGd//O8QhcmlTvJs+idMzbOojmTsezCg",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "crosspost",
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp"
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "changed-record",
+      "object": {
+        "title": "Crosspost",
+        "crosspost": {
+          "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+          "comment": {
+            "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "communityName": "example.bso",
+            "protocolVersion": "1.0.0",
+            "title": "Test vector post",
+            "content": "Hello, Bitsocial! café ☕ 😀",
+            "link": "https://example.com/cat.png",
+            "linkWidth": 1024,
+            "linkHeight": 768.25,
+            "spoiler": false,
+            "flairs": [
+              {
+                "text": "meta",
+                "backgroundColor": "#336699"
+              }
+            ],
+            "author": {
+              "displayName": "Alice ☕"
+            },
+            "timestamp": 1767225600,
+            "signature": {
+              "signature": "q1aJYV5ARY+njCF/bTSoqnhrkgI345ubMba9w78c8UB0xRnOeTMnA1EHmcqmmtdByndSo8WjdX2oMpsnotgEDg",
+              "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+              "type": "ed25519",
+              "signedPropertyNames": [
+                "flairs",
+                "spoiler",
+                "content",
+                "title",
+                "link",
+                "linkWidth",
+                "linkHeight",
+                "author",
+                "communityPublicKey",
+                "communityName",
+                "protocolVersion",
+                "timestamp"
+              ]
+            },
+            "depth": 0
+          }
+        },
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225900,
+        "signature": {
+          "signature": "oPMmPH1e/80VGVqdoq7fA2++z+2uCysecqiA8I17FVjPbFF12fUl/F0NGhV6n+RHdEKtkfl9fLz82vPWoo6RDQ",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "crosspost",
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp"
+          ]
+        }
+      },
+      "error": "cid"
+    },
+    {
+      "name": "changed-content",
+      "object": {
+        "title": "Crosspost",
+        "crosspost": {
+          "cid": "QmPBPWbruj8W7ZmiikyZqvqqGsFahpT1rxYUrLBEeXWN4t",
+          "comment": {
+            "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "communityName": "example.bso",
+            "protocolVersion": "1.0.0",
+            "title": "Test vector post",
+            "content": "Changed in transit.",
+            "link": "https://example.com/cat.png",
+            "linkWidth": 1024,
+            "linkHeight": 768.25,
+            "spoiler": false,
+            "flairs": [
+              {
+                "text": "meta",
+                "backgroundColor": "#336699"
+              }
+            ],
+            "author": {
+              "displayName": "Alice ☕"
+            },
+            "timestamp": 1767225600,
+            "signature": {
+              "signature": "q1aJYV5ARY+njCF/bTSoqnhrkgI345ubMba9w78c8UB0xRnOeTMnA1EHmcqmmtdByndSo8WjdX2oMpsnotgEDg",
+              "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+              "type": "ed25519",
+              "signedPropertyNames": [
+                "flairs",
+                "spoiler",
+                "content",
+                "title",
+                "link",
+                "linkWidth",
+                "linkHeight",
+                "author",
+                "communityPublicKey",
+                "communityName",
+                "protocolVersion",
+                "timestamp"
+              ]
+            },
+            "depth": 0,
+            "previousCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5"
+          }
+        },
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225900,
+        "signature": {
+          "signature": "AWqHQSqupZl907tycCEgf4vfgAjYTdP01fnXdmfzbK1cKSsWNkrJNuKKfdAGHj9oaIjnVVFJbS1n3DU/91/bBQ",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "crosspost",
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp"
+          ]
+        }
+      },
+      "error": "signature"
+    },
+    {
+      "name": "unsigned-nsfw",
+      "object": {
+        "title": "Crosspost",
+        "crosspost": {
+          "cid": "Qmcykv9cb5mnuDZ7Dr228KDQnGLsPRMVEvS9UwPwuT6QZ2",
+          "comment": {
+            "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "communityName": "example.bso",
+            "protocolVersion": "1.0.0",
+            "title": "Test vector post",
+            "content": "Hello, Bitsocial! café ☕ 😀",
+            "link": "https://example.com/cat.png",
+            "linkWidth": 1024,
+            "linkHeight": 768.25,
+            "spoiler": false,
+            "flairs": [
+              {
+                "text": "meta",
+                "backgroundColor": "#336699"
+              }
+            ],
+            "author": {
+              "displayName": "Alice ☕"
+            },
+            "timestamp": 1767225600,
+            "signature": {
+              "signature": "q1aJYV5ARY+njCF/bTSoqnhrkgI345ubMba9w78c8UB0xRnOeTMnA1EHmcqmmtdByndSo8WjdX2oMpsnotgEDg",
+              "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+              "type": "ed25519",
+              "signedPropertyNames": [
+                "flairs",
+                "spoiler",
+                "content",
+                "title",
+                "link",
+                "linkWidth",
+                "linkHeight",
+                "author",
+                "communityPublicKey",
+                "communityName",
+                "protocolVersion",
+                "timestamp"
+              ]
+            },
+            "depth": 0,
+            "previousCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+            "nsfw": true
+          }
+        },
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225900,
+        "signature": {
+          "signature": "grGXcAp5nB6RXPzi9o2vXmIkVNWWXVoCImu+KWb7qk7OljdQf5hSIJguBtCFoDEkwiZvhL2I6acvHSvw26WkDw",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "crosspost",
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp"
+          ]
+        }
+      },
+      "error": "coverage"
+    },
+    {
+      "name": "unknown-extension",
+      "object": {
+        "title": "Crosspost",
+        "crosspost": {
+          "cid": "QmPcp17eXr98uh3MxWX8awPuFCXpKhybjD29Vi43Y4u2Wi",
+          "comment": {
+            "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "communityName": "example.bso",
+            "protocolVersion": "1.0.0",
+            "title": "Test vector post",
+            "content": "Hello, Bitsocial! café ☕ 😀",
+            "link": "https://example.com/cat.png",
+            "linkWidth": 1024,
+            "linkHeight": 768.25,
+            "spoiler": false,
+            "flairs": [
+              {
+                "text": "meta",
+                "backgroundColor": "#336699"
+              }
+            ],
+            "author": {
+              "displayName": "Alice ☕"
+            },
+            "timestamp": 1767225600,
+            "signature": {
+              "signature": "q1aJYV5ARY+njCF/bTSoqnhrkgI345ubMba9w78c8UB0xRnOeTMnA1EHmcqmmtdByndSo8WjdX2oMpsnotgEDg",
+              "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+              "type": "ed25519",
+              "signedPropertyNames": [
+                "flairs",
+                "spoiler",
+                "content",
+                "title",
+                "link",
+                "linkWidth",
+                "linkHeight",
+                "author",
+                "communityPublicKey",
+                "communityName",
+                "protocolVersion",
+                "timestamp"
+              ]
+            },
+            "depth": 0,
+            "previousCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+            "extraField": "unknown"
+          }
+        },
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225900,
+        "signature": {
+          "signature": "lRp9eVOHQM9LBufyfQRuzyjj64WyWJn+tC2gJ4Mz8geYmLVEEXqIZv1XWdefen8yUnnKi/sutk13i4lNpNy9DA",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "crosspost",
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp"
+          ]
+        }
+      },
+      "error": null
+    }
+  ]
+}
