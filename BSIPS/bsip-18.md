@@ -375,18 +375,20 @@ spelling or a normalization error fails the name check. The signed spelling is n
 
 On a cache miss the implementation tries eligible resolvers one at a time, moving recently failed
 ones to the end. A thrown lookup error advances to the next resolver. A returned key or an explicit
-absence of a record ends the search. If every lookup throws, there is no outcome. The treatment of
-an absent record differs from [BSIP-10](./bsip-10.md#resolver-interface), which tries the next
-resolver after an absence. For example, with two eligible resolvers and no cached result, a timeout
-followed by a matching key verifies the claim. An absent record on the first resolver fails it
-without asking the second.
+absence of a record ends the search. If every lookup throws, there is no outcome.
 
-| Resolution outcome ([BSIP-10](./bsip-10.md#verification-outcomes)) | Result |
+The `.bso` resolver used in the 0.8.4 tests (`@bitsocial/bso-resolver` 0.3.2) throws on a
+malformed `bitsocial` TXT record. With that resolver alone, the verifier has no outcome and
+can retry. With two eligible resolvers and no cached result, a malformed record or a timeout
+followed by a matching key verifies the claim. An explicit absence on the first resolver fails
+the claim without asking the second.
+
+| Lookup result in the reference implementation | Result |
 | --- | --- |
 | found, equal to `community.publicKey` | the name verifies |
-| found, any other key; no record; invalid record; not normalized | fails |
+| found, any other key; explicit absence; not normalized | fails |
 | unsupported (no resolver for the name) | fails |
-| failed (error, timeout) | no outcome |
+| all eligible resolvers throw (including malformed TXT records and timeouts) | no outcome |
 
 A client with no resolver for a TLD therefore drops every bundle claiming a name in it. Implementations
 MAY cache found results for up to one hour ([BSIP-10](./bsip-10.md#caching-and-retries)) and SHOULD NOT
@@ -760,9 +762,10 @@ Open questions:
 - **`vote` magnitude.** The tally ignores `vote`; a document allowing values other than 1 has no
   defined meaning for them yet.
 - **Alignment with BSIP-10.** The bundle schema checks that `publicKey` decodes to a multihash
-  but does not restrict it to an Ed25519 key address. An explicit no-record answer ends a
-  [name lookup](#community-names) even if another eligible resolver would return a key.
-  The two lookup policies can therefore disagree about which bundles count.
+  but does not restrict it to an Ed25519 key address. [BSIP-10](./bsip-10.md#resolver-interface)
+  continues after an absent record and stops on an invalid one. The reference
+  [name lookup](#community-names) stops on an explicit absence and continues when the `.bso`
+  resolver throws on a malformed record. These differences can change which bundles count.
 - **Late peer scoring.** Restoring a penalty for floods of never-valid bundles needs a per-peer record
   judged after the fact and fed to gossipsub's application-specific score, which the host configures.
 
