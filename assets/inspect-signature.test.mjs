@@ -4,7 +4,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { inspectSignature } from './inspect-signature.mjs';
+import { inspectSignature } from './signature.mjs';
 
 const read = (file) => JSON.parse(readFileSync(new URL(file + '.json', import.meta.url), 'utf8'));
 const signatures = read('./bsip-2/signature-vectors').vectors.filter((v) => v.object);
@@ -95,7 +95,9 @@ test('read a single record from stdin without printing its payload', () => {
   assert.equal(run(post).status, 1);
   assert.equal(run(post, '--comment-record').status, 0);
   assert.equal(run(JSON.stringify({ ...vote, vote: 2 })).status, 1);
-  assert.equal(run('not json').status, 1);
+  const invalid = run('not json');
+  assert.equal(invalid.status, 1);
+  assert.deepEqual(JSON.parse(invalid.stdout), { error: 'input' });
   assert.equal(run(Buffer.from([0xff])).status, 1);
   assert.equal(run(JSON.stringify(vote), '--typo').status, 2);
 });
