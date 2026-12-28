@@ -1,0 +1,389 @@
+{
+  "description": "Comment updates for post-comment-ipfs from BSIP-2. The BSIP-2 test community signed each update. The edit field uses the BSIP-7 fixtures, a second target from the published 0.0.198 API and test-key variations. The error belongs to the inner edit. A null result means the listed checks pass.",
+  "vectors": [
+    {
+      "name": "edit",
+      "object": {
+        "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "upvoteCount": 0,
+        "downvoteCount": 1,
+        "replyCount": 1,
+        "childCount": 1,
+        "number": 1,
+        "postNumber": 1,
+        "lastChildCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "lastReplyTimestamp": 1767225660,
+        "updatedAt": 1767225940,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "community": {
+            "postScore": -1,
+            "replyScore": 0,
+            "firstCommentTimestamp": 1767225600,
+            "lastCommentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm"
+          }
+        },
+        "edit": {
+          "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+          "protocolVersion": "1.0.0",
+          "timestamp": 1767225800,
+          "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+          "content": "Revised text.",
+          "signature": {
+            "signature": "P4OlznIZ9gXJZfDwC9XAscj36SjX9mlfajPL3buzlMs2IXAlEf+A29vYqoV77Q/6z1znAjXsoAVQvp/AS6tNCg",
+            "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "type": "ed25519",
+            "signedPropertyNames": [
+              "communityPublicKey",
+              "protocolVersion",
+              "timestamp",
+              "commentCid",
+              "content"
+            ]
+          }
+        },
+        "signature": {
+          "signature": "ZioQ3g2cWo2iLOR1wunITYRbI1TYCTrR8fFRxmMAgAM2XF3Pie1mVRrnMfCoU/tXD+JMgCeQTvunstsSWAYgDw",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "cid",
+            "upvoteCount",
+            "downvoteCount",
+            "replyCount",
+            "childCount",
+            "number",
+            "postNumber",
+            "lastChildCid",
+            "lastReplyTimestamp",
+            "updatedAt",
+            "protocolVersion",
+            "author",
+            "edit"
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "wrong-signer",
+      "object": {
+        "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "upvoteCount": 0,
+        "downvoteCount": 1,
+        "replyCount": 1,
+        "childCount": 1,
+        "number": 1,
+        "postNumber": 1,
+        "lastChildCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "lastReplyTimestamp": 1767225660,
+        "updatedAt": 1767225940,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "community": {
+            "postScore": -1,
+            "replyScore": 0,
+            "firstCommentTimestamp": 1767225600,
+            "lastCommentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm"
+          }
+        },
+        "edit": {
+          "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+          "protocolVersion": "1.0.0",
+          "timestamp": 1767225802,
+          "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+          "content": "Revised text.",
+          "signature": {
+            "signature": "W9jzFcU3SFC1xUO9h0IoO2s+y9tSfyvjrqLDYPJhiYrcuDhDu/DP4T6pqYRgzhIZjUVeWEyPDOUY/eiAt0/wAg",
+            "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+            "type": "ed25519",
+            "signedPropertyNames": [
+              "communityPublicKey",
+              "protocolVersion",
+              "timestamp",
+              "commentCid",
+              "content"
+            ]
+          }
+        },
+        "signature": {
+          "signature": "MEM2rsnYnxqkLEnEKaO5vpDsdixroC5By4ZyAmtV2Sda0iYLREz433c58uPJJsdQ2nsOVPRD/celoaZijGHvCw",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "cid",
+            "upvoteCount",
+            "downvoteCount",
+            "replyCount",
+            "childCount",
+            "number",
+            "postNumber",
+            "lastChildCid",
+            "lastReplyTimestamp",
+            "updatedAt",
+            "protocolVersion",
+            "author",
+            "edit"
+          ]
+        }
+      },
+      "error": "author"
+    },
+    {
+      "name": "wrong-target",
+      "object": {
+        "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "upvoteCount": 0,
+        "downvoteCount": 1,
+        "replyCount": 1,
+        "childCount": 1,
+        "number": 1,
+        "postNumber": 1,
+        "lastChildCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "lastReplyTimestamp": 1767225660,
+        "updatedAt": 1767225940,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "community": {
+            "postScore": -1,
+            "replyScore": 0,
+            "firstCommentTimestamp": 1767225600,
+            "lastCommentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm"
+          }
+        },
+        "edit": {
+          "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+          "protocolVersion": "1.0.0",
+          "timestamp": 1767225800,
+          "commentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+          "content": "Revised text.",
+          "signature": {
+            "signature": "f/3Iv4Jj88puVvUOrd+Dz4h64JZl0m3cEW99wM9b9jE+Q8k2ZpbfugCgHJSBqlK9gMK9Qpq23kz3i9MaTDaTDQ",
+            "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "type": "ed25519",
+            "signedPropertyNames": [
+              "communityPublicKey",
+              "protocolVersion",
+              "timestamp",
+              "commentCid",
+              "content"
+            ]
+          }
+        },
+        "signature": {
+          "signature": "Xp7UawSrzTX6pKifyD6YUF6hAWNSSyBY8wrViPcG6iT9PdAeifHoufStGjXLvrQ+wET2Y/2+0enaSOftJsWPBA",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "cid",
+            "upvoteCount",
+            "downvoteCount",
+            "replyCount",
+            "childCount",
+            "number",
+            "postNumber",
+            "lastChildCid",
+            "lastReplyTimestamp",
+            "updatedAt",
+            "protocolVersion",
+            "author",
+            "edit"
+          ]
+        }
+      },
+      "error": "target"
+    },
+    {
+      "name": "changed-content",
+      "object": {
+        "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "upvoteCount": 0,
+        "downvoteCount": 1,
+        "replyCount": 1,
+        "childCount": 1,
+        "number": 1,
+        "postNumber": 1,
+        "lastChildCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "lastReplyTimestamp": 1767225660,
+        "updatedAt": 1767225940,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "community": {
+            "postScore": -1,
+            "replyScore": 0,
+            "firstCommentTimestamp": 1767225600,
+            "lastCommentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm"
+          }
+        },
+        "edit": {
+          "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+          "protocolVersion": "1.0.0",
+          "timestamp": 1767225800,
+          "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+          "content": "Different text.",
+          "signature": {
+            "signature": "P4OlznIZ9gXJZfDwC9XAscj36SjX9mlfajPL3buzlMs2IXAlEf+A29vYqoV77Q/6z1znAjXsoAVQvp/AS6tNCg",
+            "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "type": "ed25519",
+            "signedPropertyNames": [
+              "communityPublicKey",
+              "protocolVersion",
+              "timestamp",
+              "commentCid",
+              "content"
+            ]
+          }
+        },
+        "signature": {
+          "signature": "nvAJpOQApmzE1ltrfP8cp4f+1mdUEh7OmNH+CqxBx9wdhE4DVUjH5MUY7bX2DnfA2nG5XgsA/pUM6DuVsQODAQ",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "cid",
+            "upvoteCount",
+            "downvoteCount",
+            "replyCount",
+            "childCount",
+            "number",
+            "postNumber",
+            "lastChildCid",
+            "lastReplyTimestamp",
+            "updatedAt",
+            "protocolVersion",
+            "author",
+            "edit"
+          ]
+        }
+      },
+      "error": "signature"
+    },
+    {
+      "name": "reserved-state",
+      "object": {
+        "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "upvoteCount": 0,
+        "downvoteCount": 1,
+        "replyCount": 1,
+        "childCount": 1,
+        "number": 1,
+        "postNumber": 1,
+        "lastChildCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "lastReplyTimestamp": 1767225660,
+        "updatedAt": 1767225940,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "community": {
+            "postScore": -1,
+            "replyScore": 0,
+            "firstCommentTimestamp": 1767225600,
+            "lastCommentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm"
+          }
+        },
+        "edit": {
+          "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+          "protocolVersion": "1.0.0",
+          "timestamp": 1767225800,
+          "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+          "content": "Revised text.",
+          "state": "idle",
+          "signature": {
+            "signature": "JPLx2/CVSTLC3jDFtJAUdXiAsVcK1tANYTdH5dFzSIgAWAvWGf5FjzV4G2VQekWvhK7KBmRsFfQGp3zIRcYsDw",
+            "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "type": "ed25519",
+            "signedPropertyNames": [
+              "communityPublicKey",
+              "protocolVersion",
+              "timestamp",
+              "commentCid",
+              "content",
+              "state"
+            ]
+          }
+        },
+        "signature": {
+          "signature": "ptaBGusgoWLhLi6OyKG2FNZ0nGx3gxPKYbg0n1bC2F6Kvy1+E7FoNcN4AZhRQBEhpXO62V6H37agoLP3LxLQAA",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "cid",
+            "upvoteCount",
+            "downvoteCount",
+            "replyCount",
+            "childCount",
+            "number",
+            "postNumber",
+            "lastChildCid",
+            "lastReplyTimestamp",
+            "updatedAt",
+            "protocolVersion",
+            "author",
+            "edit"
+          ]
+        }
+      },
+      "error": "reserved"
+    },
+    {
+      "name": "missing-community-key",
+      "object": {
+        "cid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "upvoteCount": 0,
+        "downvoteCount": 1,
+        "replyCount": 1,
+        "childCount": 1,
+        "number": 1,
+        "postNumber": 1,
+        "lastChildCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "lastReplyTimestamp": 1767225660,
+        "updatedAt": 1767225940,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "community": {
+            "postScore": -1,
+            "replyScore": 0,
+            "firstCommentTimestamp": 1767225600,
+            "lastCommentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm"
+          }
+        },
+        "edit": {
+          "protocolVersion": "1.0.0",
+          "timestamp": 1767225800,
+          "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+          "content": "Revised text.",
+          "signature": {
+            "signature": "1IrTtyVLze5xM1PrkVkYefNUGT9CG1wRy+ta8s4yOfwC/EDCw+3vxUu7dBv7+aIYevBkc6rIzKMgYNcnq7x8BA",
+            "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "type": "ed25519",
+            "signedPropertyNames": [
+              "protocolVersion",
+              "timestamp",
+              "commentCid",
+              "content"
+            ]
+          }
+        },
+        "signature": {
+          "signature": "3nJXifNu7/p/a1AzkSZvdU5+DJVX0QrNWOgi4Ls5u+nARNvCcWhCdb3KTPnfxRRJx2rhzH8vRCANIIXbesiKDA",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "cid",
+            "upvoteCount",
+            "downvoteCount",
+            "replyCount",
+            "childCount",
+            "number",
+            "postNumber",
+            "lastChildCid",
+            "lastReplyTimestamp",
+            "updatedAt",
+            "protocolVersion",
+            "author",
+            "edit"
+          ]
+        }
+      },
+      "error": "communityPublicKey"
+    }
+  ]
+}

@@ -208,6 +208,21 @@ A client MUST reject a comment update that:
   flat sort under a post holds the post's whole subtree, so its entries are checked against the post
   rather than as direct replies.
 
+## Test Vectors
+
+The [signed update vectors](../assets/bsip-5/nested-vectors.json) target
+`post-comment-ipfs` in [BSIP-2's CID vectors](../assets/bsip-2/cid-vectors.json). Every
+update has a valid community signature. The `edit` case passes the edit checks. Each of the
+other five cases fails a different check on the embedded edit.
+
+| Case | Reason to reject the update |
+| --- | --- |
+| `wrong-signer` | A different author signed the edit. |
+| `wrong-target` | The original author signed an edit for another comment. |
+| `changed-content` | The content changed after the author signed it. |
+| `reserved-state` | The signed edit carries the reserved `state` field. |
+| `missing-community-key` | The signed edit omits `communityPublicKey`. |
+
 ## Rationale
 
 - **Separating mutable from immutable state** is what lets Bitsocial avoid a blockchain: the comment is

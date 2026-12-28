@@ -386,6 +386,22 @@ but `crosspost` as content (abbreviated):
 }
 ```
 
+## Test Vectors
+
+The [single-level crossposts](../assets/bsip-12/nested-vectors.json) use the signed post in
+[BSIP-2's CID vectors](../assets/bsip-2/cid-vectors.json). Every outer publication has a valid
+signature. The cases isolate the following [tier 1 checks](#tier-1-verification).
+
+- `crosspost` embeds the original record and passes.
+- `changed-record` omits the community-set `previousCid` while keeping the original CID. The
+  author signature still verifies, but the CID check fails.
+- `changed-content` carries a matching CID for the changed record. The original author's
+  signature fails.
+- `unsigned-nsfw` adds an author-signable field after signing. The CID and the signature over
+  the listed members both verify, but check 3 fails.
+- `unknown-extension` adds an unrecognized member. It passes check 3, and its CID covers the
+  extra member. The member has no author signature.
+
 ## Rationale
 
 - **Embed rather than link.** A link would force moderators to fetch the referenced comment before
