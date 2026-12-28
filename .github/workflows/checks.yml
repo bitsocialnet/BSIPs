@@ -22,6 +22,7 @@ jobs:
           node-version: 22
       - run: corepack enable
       - run: yarn install --immutable
+      - run: yarn verify:signatures
       - run: yarn build
 
   vectors:
