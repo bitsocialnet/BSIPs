@@ -46,7 +46,8 @@ is merged.
 
 Centralized products built *on top of* Bitsocial are out of scope. A hosted RPC provider, a managed
 build service such as Bitsocial Forge, or any swappable operator product is not the subject of a
-BSIP. BSIPs describe what independent implementations must share.
+BSIP. BSIPs describe what independent implementations must share. [BSIP-23](./bsip-23.md) defines
+which programs are Bitsocial clients, including how far a client may be tied to such a product.
 
 ## BSIP Rationale
 
@@ -173,6 +174,10 @@ and nodes continue to evolve. A Standards Track BSIP therefore ends in one of tw
 - **Living** suits a BSIP whose subject grows by compatible additions, which outside the Appchain
   category is most of the protocol.
 
+If an immutable contract is deployed before its BSIP is Final, the deployed code governs the parts of
+the BSIP it fixes, and those parts take only errata that make the text match it. The rest of the BSIP
+still goes through Review and Last Call, and the BSIP records that the contract was deployed first.
+
 A Final BSIP that says it tracks a fact, such as the signers of a multisig, may be updated to record a
 change to that fact, provided the change follows the rules the BSIP sets for it. Beyond errata and
 non-normative clarifications, this is the only change a Final BSIP takes, except for recording
@@ -185,11 +190,14 @@ A Standards Track BSIP may enter Last Call only when:
 
 1. every BSIP it `requires` is in Last Call, Final, or Living, or enters Last Call with it;
 2. no disagreement with the reference implementation is known, and the BSIP names the implementation
-   release it describes, or the reviewed source revision for an immutable contract not yet deployed;
+   release it describes. For an immutable contract not yet deployed, it names the reviewed source
+   revision instead. For one already deployed, it names the chain, the address, and the source
+   revision the contract was deployed from;
 3. a release of a client or node that people use ships that implementation release, or a later one
    that still conforms, so that the BSIP describes what the network does and not only what a
-   repository does. For a BSIP that specifies an immutable contract, which is deployed only once the
-   BSIP is Final, the contract's code and tests and the client changes that use it are ready instead;
+   repository does. An immutable contract is normally deployed only once its BSIP is Final, so for
+   one not yet deployed, the contract's code and tests and the client changes that use it are ready
+   instead;
 4. where it defines a signed or content-addressed record, test vectors cover valid and invalid
    records, inline or in `assets/bsip-N/`, and both this repository's CI and the reference
    implementation's tests check them;
@@ -263,6 +271,14 @@ BSIPs should be written in [Markdown](https://github.com/adam-p/markdown-here/wi
 using [`bsip-template.md`](../bsip-template.md). It is recommended that specifications follow
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) for requirement keywords.
+
+A Standards Track BSIP states the length or size limits it sets for strings and encoded data in
+bytes, counting a string as its UTF-8 encoding. A limit on the characters a person sees MAY count
+Unicode code points instead, and the BSIP then says "code points". A BSIP does not measure in UTF-16
+code units, the unit of JavaScript's `.length`, which other languages would have to emulate, and
+does not give a limit in "characters" without naming one of these two units. Implementations count
+in exactly the unit the BSIP names: two that count differently accept different records. A limit on
+how many elements an array or members an object may have is a count of them, not a size.
 
 ## BSIP Header Preamble
 

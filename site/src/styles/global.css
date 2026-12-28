@@ -20,9 +20,9 @@
      slightly above the page rather than pure white on pure black. */
   --bg: light-dark(#f5f7fa, #0c0c10);
   --card: light-dark(#fdfeff, #121218);
-  --fg: light-dark(#14181f, #e6e8ee);
-  --muted: light-dark(#586273, #9aa1ad);
-  --faint: light-dark(#8a93a2, #6a7079);
+  --fg: light-dark(#191a1c, #ececee);
+  --muted: light-dark(#4e5156, #b8babe);
+  --faint: light-dark(#5e6165, #a5a6aa);
   --border: light-dark(#e2e7ef, #24262e);
   --border-strong: light-dark(#cdd5e1, #32353d);
   --surface: light-dark(#eef2f7, #17171f);

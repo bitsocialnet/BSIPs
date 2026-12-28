@@ -190,7 +190,8 @@ Application BSIPs are conventions that apps adopt when they want to interoperate
   today and by holder voting later ([BSIP-19](./bsip-19.md), [BSIP-18](./bsip-18.md)).
 
 Because every app reads the same records, a community created in one app can be opened in another.
-Apps differ in presentation and defaults, not in where data lives.
+Apps differ in presentation and defaults, not in where data lives. [BSIP-23](./bsip-23.md) requires
+this of every app described as a Bitsocial client, for the kind of community the app is built for.
 
 ## Rationale
 
