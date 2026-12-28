@@ -231,17 +231,24 @@ entry of the current community record when that update is newer than the one it 
 implementation checks the preloaded pages first and fetches by path only otherwise, each time it
 adopts a new community record.
 
-1. The reader tries the eligible buckets from smallest to largest. A failure to fetch (timeout, no
-   provider, every gateway failing to answer) moves it to the next bucket. An invalid update (bad
-   JSON, schema, size, or signature) stops the lookup and is reported; the reader does not try
-   further buckets for that community record.
+1. The reader tries the eligible buckets from smallest to largest. It moves to the next
+   bucket if the post is absent from the folder or the folder cannot be fetched. It MUST
+   distinguish these outcomes. An invalid update (bad JSON, schema, size, or signature) stops
+   the lookup. The reader reports the error and tries no further buckets for that record.
 2. Over gateways it requests `GET <gateway>/ipfs/<postUpdates[b]>/<postCid>/update` from several
    gateways at once, and a response counts only once it has passed the verification of rule 2 in
    [Verifying what was fetched](#verifying-what-was-fetched).
 3. Over a trusted IPFS node or its own libp2p node, a reader MAY first resolve the path to the CID of
    the file and skip a file it has already checked. It MUST NOT skip one on a gateway's word.
-4. If every bucket fails to fetch, the lookup fails as retriable and runs again with the next
-   community record.
+4. A reader reports absence for a bucket only when it establishes that the folder was read
+   and has no entry for the post. A trusted node can report a missing entry when resolving the
+   path. A gateway reader can verify the folder against its CID. An HTTP 404 alone, even from
+   every gateway, leaves the result uncertain because a [path gateway](https://specs.ipfs.tech/http-gateways/path-gateway/#404-not-found)
+   also returns 404 for a missing root block.
+5. If no bucket yields an update and every eligible bucket reports absence, the lookup returns
+   **no update**. If no bucket yields an update and at least one result is uncertain, including a
+   timeout or unreachable provider, the lookup returns a **retriable failure**. The reader
+   chooses when to retry.
 
 A reply's comment update is read from verified reply pages
 ([BSIP-5](./bsip-5.md#fetching-comment-updates)), which are immutable records.

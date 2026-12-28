@@ -384,7 +384,9 @@ that still holds a community's old name after a rename finds it by its key.
   It never overrides a stop.
 - `stopCommunity` stops a running local community for every client, sends a final `update` and a
   `startedstatechange` to `stopped` on every start subscription, and records the stop so that the
-  community is not restarted automatically. Start subscriptions receive nothing further.
+  community is not restarted automatically. Start subscriptions receive nothing further after
+  this explicit stop. A `stopped` notification alone does not close a subscription. The same
+  notification can occur during a `setSettings` restart.
 - `editCommunity` applies `editOptions` and returns the resulting local community payload.
   `editOptions` has the members `title`, `description`, `rules`, `roles`, `features`, `suggested`,
   `flairs`, `pubsubTopic`, `name`, and `settings`, with the meanings of [BSIP-3](./bsip-3.md);
@@ -458,8 +460,9 @@ default challenge because the owner configured none.
 - `communitiesSubscribe` lists the node's local communities. Its `communitieschange` payload is
   `{ "communities": [{ "name"?, "publicKey", "started" }] }`, where `started` is whether the
   community is running. The node sends the list on subscribe and whenever a local community is
-  created, deleted, renamed, started, or stopped. A client uses it to tell local communities from
-  remote ones.
+  created, deleted, renamed, started, or stopped. After `setSettings` switches options, the node
+  sends the current list once to every list subscriber, even if the entries are unchanged. A
+  client MUST treat each list as a snapshot and MUST NOT infer a change from its arrival alone.
 - `settingsSubscribe` reports the node's configuration. Its `settingschange` payload is
   `{ "pkcOptions": {…}, "challenges": {…}, "pageSorts"?: {…} }`: the node's options, and the
   challenges and page sorts registered on the node, keyed by name and described as their packages
@@ -468,8 +471,15 @@ default challenge because the owner configured none.
 - `setSettings` replaces the node's options with `pkcOptions`. The node ignores any `nameResolvers`
   member and keeps its own resolvers. If the options equal the current ones the call does nothing.
   Otherwise the node switches to the new options, restarts its running local communities under them,
-  moves the existing update subscriptions to them, and sends `settingschange` to every settings
-  subscriber. The option set is implementation-specific; this BSIP does not standardize it.
+  moves the existing update and start subscriptions to them, and sends `settingschange` to
+  every settings subscriber. A subscription opened by `startCommunity` or
+  `startedCommunitySubscribe` keeps its ID. While the community restarts, the client may see
+  `started: false` and stopped states followed by the started states. If the restart fails, the
+  node sends the final `update` and `startedstatechange` described under `stopCommunity` and
+  leaves the community stopped. The two notifications alone do not distinguish these cases.
+  A client that wants to keep following the community MUST keep its handler attached through a
+  restart. It can check the current communities list after the switch to see whether the
+  community is running. The option set is implementation-specific.
 
 #### Export
 
@@ -562,14 +572,21 @@ State events carry `{ "state": <string> }`. The values are:
 | State | Values |
 | --- | --- |
 | Community updating state | `stopped`, `resolving-name`, `fetching-ipns`, `fetching-ipfs`, `succeeded`, `failed`, `waiting-retry` |
-| Community started state | `stopped`, `publishing-ipns`, `succeeded`, `failed` |
+| Community started state | `stopped`, `publishing-ipns`, `succeeded`, `failed`, `waiting-retry` |
 | Comment state | `stopped`, `updating`, `publishing` |
 | Comment updating state | `stopped`, `resolving-author-name`, `fetching-ipfs`, `fetching-update-ipfs`, `resolving-community-name`, `fetching-community-ipns`, `fetching-community-ipfs`, `succeeded`, `failed`, `waiting-retry` |
 | Publishing state | `stopped`, `resolving-community-name`, `fetching-community-ipns`, `fetching-community-ipfs`, `publishing-challenge-request`, `waiting-challenge`, `waiting-challenge-answers`, `publishing-challenge-answer`, `waiting-challenge-verification`, `succeeded`, `failed` |
 | Publication state | `stopped`, `publishing` |
 
-`succeeded` and `failed` in an updating state describe the last attempt; the subscription keeps
-updating. `waiting-retry` means the node loaded a record it did not use and will try again.
+In an updating state, `succeeded` and `failed` describe the last attempt. The subscription
+keeps updating. The value `waiting-retry` means the node will try again.
+
+When a publishing cycle fails and the next cycle will retry automatically, the node MUST
+report `waiting-retry` as the community started state. The community remains running. For
+all other publishing cycle failures, the node MUST report `failed`. For a Kubo RPC
+connection failure or timeout, the accompanying `error` event carries
+`ERR_KUBO_RPC_CONNECTION_FAILED` with `details.retriableError: true`. Clients following the
+community SHOULD keep their subscriptions open.
 
 ### Errors
 
@@ -622,6 +639,10 @@ Other codes come from the operation the node performed, such as loading a record
 signature, or running a challenge exchange, and are defined with that operation.
 
 ### Reconnection
+
+A client can stop wanting a subscription before the response supplies its `subscriptionId`.
+When the response arrives, the client SHOULD immediately call `unsubscribe` with that ID.
+It MUST NOT re-issue a cancelled subscription after reconnecting.
 
 A node keeps nothing for a dropped connection, so recovering is the client's job. A client SHOULD:
 
