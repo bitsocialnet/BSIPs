@@ -1,0 +1,615 @@
+{
+  "description": "Independent chain examples from BSIP-2 test keys. IPNS v2 records use ipns 11.0.1 with legacy fields disabled. Record CIDs use compact, recursively sorted UTF-8 JSON and CIDv0. Each path names entries in pointers. Start at the first key unless start overrides it. A proof names the separate anchor lookup when starting at a minter. Evaluate at asOf unless at overrides it.",
+  "asOf": "2026-01-02T00:00:00.000Z",
+  "pointers": {
+    "anchor": {
+      "key": "alice",
+      "value": "/ipns/12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "42402f1e2934e976378e1e23b899eefbce6e1d620057335410cd4ce961214c7b42877fd0db03d5a08cd5825d29c248022a00ddd1dbd5e1838e26f0286aaa9f73fe0c4a9101a56354544c1b0000000df84758006556616c7565583a2f69706e732f313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e415375716853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "new-minter": {
+      "key": "alice",
+      "value": "/ipns/12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 8,
+      "ttlNs": 60000000000,
+      "wireHex": "42405dca74561fa9b96a5af1710dd3490e77e4ad6f38650cad98074cc220e4f25b492421dcf99b8213c14fa8c2c0f2dbe9587612aa39a6fe681c16a5518bce90be004a9101a56354544c1b0000000df84758006556616c7565583a2f69706e732f313244334b6f6f575054393846584d6644515961765a6d36364565566a547150394e6e65686e3167796179647156384c384251776853657175656e6365086856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "second-hop": {
+      "key": "community",
+      "value": "/ipns/12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "424088aa7361028c9b73f0597dd12b140560ab8f435560040bc1799ee842024487d942adb066267ceeeb8280841ff51a6fc6f050ba382549052ea6458b8d43c9840d4a9101a56354544c1b0000000df84758006556616c7565583a2f69706e732f313244334b6f6f575054393846584d6644515961765a6d36364565566a547150394e6e65686e3167796179647156384c384251776853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "current": {
+      "key": "community",
+      "value": "/ipfs/QmZ3UydC6HkDcwNQLNRzNv5wwwxex1z8AA6JNy1DmpwxQ1",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "4240061415f021c84fad7994426f8154f21a1f9fc5697ae08ec7ca111ad84fe0c675997b2dac4d94c04b30262685f910933ccd428b266995d8242ebaae7865ad4a034a8b01a56354544c1b0000000df84758006556616c756558342f697066732f516d5a335579644336486b4463774e514c4e527a4e7635777777786578317a384141364a4e7931446d70777851316853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "ordinary": {
+      "key": "community",
+      "value": "/ipfs/QmcXup8vMVPQK5PutHdDDxMDxUfssUQiWHUUT7ti5tiB72",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "4240d86e135b474d9e7fc762ac339a315a0c78dacdc05c6e3923c383b20490857f1673d6f1707f7f4ddbdd0a4f4ac8b0609b49ea08f7bdefa7de79a1a38c4fab920c4a8b01a56354544c1b0000000df84758006556616c756558342f697066732f516d6358757038764d5650514b3550757448644444784d44785566737355516957485555543774693574694237326853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "wrong-anchor": {
+      "key": "community",
+      "value": "/ipfs/QmQyT6dzxm22uEXAKqLzm2NYf363ehzF5rdSoGjoEk1PLt",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "42400beee82da80a80d0705a7aa33dacac1074c26dfa12943a2c154c66b2d546306efc14880de4aaedd3f4d5cc055a622e2373d1b6e6b4846d4913073721b54c29094a8b01a56354544c1b0000000df84758006556616c756558342f697066732f516d51795436647a786d3232754558414b714c7a6d324e596633363365687a46357264536f476a6f456b31504c746853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "wrong-signer": {
+      "key": "community",
+      "value": "/ipfs/QmPaGk3caW4dCsGaSxJnKepdXxSbTF4MQyG3BMf7UUSEA5",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "4240047ce7c7efb0a19f627db67aa5c9f792343d338e3b5f8259a51f053f898d62658a06896cffd404b35ac17148bb075fc548911125b58366b74f86245f8c21c30d4a8b01a56354544c1b0000000df84758006556616c756558342f697066732f516d5061476b3363615734644373476153784a6e4b657064587853625446344d51794733424d66375555534541356853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "wrong-encryption": {
+      "key": "community",
+      "value": "/ipfs/QmYPx6KFMCpsWSmVMd7u4ppPDaFSZLH57hnUp8Dd7pyQQn",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "4240251aac643f309b855ecc6ff15c41122935dbef44669bd38fa48182347ea796f06732f28bcc9e823af1c6fa59ea7fb3fdd1f6afdcb18c9d59e489b4bfeacadb084a8b01a56354544c1b0000000df84758006556616c756558342f697066732f516d595078364b464d43707357536d564d64377534707050446146535a4c483537686e557038446437707951516e6853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "changed-title": {
+      "key": "community",
+      "value": "/ipfs/QmY7PSjv1BdG7Kp3qJr1Zo5w1cr3AaVsg1273FujDCunvz",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "424061715b71da644c677dc82a2dd08dfab1e2af7736dd072116ec87fcdf46d3c87a6c95ee03afea02b64ad19ca535b61f331233ef0ab6cdca0ba1088e88ce6dd8064a8b01a56354544c1b0000000df84758006556616c756558342f697066732f516d593750536a7631426447374b7033714a72315a6f35773163723341615673673132373346756a4443756e767a6853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    },
+    "unsigned-anchor": {
+      "key": "community",
+      "value": "/ipfs/QmYVXAtWQhVk6yfx5q71SCnzQyb2DEeiyXLudLbPNUL1wd",
+      "validity": "2126-01-01T00:00:00.000000000Z",
+      "sequence": 7,
+      "ttlNs": 60000000000,
+      "wireHex": "42404f5d59ea36b654c932d372b56897d3faf7b31941a2492ed8ac314e06aea5027f586cf99d018810ac25ce108c1348357980d126020d5c6c06afd484dcd55d9d034a8b01a56354544c1b0000000df84758006556616c756558342f697066732f516d5956584174575168566b367966783571373153436e7a517962324445656979584c75644c62504e554c3177646853657175656e6365076856616c6964697479581e323132362d30312d30315430303a30303a30302e3030303030303030305a6c56616c69646974795479706500"
+    }
+  },
+  "records": {
+    "current": {
+      "cid": "QmZ3UydC6HkDcwNQLNRzNv5wwwxex1z8AA6JNy1DmpwxQ1",
+      "object": {
+        "name": "example.bso",
+        "title": "Example community",
+        "description": "Test vectors only.",
+        "rules": [
+          "Be nice."
+        ],
+        "roles": {
+          "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+            "role": "owner"
+          }
+        },
+        "challenges": [
+          {
+            "type": "text/plain",
+            "description": "Answer it."
+          }
+        ],
+        "encryption": {
+          "type": "ed25519-aes-gcm",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q"
+        },
+        "pubsubTopic": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "statsCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+        "lastPostCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "lastCommentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "createdAt": 1764633600,
+        "updatedAt": 1767225780,
+        "protocolVersion": "1.0.0",
+        "anchor": {
+          "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+        },
+        "signature": {
+          "type": "ed25519",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "signedPropertyNames": [
+            "name",
+            "title",
+            "description",
+            "rules",
+            "roles",
+            "challenges",
+            "encryption",
+            "pubsubTopic",
+            "statsCid",
+            "lastPostCid",
+            "lastCommentCid",
+            "createdAt",
+            "updatedAt",
+            "protocolVersion",
+            "anchor"
+          ],
+          "signature": "4+G63Nk9J4Vw+bv9CoBvdFb7taj1X2JAQ4pOrbdQBcFAEJxFWieJREt4SMsJdScdCBrNGMf5e39S3DIVCg3gCw"
+        }
+      }
+    },
+    "ordinary": {
+      "cid": "QmcXup8vMVPQK5PutHdDDxMDxUfssUQiWHUUT7ti5tiB72",
+      "object": {
+        "name": "example.bso",
+        "title": "Example community",
+        "description": "Test vectors only.",
+        "rules": [
+          "Be nice."
+        ],
+        "roles": {
+          "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+            "role": "owner"
+          }
+        },
+        "challenges": [
+          {
+            "type": "text/plain",
+            "description": "Answer it."
+          }
+        ],
+        "encryption": {
+          "type": "ed25519-aes-gcm",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q"
+        },
+        "pubsubTopic": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "statsCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+        "lastPostCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "lastCommentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "createdAt": 1764633600,
+        "updatedAt": 1767225780,
+        "protocolVersion": "1.0.0",
+        "signature": {
+          "signature": "xWo0lyhbovOeFf31hLBzMt8Z3KyWcOELcAfuILQbehtY4o0L5X3KZ14LmgXwC77jsay/fiaPTwTp0Wvkf9b6BA",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "challenges",
+            "encryption",
+            "name",
+            "createdAt",
+            "updatedAt",
+            "pubsubTopic",
+            "statsCid",
+            "protocolVersion",
+            "title",
+            "description",
+            "roles",
+            "rules",
+            "lastPostCid",
+            "lastCommentCid"
+          ]
+        }
+      }
+    },
+    "wrong-anchor": {
+      "cid": "QmQyT6dzxm22uEXAKqLzm2NYf363ehzF5rdSoGjoEk1PLt",
+      "object": {
+        "name": "example.bso",
+        "title": "Example community",
+        "description": "Test vectors only.",
+        "rules": [
+          "Be nice."
+        ],
+        "roles": {
+          "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+            "role": "owner"
+          }
+        },
+        "challenges": [
+          {
+            "type": "text/plain",
+            "description": "Answer it."
+          }
+        ],
+        "encryption": {
+          "type": "ed25519-aes-gcm",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q"
+        },
+        "pubsubTopic": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "statsCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+        "lastPostCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "lastCommentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "createdAt": 1764633600,
+        "updatedAt": 1767225780,
+        "protocolVersion": "1.0.0",
+        "anchor": {
+          "publicKey": "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw"
+        },
+        "signature": {
+          "type": "ed25519",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "signedPropertyNames": [
+            "name",
+            "title",
+            "description",
+            "rules",
+            "roles",
+            "challenges",
+            "encryption",
+            "pubsubTopic",
+            "statsCid",
+            "lastPostCid",
+            "lastCommentCid",
+            "createdAt",
+            "updatedAt",
+            "protocolVersion",
+            "anchor"
+          ],
+          "signature": "8cfVvBjsrZ0y4TmFNdKbJiqqq/yRDNuuzAXl16s88gTKv/ml8JIbx4JJBzWsdH6KgY+48ckW5wXGKnBfm3itBQ"
+        }
+      }
+    },
+    "wrong-signer": {
+      "cid": "QmPaGk3caW4dCsGaSxJnKepdXxSbTF4MQyG3BMf7UUSEA5",
+      "object": {
+        "name": "example.bso",
+        "title": "Example community",
+        "description": "Test vectors only.",
+        "rules": [
+          "Be nice."
+        ],
+        "roles": {
+          "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+            "role": "owner"
+          }
+        },
+        "challenges": [
+          {
+            "type": "text/plain",
+            "description": "Answer it."
+          }
+        ],
+        "encryption": {
+          "type": "ed25519-aes-gcm",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw"
+        },
+        "pubsubTopic": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "statsCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+        "lastPostCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "lastCommentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "createdAt": 1764633600,
+        "updatedAt": 1767225780,
+        "protocolVersion": "1.0.0",
+        "anchor": {
+          "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+        },
+        "signature": {
+          "type": "ed25519",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "signedPropertyNames": [
+            "name",
+            "title",
+            "description",
+            "rules",
+            "roles",
+            "challenges",
+            "encryption",
+            "pubsubTopic",
+            "statsCid",
+            "lastPostCid",
+            "lastCommentCid",
+            "createdAt",
+            "updatedAt",
+            "protocolVersion",
+            "anchor"
+          ],
+          "signature": "Lvwjnw9UrR3zLqtPOgjEWSZWIyF8siZ4BgXxAbz17OW3RgziSA2t6zdK4EagHk1xuhWODnOISXUM5z+gZPy1Bg"
+        }
+      }
+    },
+    "wrong-encryption": {
+      "cid": "QmYPx6KFMCpsWSmVMd7u4ppPDaFSZLH57hnUp8Dd7pyQQn",
+      "object": {
+        "name": "example.bso",
+        "title": "Example community",
+        "description": "Test vectors only.",
+        "rules": [
+          "Be nice."
+        ],
+        "roles": {
+          "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+            "role": "owner"
+          }
+        },
+        "challenges": [
+          {
+            "type": "text/plain",
+            "description": "Answer it."
+          }
+        ],
+        "encryption": {
+          "type": "ed25519-aes-gcm",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw"
+        },
+        "pubsubTopic": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "statsCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+        "lastPostCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "lastCommentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "createdAt": 1764633600,
+        "updatedAt": 1767225780,
+        "protocolVersion": "1.0.0",
+        "anchor": {
+          "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+        },
+        "signature": {
+          "type": "ed25519",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "signedPropertyNames": [
+            "name",
+            "title",
+            "description",
+            "rules",
+            "roles",
+            "challenges",
+            "encryption",
+            "pubsubTopic",
+            "statsCid",
+            "lastPostCid",
+            "lastCommentCid",
+            "createdAt",
+            "updatedAt",
+            "protocolVersion",
+            "anchor"
+          ],
+          "signature": "qUk32le5akpXS/FoziO7u8EZw3K3aja8Hc7JfxfM8i51/YcZ0HrNM5XXzzxcvQ/aZQCAVORq9J7ZtODsxSXkBw"
+        }
+      }
+    },
+    "changed-title": {
+      "cid": "QmY7PSjv1BdG7Kp3qJr1Zo5w1cr3AaVsg1273FujDCunvz",
+      "object": {
+        "name": "example.bso",
+        "title": "Changed after signing",
+        "description": "Test vectors only.",
+        "rules": [
+          "Be nice."
+        ],
+        "roles": {
+          "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+            "role": "owner"
+          }
+        },
+        "challenges": [
+          {
+            "type": "text/plain",
+            "description": "Answer it."
+          }
+        ],
+        "encryption": {
+          "type": "ed25519-aes-gcm",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q"
+        },
+        "pubsubTopic": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "statsCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+        "lastPostCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "lastCommentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "createdAt": 1764633600,
+        "updatedAt": 1767225780,
+        "protocolVersion": "1.0.0",
+        "anchor": {
+          "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+        },
+        "signature": {
+          "type": "ed25519",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "signedPropertyNames": [
+            "name",
+            "title",
+            "description",
+            "rules",
+            "roles",
+            "challenges",
+            "encryption",
+            "pubsubTopic",
+            "statsCid",
+            "lastPostCid",
+            "lastCommentCid",
+            "createdAt",
+            "updatedAt",
+            "protocolVersion",
+            "anchor"
+          ],
+          "signature": "4+G63Nk9J4Vw+bv9CoBvdFb7taj1X2JAQ4pOrbdQBcFAEJxFWieJREt4SMsJdScdCBrNGMf5e39S3DIVCg3gCw"
+        }
+      }
+    },
+    "unsigned-anchor": {
+      "cid": "QmYVXAtWQhVk6yfx5q71SCnzQyb2DEeiyXLudLbPNUL1wd",
+      "object": {
+        "name": "example.bso",
+        "title": "Example community",
+        "description": "Test vectors only.",
+        "rules": [
+          "Be nice."
+        ],
+        "roles": {
+          "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+            "role": "owner"
+          }
+        },
+        "challenges": [
+          {
+            "type": "text/plain",
+            "description": "Answer it."
+          }
+        ],
+        "encryption": {
+          "type": "ed25519-aes-gcm",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q"
+        },
+        "pubsubTopic": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "statsCid": "QmSkCaNNKSBRreZPSUt2yL8fRkfDLpKTfVHcdfGDQwQBt5",
+        "lastPostCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "lastCommentCid": "QmPbsq6gwgGKY7V2PXeDYgnT7JeMK6QKp3KksKpK5vpDyW",
+        "createdAt": 1764633600,
+        "updatedAt": 1767225780,
+        "protocolVersion": "1.0.0",
+        "signature": {
+          "signature": "xWo0lyhbovOeFf31hLBzMt8Z3KyWcOELcAfuILQbehtY4o0L5X3KZ14LmgXwC77jsay/fiaPTwTp0Wvkf9b6BA",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "challenges",
+            "encryption",
+            "name",
+            "createdAt",
+            "updatedAt",
+            "pubsubTopic",
+            "statsCid",
+            "protocolVersion",
+            "title",
+            "description",
+            "roles",
+            "rules",
+            "lastPostCid",
+            "lastCommentCid"
+          ]
+        },
+        "anchor": {
+          "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "ordinary",
+      "path": [
+        "ordinary"
+      ],
+      "record": "ordinary",
+      "identity": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq"
+    },
+    {
+      "name": "delegated",
+      "path": [
+        "anchor",
+        "current"
+      ],
+      "record": "current",
+      "identity": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+    },
+    {
+      "name": "minter-first",
+      "path": [
+        "current"
+      ],
+      "proof": "anchor",
+      "record": "current",
+      "identity": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+    },
+    {
+      "name": "revoked-minter",
+      "path": [
+        "current"
+      ],
+      "proof": "new-minter",
+      "record": "current",
+      "error": "endorsement"
+    },
+    {
+      "name": "two-delegations",
+      "path": [
+        "anchor",
+        "second-hop"
+      ],
+      "error": "hop limit"
+    },
+    {
+      "name": "expired",
+      "path": [
+        "anchor",
+        "current"
+      ],
+      "at": "2126-01-02T00:00:00.000Z",
+      "error": "expiry"
+    },
+    {
+      "name": "wrong-anchor-signer",
+      "path": [
+        "anchor",
+        "current"
+      ],
+      "start": "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw",
+      "error": "IPNS signer"
+    },
+    {
+      "name": "different-body",
+      "path": [
+        "anchor",
+        "current"
+      ],
+      "record": "ordinary",
+      "error": "CID"
+    },
+    {
+      "name": "missing-claim",
+      "path": [
+        "anchor",
+        "ordinary"
+      ],
+      "record": "ordinary",
+      "error": "anchor"
+    },
+    {
+      "name": "wrong-anchor",
+      "path": [
+        "anchor",
+        "wrong-anchor"
+      ],
+      "record": "wrong-anchor",
+      "error": "anchor"
+    },
+    {
+      "name": "wrong-signer",
+      "path": [
+        "anchor",
+        "wrong-signer"
+      ],
+      "record": "wrong-signer",
+      "error": "terminal signer"
+    },
+    {
+      "name": "wrong-encryption",
+      "path": [
+        "anchor",
+        "wrong-encryption"
+      ],
+      "record": "wrong-encryption",
+      "error": "encryption key"
+    },
+    {
+      "name": "changed-title",
+      "path": [
+        "anchor",
+        "changed-title"
+      ],
+      "record": "changed-title",
+      "error": "signature"
+    },
+    {
+      "name": "unsigned-anchor",
+      "path": [
+        "anchor",
+        "unsigned-anchor"
+      ],
+      "record": "unsigned-anchor",
+      "error": "coverage"
+    }
+  ]
+}

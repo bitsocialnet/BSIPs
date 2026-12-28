@@ -373,6 +373,28 @@ comment stay unchanged.
   `As` is lost or compromised: the owner creates a new identity (for example a new anchor `An′`) and
   repoints the name at it.
 
+## Test Vectors
+
+The [delegation vectors](../assets/bsip-11/chain-vectors.json) include ten IPNS v2 records,
+seven community files and fourteen independent lookups. The IPNS wire bytes are in `wireHex`.
+The key labels refer to [BSIP-2's test keys](../assets/bsip-2/signature-vectors.json). For these
+examples Alice is the anchor and the key labelled `community` is the minter.
+
+Each case starts with a fresh reader. Evaluate expiry at `asOf` unless the case supplies `at`.
+Follow the named pointers in `path`, starting at the first key unless `start` is given.
+`record` selects the served body. To reproduce each file CID, encode its `object` as compact
+UTF-8 JSON with keys sorted recursively as in [BSIP-2](./bsip-2.md#addressing-and-fetching).
+This is a serialization choice for these examples.
+
+- `ordinary` resolves directly to a community signed by its own key.
+- `delegated` and `minter-first` recover the same anchor identity. The latter uses `proof` to
+  look up the claimed anchor separately. In `revoked-minter` that lookup points elsewhere.
+- The other cases check the hop limit, expiry, IPNS signer, served CID, anchor claim, field
+  coverage, community signature, terminal signer and encryption key.
+
+The cases cover the initial lookup by key. Name verification, embedded pages and comparison
+with an already held record are separate checks.
+
 ## Rationale
 
 - **Two keys.** The owner proves once, with a key that never touches the network, which minter may

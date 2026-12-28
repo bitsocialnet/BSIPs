@@ -3,7 +3,8 @@
 // test keys and addresses, CBOR signing bytes and Ed25519 signatures, comment CIDs (BSIP-2),
 // publication signatures, field coverage and signer permissions (BSIP-6 through BSIP-9),
 // edits in updates and crosspost records (BSIP-5 and BSIP-12), page sizes (BSIP-3), community lists
-// (BSIP-15), challenge request encryption (BSIP-4), author wallet
+// (BSIP-15), name verification and delegation (BSIP-10, BSIP-11), challenge request
+// encryption (BSIP-4), author wallet
 // proofs (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt), and the Bitsocial
 // account derivation, encrypted key and key proof (BSIP-26). The `pkcJs` fields record what pkc-js
 // returned when the vectors were generated and are not re-checked here.
@@ -421,6 +422,123 @@ for (const v of lists.vectors) {
 }
 const baseList = lists.vectors.find((v) => v.name === lists.sizeLimit.base);
 checkSizeBoundary('BSIP-15 list', baseList.object, lists.sizeLimit.spacesBeforeFinalBrace, 2 * 1024 * 1024);
+
+// --- BSIP-10 name verification ---
+
+// Feed the resolver outcomes in the fixtures to the BSIP-10 decision
+// procedure. Normalization results are inputs, not an ENSIP-15 implementation.
+const names = load('./bsip-10/name-vectors.json');
+const spellings = new Map(names.normalizations.map((v) => [v.name, v.normalized]));
+const fixtureAddresses = new Set(signatures.testOnlyKeys.map((key) => key.address));
+const parseTestRecord = (text) => {
+  if (!text) return 'no record';
+  const [key, ...fields] = text.split(';').map((field) => field.trim());
+  // Only the BSIP-2 test keys appear as valid addresses in these examples.
+  if (!fixtureAddresses.has(key)) return 'invalid record';
+  for (const field of fields) {
+    const pos = field.indexOf('=');
+    if (pos < 1 || field.slice(0, pos) === 'publicKey') return 'invalid record';
+  }
+  return key;
+};
+const resolveExample = (v) => {
+  const capable = v.resolvers.map((id) => names.resolvers[id]).filter((r) => r.canResolve !== false);
+  if (!capable.length) return { outcome: 'unsupported', lookups: 0 };
+  if (!spellings.has(v.name)) throw new Error(`Missing spelling for ${v.name}`);
+  if (capable.some((r) => (r.normalize ?? spellings.get(v.name)) !== v.name)) {
+    return { outcome: 'not normalized', lookups: 0 };
+  }
+  let lookups = 0;
+  let absent = false;
+  for (const r of capable) {
+    lookups++;
+    if (r.error === 'timeout') continue;
+    const value = parseTestRecord(r.text);
+    if (value === 'invalid record') return { outcome: value, lookups };
+    if (value === 'no record') absent = true;
+    else return { outcome: 'found', publicKey: value, lookups };
+  }
+  return { outcome: absent ? 'no record' : 'failed', lookups };
+};
+check('BSIP-10: test signer', names.signer === signatures.testOnlyKeys.find((key) => key.label === 'alice').address);
+for (const outcome of ['found', 'failed', 'unsupported', 'not normalized', 'invalid record', 'no record']) {
+  check(`BSIP-10: includes ${outcome}`, names.vectors.some((v) => v.outcome === outcome));
+}
+for (const v of names.vectors) {
+  const label = `BSIP-10 ${v.label}`;
+  const { outcome, lookups, publicKey } = resolveExample(v);
+  const unknown = outcome === 'unsupported' || outcome === 'failed';
+  const author = unknown ? 'unknown' : publicKey === names.signer ? 'verified' : 'refuted';
+  check(`${label}: lookups`, lookups === v.lookups);
+  check(`${label}: outcome`, outcome === v.outcome && publicKey === v.publicKey);
+  check(`${label}: author`, author === v.author);
+}
+
+// --- BSIP-11 delegation ---
+
+const chains = load('./bsip-11/chain-vectors.json');
+const pointerKey = (p) => signatures.testOnlyKeys.find((key) => key.label === p.key);
+const addressOf = (publicKey) => base58btc(peerIdBytes(Buffer.from(publicKey, 'base64')));
+for (const [label, p] of Object.entries(chains.pointers)) {
+  // These IPNS v2 examples have just SignatureV2 and Data (fields 8 and
+  // 9). The verification key is embedded in the Ed25519 name.
+  const data = cbor({
+    TTL: p.ttlNs, Value: Buffer.from(p.value), Sequence: p.sequence,
+    Validity: Buffer.from(p.validity), ValidityType: 0,
+  });
+  const wire = fromHex(p.wireHex);
+  const signature = wire.subarray(2, 66);
+  const encoded = Buffer.concat([fromHex('4240'), signature, fromHex('4a'), varint(data.length), data]);
+  check(`BSIP-11 ${label}: IPNS envelope`, wire.equals(encoded) && wire.length <= 10240);
+  const signed = Buffer.concat([Buffer.from('ipns-signature:'), data]);
+  check(`BSIP-11 ${label}: IPNS signature`, ed25519Verify(signed, signature, fromHex(pointerKey(p).publicKeyHex)));
+}
+for (const [label, record] of Object.entries(chains.records)) {
+  const bytes = Buffer.from(stableStringify(record.object), 'utf8');
+  check(`BSIP-11 ${label}: CID`, bytes.length <= 262144 && singleChunk(bytes).cidV0 === record.cid);
+}
+
+// Compare the signed pointers already checked above with the requested
+// name and the exact bytes served. Each fixture starts with a fresh reader.
+const readChain = (v) => {
+  const path = v.path.map((label) => chains.pointers[label]);
+  const start = v.start ?? pointerKey(path[0]).address;
+  const now = Date.parse(v.at ?? chains.asOf);
+  const expired = (p) => !(Date.parse(p.validity) > now);
+  let terminal = start;
+  for (const [i, p] of path.entries()) {
+    if (pointerKey(p).address !== terminal) return { error: 'IPNS signer' };
+    if (expired(p)) return { error: 'expiry' };
+    if (p.value.startsWith('/ipns/')) {
+      if (i > 0) return { error: 'hop limit' };
+      terminal = p.value.slice('/ipns/'.length);
+    } else if (i !== path.length - 1) return { error: 'path' };
+  }
+  const { cid, object } = chains.records[v.record];
+  if (path.at(-1).value !== '/ipfs/' + cid) return { error: 'CID' };
+  if (!allFieldsSigned(object)) return { error: 'coverage' };
+  const anchor = object.anchor?.publicKey;
+  if (path.length === 2 && anchor !== start) return { error: 'anchor' };
+  if (path.length === 1 && anchor && anchor !== start) {
+    const proof = chains.pointers[v.proof];
+    if (!proof || expired(proof) || pointerKey(proof).address !== anchor || proof.value !== '/ipns/' + terminal) {
+      return { error: 'endorsement' };
+    }
+  }
+  if (!verifies(object)) return { error: 'signature' };
+  if (addressOf(object.signature.publicKey) !== terminal) return { error: 'terminal signer' };
+  if (addressOf(object.encryption.publicKey) !== terminal) return { error: 'encryption key' };
+  return { identity: anchor ?? start };
+};
+for (const name of ['ordinary', 'delegated', 'minter-first', 'revoked-minter', 'two-delegations', 'expired',
+  'wrong-anchor-signer', 'different-body', 'missing-claim', 'wrong-anchor', 'wrong-signer', 'wrong-encryption',
+  'changed-title', 'unsigned-anchor']) {
+  check(`BSIP-11: includes ${name}`, chains.cases.some((v) => v.name === name));
+}
+for (const v of chains.cases) {
+  const result = readChain(v);
+  check(`BSIP-11 ${v.name}: chain outcome`, result.error === v.error && result.identity === v.identity);
+}
 
 // --- BSIP-4 encryption ---
 
