@@ -277,7 +277,9 @@ keeps the identity; this is a misconfiguration, not a key migration
 ([BSIP-10](./bsip-10.md#verifying-a-community-name)). Such a reader can still load the community: it
 fetches through `Mn`, proves the record's claim
 ([Proving an unwalked claim](#proving-an-unwalked-claim)), and adopts `An`. A name that resolves to
-any other key triggers a [key migration](./bsip-10.md#key-migration).
+a key that is neither `An` nor the minter triggers a [key migration](./bsip-10.md#key-migration) for
+a reader that loaded the community by name; a reader that loaded it by key treats the name as
+refuted and keeps the identity.
 
 ### Publications, pages, and comment updates
 
