@@ -808,6 +808,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@noble/curves@npm:2.4.0":
+  version: 2.4.0
+  resolution: "@noble/curves@npm:2.4.0"
+  dependencies:
+    "@noble/hashes": "npm:2.4.0"
+  checksum: 10c0/b60b737f65cc4e128dd94fea467df1ed73c5c0c089ef1bdb61614a0897db1fa7151d7f95bb7205854a9030d3f80a879e00f3bb74990befde061184ae43dfaec6
+  languageName: node
+  linkType: hard
+
+"@noble/hashes@npm:2.4.0":
+  version: 2.4.0
+  resolution: "@noble/hashes@npm:2.4.0"
+  checksum: 10c0/f5820a38c52886073a69722a030688ad188bbacb822d01554545371259961c2b916266c57c013c2ce5a0d78aec977142fc68fd2a79be4c97b0644fcee9bb35f6
+  languageName: node
+  linkType: hard
+
 "@oslojs/encoding@npm:^1.1.0":
   version: 1.1.0
   resolution: "@oslojs/encoding@npm:1.1.0"
@@ -1371,8 +1387,10 @@ __metadata:
     "@astrojs/sitemap": "npm:3.7.3"
     "@fontsource-variable/exo": "npm:5.2.8"
     "@fontsource-variable/manrope": "npm:5.2.8"
+    "@noble/curves": "npm:2.4.0"
     "@vercel/analytics": "npm:2.0.1"
     astro: "npm:7.4.7"
+    cborg: "npm:6.1.3"
     modern-web-guidance: "npm:1.0.0"
     pele: "npm:1.9.0"
     portless: "npm:0.19.0"
@@ -1380,6 +1398,15 @@ __metadata:
     rehype-slug: "npm:6.0.0"
   languageName: unknown
   linkType: soft
+
+"cborg@npm:6.1.3":
+  version: 6.1.3
+  resolution: "cborg@npm:6.1.3"
+  bin:
+    cborg: lib/bin.js
+  checksum: 10c0/f967c6bcbb7eaeda705c9d21970ba8edeefd70b4c78861540561914a70862a2741ad82db5539676639e26e246974d17a7619e40fc9b840136af6d681cd33ad74
+  languageName: node
+  linkType: hard
 
 "ccount@npm:^2.0.0":
   version: 2.0.1
