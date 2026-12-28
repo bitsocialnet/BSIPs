@@ -461,6 +461,21 @@ configuration changes.
 - A client that delegates resolution to a trusted intermediary, such as an RPC server, receives that
   intermediary's outcome and inherits its trust ([Security Considerations](#security-considerations)).
 
+## Test Vectors
+
+The [name vectors](../assets/bsip-10/name-vectors.json) follow the author with the Alice key
+from [BSIP-2's signature vectors](../assets/bsip-2/signature-vectors.json). Each example starts
+with an empty cache. It specifies the spelling supplied to each resolver, the answers in
+configured order, the number of lookups, the resolution outcome and the author's verification
+outcome.
+
+In particular, an empty record followed by Alice's key verifies the claim. A malformed record
+followed by that same key refutes it after one lookup. Two timeouts leave it unknown. If even
+one capable resolver would change the spelling, the claim is refuted before any lookup.
+
+The file includes normalization examples for `.bso`, including a capital letter, a decomposed
+accent and an empty label. The offline checks take those normalization results as inputs.
+
 ## Rationale
 
 - **`address` is derived, never stored.** Keeping `address` off the wire means a signature never

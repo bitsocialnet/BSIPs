@@ -1,0 +1,283 @@
+{
+  "description": "Resolution of Alice's author name without a cache. Capable resolvers use the normalization examples unless overridden. A null normalization means an error. Lookups count registry calls, including failed attempts. Addresses are BSIP-2 test keys.",
+  "signer": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5",
+  "normalizations": [
+    {
+      "name": "alice.bso",
+      "normalized": "alice.bso"
+    },
+    {
+      "name": "Alice.bso",
+      "normalized": "alice.bso"
+    },
+    {
+      "name": "alice.BSO",
+      "normalized": "alice.bso"
+    },
+    {
+      "name": "bad..bso",
+      "normalized": null
+    },
+    {
+      "name": "Café.bso",
+      "normalized": "café.bso"
+    },
+    {
+      "name": "café.bso",
+      "normalized": "café.bso"
+    }
+  ],
+  "resolvers": {
+    "alice": {
+      "text": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+    },
+    "bob": {
+      "text": "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw"
+    },
+    "metadata": {
+      "text": " 12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5 ; color=green "
+    },
+    "empty": {
+      "text": ""
+    },
+    "invalidKey": {
+      "text": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm"
+    },
+    "reservedKey": {
+      "text": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5;publicKey=12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw"
+    },
+    "badSegment": {
+      "text": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5;color"
+    },
+    "timeout": {
+      "error": "timeout"
+    },
+    "unsupported": {
+      "canResolve": false
+    },
+    "otherSpelling": {
+      "normalize": "other.bso",
+      "text": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+    }
+  },
+  "vectors": [
+    {
+      "label": "matching-key",
+      "name": "alice.bso",
+      "resolvers": [
+        "alice"
+      ],
+      "lookups": 1,
+      "outcome": "found",
+      "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5",
+      "author": "verified"
+    },
+    {
+      "label": "other-key-first",
+      "name": "alice.bso",
+      "resolvers": [
+        "bob",
+        "alice"
+      ],
+      "lookups": 1,
+      "outcome": "found",
+      "publicKey": "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw",
+      "author": "refuted"
+    },
+    {
+      "label": "ignore-metadata",
+      "name": "alice.bso",
+      "resolvers": [
+        "metadata"
+      ],
+      "lookups": 1,
+      "outcome": "found",
+      "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5",
+      "author": "verified"
+    },
+    {
+      "label": "unsupported",
+      "name": "alice.test",
+      "resolvers": [
+        "unsupported"
+      ],
+      "lookups": 0,
+      "outcome": "unsupported",
+      "author": "unknown"
+    },
+    {
+      "label": "skip-unsupported",
+      "name": "alice.bso",
+      "resolvers": [
+        "unsupported",
+        "alice"
+      ],
+      "lookups": 1,
+      "outcome": "found",
+      "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5",
+      "author": "verified"
+    },
+    {
+      "label": "capital-letter",
+      "name": "Alice.bso",
+      "resolvers": [
+        "alice"
+      ],
+      "lookups": 0,
+      "outcome": "not normalized",
+      "author": "refuted"
+    },
+    {
+      "label": "capital-suffix",
+      "name": "alice.BSO",
+      "resolvers": [
+        "alice"
+      ],
+      "lookups": 0,
+      "outcome": "not normalized",
+      "author": "refuted"
+    },
+    {
+      "label": "empty-label",
+      "name": "bad..bso",
+      "resolvers": [
+        "alice"
+      ],
+      "lookups": 0,
+      "outcome": "not normalized",
+      "author": "refuted"
+    },
+    {
+      "label": "combining-accent",
+      "name": "Café.bso",
+      "resolvers": [
+        "alice"
+      ],
+      "lookups": 0,
+      "outcome": "not normalized",
+      "author": "refuted"
+    },
+    {
+      "label": "composed-accent",
+      "name": "café.bso",
+      "resolvers": [
+        "alice"
+      ],
+      "lookups": 1,
+      "outcome": "found",
+      "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5",
+      "author": "verified"
+    },
+    {
+      "label": "second-normalizer-disagrees",
+      "name": "alice.bso",
+      "resolvers": [
+        "alice",
+        "otherSpelling"
+      ],
+      "lookups": 0,
+      "outcome": "not normalized",
+      "author": "refuted"
+    },
+    {
+      "label": "unavailable",
+      "name": "alice.bso",
+      "resolvers": [
+        "timeout",
+        "timeout"
+      ],
+      "lookups": 2,
+      "outcome": "failed",
+      "author": "unknown"
+    },
+    {
+      "label": "absent",
+      "name": "alice.bso",
+      "resolvers": [
+        "empty"
+      ],
+      "lookups": 1,
+      "outcome": "no record",
+      "author": "refuted"
+    },
+    {
+      "label": "timeout-and-absence",
+      "name": "alice.bso",
+      "resolvers": [
+        "timeout",
+        "empty"
+      ],
+      "lookups": 2,
+      "outcome": "no record",
+      "author": "refuted"
+    },
+    {
+      "label": "absence-then-timeout",
+      "name": "alice.bso",
+      "resolvers": [
+        "empty",
+        "timeout"
+      ],
+      "lookups": 2,
+      "outcome": "no record",
+      "author": "refuted"
+    },
+    {
+      "label": "continue-after-absence",
+      "name": "alice.bso",
+      "resolvers": [
+        "empty",
+        "alice"
+      ],
+      "lookups": 2,
+      "outcome": "found",
+      "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5",
+      "author": "verified"
+    },
+    {
+      "label": "continue-after-timeout",
+      "name": "alice.bso",
+      "resolvers": [
+        "timeout",
+        "alice"
+      ],
+      "lookups": 2,
+      "outcome": "found",
+      "publicKey": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5",
+      "author": "verified"
+    },
+    {
+      "label": "malformed-key-stops",
+      "name": "alice.bso",
+      "resolvers": [
+        "invalidKey",
+        "alice"
+      ],
+      "lookups": 1,
+      "outcome": "invalid record",
+      "author": "refuted"
+    },
+    {
+      "label": "reserved-metadata-stops",
+      "name": "alice.bso",
+      "resolvers": [
+        "reservedKey",
+        "alice"
+      ],
+      "lookups": 1,
+      "outcome": "invalid record",
+      "author": "refuted"
+    },
+    {
+      "label": "invalid-segment-stops",
+      "name": "alice.bso",
+      "resolvers": [
+        "badSegment",
+        "alice"
+      ],
+      "lookups": 1,
+      "outcome": "invalid record",
+      "author": "refuted"
+    }
+  ]
+}
