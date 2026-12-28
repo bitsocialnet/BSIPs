@@ -310,6 +310,24 @@ methods. The signing key never leaves the client, and the server is not trusted 
   `{ "communityListRawString": string }`. The client MUST enforce the size limit, check that the
   bytes hash to the CID, and parse and verify the list itself.
 
+## Test Vectors
+
+The [list vectors](../assets/bsip-15/list-vectors.json) give the signing bytes, signatures and
+CIDv0 values for five small files. For the CID, serialize the `object` member as compact JSON in
+the order shown, with literal non-ASCII characters, no trailing newline and UTF-8 encoding.
+This choice reproduces the example files. Other serializations of the same list have other CIDs.
+
+- `list` and `signed-extensions` verify. The latter preserves unknown members at the top level,
+  in the author and in an entry.
+- `unsigned-extension` has a valid signature over the listed fields but an unsigned top-level
+  member. `altered-entry` changes a signed entry. Neither verifies.
+- `duplicate-key` has a valid signature but repeats a community key and fails the list schema.
+
+For the size check, insert 2,096,706 ASCII spaces before the final `}` of the 446-byte `list`
+file. The result is exactly 2,097,152 bytes and still verifies. Append one more ASCII space
+and the reader rejects the 2,097,153-byte file before parsing it. The two files have different
+CIDs from the original.
+
 ## Rationale
 
 - **Immutable records instead of IPNS.** The original design
