@@ -234,6 +234,12 @@ A change to `pubsubTopic` moves the community's challenge exchange to the new to
 the topic of the latest record they have verified. A change to `features` applies to publications
 the node validates after the edit, and does not alter comments already stored.
 
+## Test Vectors
+
+The [community edit vectors](../assets/bsip-9/publication-vectors.json) cover a title change,
+a role change, and a title altered after signing. Each role check uses the community's roles
+before the edit.
+
 ## Rationale
 
 - **Owner and admin tiers.** Most edits are routine and can be delegated to admins. `roles` and the

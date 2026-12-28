@@ -1,0 +1,145 @@
+{
+  "description": "Check a removal of post-comment-ipfs. Each role context is independent. A freshNameLookup maps a name to the signer's key address, another address or null for a lookup failure. No live name lookup is needed.",
+  "generatedWith": "@pkcprotocol/pkc-js 0.0.198, public create methods with the BSIP-2 test keys. Invalid mutations are made after signing. No publication is sent.",
+  "vectors": [
+    {
+      "name": "remove",
+      "object": {
+        "author": {
+          "name": "bob.bso"
+        },
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225803,
+        "commentModeration": {
+          "removed": true
+        },
+        "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "signature": {
+          "signature": "FyMxkeFJeQoMCYnSOvKI6JNnBrGzce+ytfYs1E5KtaKuU/0vzr1R+FPLAY/jcTuGInJbbmTFm3b0lhaCoGwDDg",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "author",
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "commentModeration",
+            "commentCid"
+          ]
+        }
+      },
+      "signedCborHex": "a666617574686f72a1646e616d6567626f622e62736f6974696d657374616d701a6955b9cb6a636f6d6d656e74436964782e516d5177696e34583156416d454c45354b73444842667a335a68614c694e384e63483636336e76424a4e4d71556d6f70726f746f636f6c56657273696f6e65312e302e3071636f6d6d656e744d6f6465726174696f6ea16772656d6f766564f572636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "contexts": [
+        {
+          "name": "key",
+          "roles": {
+            "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw": {
+              "role": "moderator"
+            }
+          },
+          "authorized": true
+        },
+        {
+          "name": "different-key",
+          "roles": {
+            "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+              "role": "admin"
+            }
+          },
+          "authorized": false
+        },
+        {
+          "name": "unknown-role",
+          "roles": {
+            "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw": {
+              "role": "visitor"
+            }
+          },
+          "authorized": false
+        },
+        {
+          "name": "resolved-name",
+          "roles": {
+            "bob.bso": {
+              "role": "moderator"
+            }
+          },
+          "freshNameLookup": {
+            "bob.bso": "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw"
+          },
+          "authorized": true
+        },
+        {
+          "name": "unresolved-name",
+          "roles": {
+            "bob.bso": {
+              "role": "moderator"
+            }
+          },
+          "freshNameLookup": {
+            "bob.bso": null
+          },
+          "authorized": false
+        },
+        {
+          "name": "different-key-for-name",
+          "roles": {
+            "bob.bso": {
+              "role": "moderator"
+            }
+          },
+          "freshNameLookup": {
+            "bob.bso": "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+          },
+          "authorized": false
+        },
+        {
+          "name": "different-name",
+          "roles": {
+            "alias.bso": {
+              "role": "moderator"
+            }
+          },
+          "freshNameLookup": {
+            "alias.bso": "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw"
+          },
+          "authorized": false
+        }
+      ]
+    },
+    {
+      "name": "altered-removal",
+      "object": {
+        "author": {
+          "name": "bob.bso"
+        },
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225803,
+        "commentModeration": {
+          "removed": false
+        },
+        "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "signature": {
+          "signature": "FyMxkeFJeQoMCYnSOvKI6JNnBrGzce+ytfYs1E5KtaKuU/0vzr1R+FPLAY/jcTuGInJbbmTFm3b0lhaCoGwDDg",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "author",
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "commentModeration",
+            "commentCid"
+          ]
+        }
+      },
+      "signedCborHex": "a666617574686f72a1646e616d6567626f622e62736f6974696d657374616d701a6955b9cb6a636f6d6d656e74436964782e516d5177696e34583156416d454c45354b73444842667a335a68614c694e384e63483636336e76424a4e4d71556d6f70726f746f636f6c56657273696f6e65312e302e3071636f6d6d656e744d6f6465726174696f6ea16772656d6f766564f472636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": false,
+      "allFieldsSigned": true
+    }
+  ]
+}

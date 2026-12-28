@@ -1,7 +1,8 @@
 // @ts-check
 // Check the BSIP test vectors in this directory with Node built-ins only, independently of pkc-js:
-// test keys and addresses, the CBOR signing bytes and Ed25519 signatures (BSIP-2, BSIP-4), comment
-// CIDs (BSIP-2), the ed25519-aes-gcm encryption of a challenge request (BSIP-4), and the author wallet
+// test keys and addresses, CBOR signing bytes and Ed25519 signatures, comment CIDs (BSIP-2),
+// publication signatures, field coverage and signer permissions (BSIP-6 through BSIP-9),
+// the ed25519-aes-gcm encryption of a challenge request (BSIP-4), and the author wallet
 // proofs (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt), and the Bitsocial
 // account derivation, encrypted key and key proof (BSIP-26). The `pkcJs` fields record what pkc-js
 // returned when the vectors were generated and are not re-checked here.
@@ -226,6 +227,74 @@ for (const v of cids.vectors) {
   check(`${label}: blockSuffixHex`, hex(suffix) === v.blockSuffixHex);
   check(`${label}: blockSha256Hex`, hex(sha) === v.blockSha256Hex);
   check(`${label}: cidV0`, base58btc(Buffer.concat([fromHex('1220'), sha])) === v.cidV0);
+}
+
+// --- BSIP-6 through BSIP-9 publications ---
+
+// A valid signature alone does not establish field coverage, authorship of the
+// targeted comment, or permission to apply the requested moderation or edit.
+const allFieldsSigned = (publication) =>
+  Object.keys(publication).every((key) => key === 'signature' || publication.signature.signedPropertyNames.includes(key));
+const post = cids.vectors.find((v) => v.name === 'post-comment-ipfs');
+
+for (const name of ['vote', 'vote-with-unsigned-extra-field', 'vote-signed-field-altered']) {
+  const vote = signatures.vectors.find((v) => v.name === name);
+  // The BSIP-2 loop above checks the signature and its exact bytes.
+  const covered = allFieldsSigned(vote.object);
+  check(`BSIP-6 ${name}: target`, vote.object.commentCid === post.cidV0);
+  check(`BSIP-6 ${name}: coverage`, covered === (name !== 'vote-with-unsigned-extra-field'));
+  check(`BSIP-6 ${name}: signed vote`, (vote.pkcJs.signatureOnly.valid && covered) === vote.pkcJs.verifyVote.valid);
+}
+
+// Evaluate only the role requirements for these examples. The role table is
+// the pre-edit state. A name match must use the name in this publication and
+// a fresh resolution to its signer, never a runtime address or a cached key.
+const roleAllows = (publication, signer, { roles, freshNameLookup }) => {
+  const edit = publication.communityEdit;
+  const ownerOnly = edit && ['roles', 'name', 'address'].some((key) => Object.hasOwn(edit, key));
+  return Object.entries(roles).some(([key, { role }]) => {
+    const matches = key === signer || (key === publication.author?.name && freshNameLookup?.[key] === signer);
+    return matches && (role === 'owner' || (role === 'admin' && !ownerOnly) || (role === 'moderator' && !edit));
+  });
+};
+
+for (const [bsip, cases] of [
+  [7, ['edit', 'delete', 'different-author', 'altered-content', 'unsigned-delete']],
+  [8, ['remove', 'altered-removal']],
+  [9, ['title', 'roles', 'altered-title']],
+]) {
+  const { vectors } = load(`./bsip-${bsip}/publication-vectors.json`);
+  for (const name of cases) check(`BSIP-${bsip}: includes ${name}`, vectors.some((v) => v.name === name));
+  for (const v of vectors) {
+    const label = `BSIP-${bsip} ${v.name}`;
+    const { object } = v;
+    const { signature } = object;
+    const bytes = signedBytes(object, signature.signedPropertyNames);
+    const pub = Buffer.from(signature.publicKey, 'base64');
+    const valid = ed25519Verify(bytes, Buffer.from(signature.signature, 'base64'), pub);
+    check(`${label}: community`, object.communityPublicKey === post.record.communityPublicKey);
+    check(`${label}: signedCborHex`, hex(bytes) === v.signedCborHex);
+    check(`${label}: signature`, signature.type === 'ed25519' && valid === v.signatureValid);
+    check(`${label}: field coverage`, allFieldsSigned(object) === v.allFieldsSigned);
+    if (bsip !== 9) check(`${label}: target`, object.commentCid === post.cidV0);
+    if (bsip === 7) {
+      // The target is signed directly by its author, without an alias.
+      const author = Buffer.from(post.record.signature.publicKey, 'base64');
+      check(`${label}: comment author`, pub.equals(author) === v.matchesCommentAuthor);
+    } else if (valid && v.allFieldsSigned) {
+      const signer = base58btc(peerIdBytes(pub));
+      if (bsip === 8) {
+        const name = object.author.name;
+        check(`${label}: unresolved role name`, v.contexts.some((c) =>
+          c.roles[name]?.role === 'moderator' && c.freshNameLookup?.[name] === null && c.authorized === false
+        ));
+      }
+      check(`${label}: allowed and denied roles`, v.contexts.some((c) => c.authorized) && v.contexts.some((c) => !c.authorized));
+      for (const context of v.contexts) {
+        check(`${label}: ${context.name}`, roleAllows(object, signer, context) === context.authorized);
+      }
+    }
+  }
 }
 
 // --- BSIP-4 encryption ---

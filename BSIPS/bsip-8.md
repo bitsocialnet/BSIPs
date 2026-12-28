@@ -268,6 +268,12 @@ A community MUST resolve the state it publishes as follows:
   author (`U.edit.deleted`), or both.
 - **Purge is terminal.** Nothing can target a purged comment.
 
+## Test Vectors
+
+The [moderation vectors](../assets/bsip-8/publication-vectors.json) check the same signed removal
+against different role tables and name lookup results. An unresolved name grants no authority.
+A separate case changes the removal flag after signing.
+
 ## Rationale
 
 - **Role holders sign, the community asserts.** A moderation is authenticated once, by the node

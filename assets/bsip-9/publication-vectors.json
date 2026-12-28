@@ -1,0 +1,125 @@
+{
+  "description": "Check the signature, top-level coverage and role required for a title or role change. Each context supplies the roles before applying the edit.",
+  "generatedWith": "@pkcprotocol/pkc-js 0.0.198, public create methods with the BSIP-2 test keys. Invalid mutations are made after signing. No publication is sent.",
+  "vectors": [
+    {
+      "name": "title",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225804,
+        "communityEdit": {
+          "title": "New title"
+        },
+        "signature": {
+          "signature": "Hk/g0iQLquj6FZaaUwt3s46283VLOO9ZnmVJozYjZ0cD3zumi1wI0y/WluJAnGigqJ1x2YUBdrgXs0l4zjeeAQ",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "communityEdit"
+          ]
+        }
+      },
+      "signedCborHex": "a46974696d657374616d701a6955b9cc6d636f6d6d756e69747945646974a1657469746c65694e6577207469746c656f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "contexts": [
+        {
+          "name": "admin",
+          "roles": {
+            "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+              "role": "admin"
+            }
+          },
+          "authorized": true
+        },
+        {
+          "name": "moderator",
+          "roles": {
+            "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+              "role": "moderator"
+            }
+          },
+          "authorized": false
+        }
+      ]
+    },
+    {
+      "name": "roles",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225805,
+        "communityEdit": {
+          "roles": {
+            "12D3KooWPT98FXMfDQYavZm66EeVjTqP9Nnehn1gyaydqV8L8BQw": {
+              "role": "moderator"
+            }
+          }
+        },
+        "signature": {
+          "signature": "GPcz/bofIyOyYdFAbXoFDEnxfZyccM2EcaCcGNDd2Fqdbs0HwYCuxgQBWjnRXTEj6tFknNsL+xYxE9lcC62TBw",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "communityEdit"
+          ]
+        }
+      },
+      "signedCborHex": "a46974696d657374616d701a6955b9cd6d636f6d6d756e69747945646974a165726f6c6573a17834313244334b6f6f575054393846584d6644515961765a6d36364565566a547150394e6e65686e3167796179647156384c38425177a164726f6c65696d6f64657261746f726f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "contexts": [
+        {
+          "name": "owner",
+          "roles": {
+            "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+              "role": "owner"
+            }
+          },
+          "authorized": true
+        },
+        {
+          "name": "admin",
+          "roles": {
+            "12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5": {
+              "role": "admin"
+            }
+          },
+          "authorized": false
+        }
+      ]
+    },
+    {
+      "name": "altered-title",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225804,
+        "communityEdit": {
+          "title": "Different title"
+        },
+        "signature": {
+          "signature": "Hk/g0iQLquj6FZaaUwt3s46283VLOO9ZnmVJozYjZ0cD3zumi1wI0y/WluJAnGigqJ1x2YUBdrgXs0l4zjeeAQ",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "communityEdit"
+          ]
+        }
+      },
+      "signedCborHex": "a46974696d657374616d701a6955b9cc6d636f6d6d756e69747945646974a1657469746c656f446966666572656e74207469746c656f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": false,
+      "allFieldsSigned": true
+    }
+  ]
+}
