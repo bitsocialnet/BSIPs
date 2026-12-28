@@ -1,0 +1,180 @@
+{
+  "description": "Verify these community lists before projecting fields. The first case uses the public createCommunityList and publish methods in @pkcprotocol/pkc-js 0.0.198 against an offline Kubo daemon. Signed variations use the BSIP-2 Alice test key and cborg. CIDv0 values use compact JSON in the member order shown with literal UTF-8 characters.",
+  "vectors": [
+    {
+      "name": "list",
+      "object": {
+        "title": "Rare teas ☕",
+        "communities": [
+          {
+            "publicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "name": "example.bso"
+          }
+        ],
+        "timestamp": 1767225900,
+        "protocolVersion": "1.0.0",
+        "signature": {
+          "signature": "py9MRHJlzAlLijNJhJwMCncfDUBGmzjFQqgsCQx6PGiTMksdBr7M10FKEtxnAoOnPO/tlMMDrhEEUILEZzqHDg",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "communities",
+            "timestamp",
+            "protocolVersion"
+          ]
+        }
+      },
+      "signedCborHex": "a4657469746c656d52617265207465617320e298956974696d657374616d701a6955ba2c6b636f6d6d756e697469657381a2646e616d656b6578616d706c652e62736f697075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e415375716f70726f746f636f6c56657273696f6e65312e302e30",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "uniqueKeys": true,
+      "cidV0": "Qmd3vxEi6fFEdx5YviaB7N9iBqNTHdKio987VcuPY87VSj"
+    },
+    {
+      "name": "signed-extensions",
+      "object": {
+        "title": "Rare teas ☕",
+        "communities": [
+          {
+            "publicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "name": "example.bso",
+            "futureRank": 1
+          }
+        ],
+        "timestamp": 1767225900,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "displayName": "Alice",
+          "futureBadge": "leaf"
+        },
+        "futureCategory": "tea",
+        "signature": {
+          "signature": "MxqT+4CiU8nrJdyhTRejwyZp9Mt6SRg26X80AeM2tEuMN50Vmzv8dfcCqZHNHN8Yh7De9EpQFxKBIyV9dMXxCw",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "communities",
+            "timestamp",
+            "protocolVersion",
+            "author",
+            "futureCategory"
+          ]
+        }
+      },
+      "signedCborHex": "a6657469746c656d52617265207465617320e2989566617574686f72a26b646973706c61794e616d6565416c6963656b6675747572654261646765646c6561666974696d657374616d701a6955ba2c6b636f6d6d756e697469657381a3646e616d656b6578616d706c652e62736f697075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e415375716a66757475726552616e6b016e66757475726543617465676f7279637465616f70726f746f636f6c56657273696f6e65312e302e30",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "uniqueKeys": true,
+      "cidV0": "QmZiuRKgAxFuQ5H2vebroGACUA5vxn2Wp4FZXrHn1H2PxS"
+    },
+    {
+      "name": "unsigned-extension",
+      "object": {
+        "title": "Rare teas ☕",
+        "communities": [
+          {
+            "publicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "name": "example.bso"
+          }
+        ],
+        "timestamp": 1767225900,
+        "protocolVersion": "1.0.0",
+        "signature": {
+          "signature": "py9MRHJlzAlLijNJhJwMCncfDUBGmzjFQqgsCQx6PGiTMksdBr7M10FKEtxnAoOnPO/tlMMDrhEEUILEZzqHDg",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "communities",
+            "timestamp",
+            "protocolVersion"
+          ]
+        },
+        "futureCategory": "tea"
+      },
+      "signedCborHex": "a4657469746c656d52617265207465617320e298956974696d657374616d701a6955ba2c6b636f6d6d756e697469657381a2646e616d656b6578616d706c652e62736f697075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e415375716f70726f746f636f6c56657273696f6e65312e302e30",
+      "signatureValid": true,
+      "allFieldsSigned": false,
+      "uniqueKeys": true,
+      "cidV0": "QmXrxaxQH5pYfcTNukx1KstHVpJ773vY8g2FRPhhaUUzgo"
+    },
+    {
+      "name": "altered-entry",
+      "object": {
+        "title": "Rare teas ☕",
+        "communities": [
+          {
+            "publicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "name": "example.bso",
+            "futureRank": 2
+          }
+        ],
+        "timestamp": 1767225900,
+        "protocolVersion": "1.0.0",
+        "author": {
+          "displayName": "Alice",
+          "futureBadge": "leaf"
+        },
+        "futureCategory": "tea",
+        "signature": {
+          "signature": "MxqT+4CiU8nrJdyhTRejwyZp9Mt6SRg26X80AeM2tEuMN50Vmzv8dfcCqZHNHN8Yh7De9EpQFxKBIyV9dMXxCw",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "communities",
+            "timestamp",
+            "protocolVersion",
+            "author",
+            "futureCategory"
+          ]
+        }
+      },
+      "signedCborHex": "a6657469746c656d52617265207465617320e2989566617574686f72a26b646973706c61794e616d6565416c6963656b6675747572654261646765646c6561666974696d657374616d701a6955ba2c6b636f6d6d756e697469657381a3646e616d656b6578616d706c652e62736f697075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e415375716a66757475726552616e6b026e66757475726543617465676f7279637465616f70726f746f636f6c56657273696f6e65312e302e30",
+      "signatureValid": false,
+      "allFieldsSigned": true,
+      "uniqueKeys": true,
+      "cidV0": "QmSPfWikdXsZuNnzd4rY8WdBe3XdKM9ePTFjYvb1myot3p"
+    },
+    {
+      "name": "duplicate-key",
+      "object": {
+        "title": "Rare teas ☕",
+        "communities": [
+          {
+            "publicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "name": "example.bso"
+          },
+          {
+            "publicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+            "name": "example.bso"
+          }
+        ],
+        "timestamp": 1767225900,
+        "protocolVersion": "1.0.0",
+        "signature": {
+          "signature": "1JHRWkXl/fSa7YB5Nid77r6vhr5mr4dGPiBFe9FalgwtdZcisxU1MocPhjbZQUNqdzNxH1rvB5HPohAW0Tx8Aw",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "title",
+            "communities",
+            "timestamp",
+            "protocolVersion"
+          ]
+        }
+      },
+      "signedCborHex": "a4657469746c656d52617265207465617320e298956974696d657374616d701a6955ba2c6b636f6d6d756e697469657382a2646e616d656b6578616d706c652e62736f697075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571a2646e616d656b6578616d706c652e62736f697075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e415375716f70726f746f636f6c56657273696f6e65312e302e30",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "uniqueKeys": false,
+      "cidV0": "Qme2nbJfn2foumWebntaowqv4gwRuezG61SKZedQW9tuwQ"
+    }
+  ],
+  "sizeLimit": {
+    "base": "list",
+    "spacesBeforeFinalBrace": 2096706
+  }
+}

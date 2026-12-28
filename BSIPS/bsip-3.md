@@ -373,6 +373,31 @@ A page verifies when every entry does. An entry verifies when:
   post;
 - its comment update verifies against it ([BSIP-5](./bsip-5.md#verification)).
 
+## Test Vectors
+
+In [BSIP-2's signature vectors](../assets/bsip-2/signature-vectors.json), `community-record`
+verifies. In `community-record-with-unsigned-posts` the same signature still verifies over its
+listed fields, but the record fails because it carries unsigned `posts`.
+
+For the [page limits](#pages), take `post-comment-ipfs` and `comment-update` from
+[BSIP-2's CID vectors](../assets/bsip-2/cid-vectors.json). Insert their `record` objects as
+`P` and `U` in `{"comments":[{"comment":P,"commentUpdate":U}]}`. Serialize as compact UTF-8
+JSON with literal non-ASCII characters. The result is 1,706 bytes. Insert the indicated number
+of ASCII spaces immediately before the final `}` to reach the limit. Appending one more space
+to that JSON text exceeds the limit by one byte while leaving the parsed value unchanged.
+
+| `nextCid` hops from the first fetched page | Spaces to insert | Bytes at the limit |
+| ---: | ---: | ---: |
+| 0 | 1,046,870 | 1,048,576 |
+| 1 | 2,095,446 | 2,097,152 |
+| 2 | 4,192,598 | 4,194,304 |
+| 3 | 8,386,902 | 8,388,608 |
+| 4 | 16,775,510 | 16,777,216 |
+| 5 or more | 33,552,726 | 33,554,432 |
+
+These examples exercise the size check alone. A reader still checks the CID of the exact bytes
+it receives.
+
 ## Rationale
 
 - **IPNS name as identity** lets a community keep a stable address while its content changes, without

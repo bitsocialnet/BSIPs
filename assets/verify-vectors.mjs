@@ -2,7 +2,7 @@
 // Check the BSIP test vectors in this directory with Node built-ins only, independently of pkc-js:
 // test keys and addresses, CBOR signing bytes and Ed25519 signatures, comment CIDs (BSIP-2),
 // publication signatures, field coverage and signer permissions (BSIP-6 through BSIP-9),
-// the ed25519-aes-gcm encryption of a challenge request (BSIP-4), and the author wallet
+// page sizes (BSIP-3), community lists (BSIP-15), challenge request encryption (BSIP-4), author wallet
 // proofs (BSIP-22: Keccak-256 and secp256k1 recovery implemented here in BigInt), and the Bitsocial
 // account derivation, encrypted key and key proof (BSIP-26). The `pkcJs` fields record what pkc-js
 // returned when the vectors were generated and are not re-checked here.
@@ -210,23 +210,30 @@ const varint = (n) => {
   return Buffer.from(out);
 };
 
-const cids = load('./bsip-2/cid-vectors.json');
-for (const v of cids.vectors) {
-  const label = `cid ${v.name}`;
-  const json = stableStringify(v.record);
-  const bytes = Buffer.from(json, 'utf8');
+const singleChunk = (bytes) => {
   const n = bytes.length;
   // Single-chunk UnixFS file in dag-pb (BSIP-2, Addressing and fetching).
   const inner = Buffer.concat([fromHex('080212'), varint(n), bytes, fromHex('18'), varint(n)]);
   const prefix = Buffer.concat([fromHex('0a'), varint(inner.length), fromHex('080212'), varint(n)]);
   const suffix = Buffer.concat([fromHex('18'), varint(n)]);
   const sha = crypto.createHash('sha256').update(Buffer.concat([prefix, bytes, suffix])).digest();
+  const cidV0 = base58btc(Buffer.concat([fromHex('1220'), sha]));
+  return { prefix, suffix, sha, cidV0 };
+};
+
+const cids = load('./bsip-2/cid-vectors.json');
+for (const v of cids.vectors) {
+  const label = `cid ${v.name}`;
+  const json = stableStringify(v.record);
+  const bytes = Buffer.from(json, 'utf8');
+  const n = bytes.length;
+  const { prefix, suffix, sha, cidV0 } = singleChunk(bytes);
   check(`${label}: deterministicJson`, json === v.deterministicJson);
   check(`${label}: utf8ByteLength`, n === v.utf8ByteLength && n <= 262144);
   check(`${label}: blockPrefixHex`, hex(prefix) === v.blockPrefixHex);
   check(`${label}: blockSuffixHex`, hex(suffix) === v.blockSuffixHex);
   check(`${label}: blockSha256Hex`, hex(sha) === v.blockSha256Hex);
-  check(`${label}: cidV0`, base58btc(Buffer.concat([fromHex('1220'), sha])) === v.cidV0);
+  check(`${label}: cidV0`, cidV0 === v.cidV0);
 }
 
 // --- BSIP-6 through BSIP-9 publications ---
@@ -296,6 +303,57 @@ for (const [bsip, cases] of [
     }
   }
 }
+
+// --- BSIP-3 community signatures and page byte limits ---
+
+for (const name of ['community-record', 'community-record-with-unsigned-posts']) {
+  const v = signatures.vectors.find((entry) => entry.name === name);
+  // Both signatures verify over exactly the listed fields. Adding unsigned
+  // posts still invalidates the community record.
+  check(`BSIP-3 ${name}: coverage`, allFieldsSigned(v.object) === (name === 'community-record'));
+  check(`BSIP-3 ${name}: signed community`, (v.pkcJs.signatureOnly.valid && allFieldsSigned(v.object)) === v.pkcJs.verifyCommunity.valid);
+}
+
+// Add insignificant ASCII spaces before the final brace to exercise byte
+// limits without changing any signed value. The input includes non-ASCII text.
+const checkSizeBoundary = (label, record, padding, limit) => {
+  const json = JSON.stringify(record);
+  const padded = json.slice(0, -1) + ' '.repeat(padding) + '}';
+  check(`${label}: exactly at the limit`, Buffer.byteLength(padded, 'utf8') === limit);
+  check(`${label}: one byte over`, Buffer.byteLength(padded + ' ', 'utf8') === limit + 1);
+};
+const update = cids.vectors.find((v) => v.name === 'comment-update');
+const page = { comments: [{ comment: post.record, commentUpdate: update.record }] };
+check('BSIP-3 page: update targets post', update.record.cid === post.cidV0);
+check('BSIP-3 page: UTF-8 bytes', Buffer.byteLength(JSON.stringify(page)) === 1706);
+const pagePadding = [1046870, 2095446, 4192598, 8386902, 16775510, 33552726, 33552726];
+for (const [hops, padding] of pagePadding.entries()) {
+  const limit = Math.min(2 ** hops, 32) * 1024 * 1024;
+  checkSizeBoundary(`BSIP-3 page after ${hops} nextCid hops`, page, padding, limit);
+}
+
+// --- BSIP-15 community lists ---
+
+const lists = load('./bsip-15/list-vectors.json');
+for (const name of ['list', 'signed-extensions', 'unsigned-extension', 'altered-entry', 'duplicate-key']) {
+  check(`BSIP-15: includes ${name}`, lists.vectors.some((v) => v.name === name));
+}
+for (const v of lists.vectors) {
+  const label = `BSIP-15 ${v.name}`;
+  const { signature, communities } = v.object;
+  const bytes = signedBytes(v.object, signature.signedPropertyNames);
+  const valid = ed25519Verify(bytes, Buffer.from(signature.signature, 'base64'), Buffer.from(signature.publicKey, 'base64'));
+  check(`${label}: signedCborHex`, hex(bytes) === v.signedCborHex);
+  check(`${label}: signature`, signature.type === 'ed25519' && valid === v.signatureValid);
+  check(`${label}: field coverage`, allFieldsSigned(v.object) === v.allFieldsSigned);
+  const distinct = new Set(communities.map((entry) => entry.publicKey)).size;
+  check(`${label}: distinct keys`, (distinct === communities.length) === v.uniqueKeys);
+  // List addressing preserves the original member order, unlike BSIP-2.
+  const file = Buffer.from(JSON.stringify(v.object), 'utf8');
+  check(`${label}: cidV0`, file.length <= 262144 && singleChunk(file).cidV0 === v.cidV0);
+}
+const baseList = lists.vectors.find((v) => v.name === lists.sizeLimit.base);
+checkSizeBoundary('BSIP-15 list', baseList.object, lists.sizeLimit.spacesBeforeFinalBrace, 2 * 1024 * 1024);
 
 // --- BSIP-4 encryption ---
 
