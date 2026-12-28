@@ -1,0 +1,137 @@
+{
+  "description": "Check the signature, top-level coverage and signer against post-comment-ipfs in ../bsip-2/cid-vectors.json. Each case starts with the original post.",
+  "generatedWith": "@pkcprotocol/pkc-js 0.0.198, public create methods with the BSIP-2 test keys. Invalid mutations are made after signing. No publication is sent.",
+  "vectors": [
+    {
+      "name": "edit",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225800,
+        "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "content": "Revised text.",
+        "signature": {
+          "signature": "P4OlznIZ9gXJZfDwC9XAscj36SjX9mlfajPL3buzlMs2IXAlEf+A29vYqoV77Q/6z1znAjXsoAVQvp/AS6tNCg",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "commentCid",
+            "content"
+          ]
+        }
+      },
+      "signedCborHex": "a567636f6e74656e746d5265766973656420746578742e6974696d657374616d701a6955b9c86a636f6d6d656e74436964782e516d5177696e34583156416d454c45354b73444842667a335a68614c694e384e63483636336e76424a4e4d71556d6f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "matchesCommentAuthor": true
+    },
+    {
+      "name": "delete",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225801,
+        "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "deleted": true,
+        "signature": {
+          "signature": "ZAxtQeSyCNQ3ybG5qNAyWxiVmcAMcNpjceHDxZMthpOfBY8uzR0Kq/JQ0F/b7xsWNcFF0VfurYryyZUuLvTKDw",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "commentCid",
+            "deleted"
+          ]
+        }
+      },
+      "signedCborHex": "a56764656c65746564f56974696d657374616d701a6955b9c96a636f6d6d656e74436964782e516d5177696e34583156416d454c45354b73444842667a335a68614c694e384e63483636336e76424a4e4d71556d6f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "matchesCommentAuthor": true
+    },
+    {
+      "name": "different-author",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225802,
+        "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "content": "Revised text.",
+        "signature": {
+          "signature": "W9jzFcU3SFC1xUO9h0IoO2s+y9tSfyvjrqLDYPJhiYrcuDhDu/DP4T6pqYRgzhIZjUVeWEyPDOUY/eiAt0/wAg",
+          "publicKey": "ypOsFwUYcHHWe4PH/w7+gQjo7EUwV113JoeTM9vavnw",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "commentCid",
+            "content"
+          ]
+        }
+      },
+      "signedCborHex": "a567636f6e74656e746d5265766973656420746578742e6974696d657374616d701a6955b9ca6a636f6d6d656e74436964782e516d5177696e34583156416d454c45354b73444842667a335a68614c694e384e63483636336e76424a4e4d71556d6f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": true,
+      "allFieldsSigned": true,
+      "matchesCommentAuthor": false
+    },
+    {
+      "name": "altered-content",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225800,
+        "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "content": "Different text.",
+        "signature": {
+          "signature": "P4OlznIZ9gXJZfDwC9XAscj36SjX9mlfajPL3buzlMs2IXAlEf+A29vYqoV77Q/6z1znAjXsoAVQvp/AS6tNCg",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "commentCid",
+            "content"
+          ]
+        }
+      },
+      "signedCborHex": "a567636f6e74656e746f446966666572656e7420746578742e6974696d657374616d701a6955b9c86a636f6d6d656e74436964782e516d5177696e34583156416d454c45354b73444842667a335a68614c694e384e63483636336e76424a4e4d71556d6f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": false,
+      "allFieldsSigned": true,
+      "matchesCommentAuthor": true
+    },
+    {
+      "name": "unsigned-delete",
+      "object": {
+        "communityPublicKey": "12D3KooWJWoaqZhDaoEFshF7Rh1bpY9ohihFhzcW6d69Lr2NASuq",
+        "protocolVersion": "1.0.0",
+        "timestamp": 1767225800,
+        "commentCid": "QmQwin4X1VAmELE5KsDHBfz3ZhaLiN8NcH663nvBJNMqUm",
+        "content": "Revised text.",
+        "signature": {
+          "signature": "P4OlznIZ9gXJZfDwC9XAscj36SjX9mlfajPL3buzlMs2IXAlEf+A29vYqoV77Q/6z1znAjXsoAVQvp/AS6tNCg",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+          "type": "ed25519",
+          "signedPropertyNames": [
+            "communityPublicKey",
+            "protocolVersion",
+            "timestamp",
+            "commentCid",
+            "content"
+          ]
+        },
+        "deleted": true
+      },
+      "signedCborHex": "a567636f6e74656e746d5265766973656420746578742e6974696d657374616d701a6955b9c86a636f6d6d656e74436964782e516d5177696e34583156416d454c45354b73444842667a335a68614c694e384e63483636336e76424a4e4d71556d6f70726f746f636f6c56657273696f6e65312e302e3072636f6d6d756e6974795075626c69634b65797834313244334b6f6f574a576f61715a6844616f454673684637526831627059396f68696846687a6357366436394c72324e41537571",
+      "signatureValid": true,
+      "allFieldsSigned": false,
+      "matchesCommentAuthor": true
+    }
+  ]
+}

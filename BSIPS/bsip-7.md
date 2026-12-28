@@ -258,6 +258,12 @@ content, title, or link of a deleted comment.
   [BSIP-4](./bsip-4.md#publication-acceptance) applies to the whole edit. Communities limit edit
   volume through their anti-spam challenges ([BSIP-3](./bsip-3.md#anti-spam-configuration)).
 
+## Test Vectors
+
+The [edit and delete vectors](../assets/bsip-7/publication-vectors.json) target
+`post-comment-ipfs` in [BSIP-2's CID vectors](../assets/bsip-2/cid-vectors.json). They distinguish
+a changed signed field, an unsigned deletion flag, and a correctly signed edit by a different key.
+
 ## Rationale
 
 - **An author-signed edit inside a community-signed update** lets the community attach the edit

@@ -92,6 +92,12 @@ effective `1` and `-1` votes. An author's `postScore` and `replyScore` in the co
 ([BSIP-5](./bsip-5.md#author-community-standing)) are the sums of upvotes minus downvotes on their
 posts and replies.
 
+## Test Vectors
+
+[BSIP-2's signature vectors](../assets/bsip-2/signature-vectors.json) include a signed `vote`,
+a `vote-with-unsigned-extra-field`, and a `vote-signed-field-altered`. Only the first passes both
+the signature and field coverage checks.
+
 ## Rationale
 
 - **A single `vote` field with values `1`/`0`/`-1`** keeps voting minimal and makes cancellation
