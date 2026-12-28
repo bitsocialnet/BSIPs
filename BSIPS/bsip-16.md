@@ -231,17 +231,22 @@ entry of the current community record when that update is newer than the one it 
 implementation checks the preloaded pages first and fetches by path only otherwise, each time it
 adopts a new community record.
 
-1. The reader tries the eligible buckets from smallest to largest. A failure to fetch (timeout, no
-   provider, every gateway failing to answer) moves it to the next bucket. An invalid update (bad
-   JSON, schema, size, or signature) stops the lookup and is reported; the reader does not try
-   further buckets for that community record.
+1. The reader tries the eligible buckets from smallest to largest. It moves to the next
+   bucket if the post is absent from the folder or the folder cannot be fetched. It MUST
+   distinguish these outcomes. An invalid update (bad JSON, schema, size, or signature) stops
+   the lookup. The reader reports the error and tries no further buckets for that record.
 2. Over gateways it requests `GET <gateway>/ipfs/<postUpdates[b]>/<postCid>/update` from several
    gateways at once, and a response counts only once it has passed the verification of rule 2 in
    [Verifying what was fetched](#verifying-what-was-fetched).
 3. Over a trusted IPFS node or its own libp2p node, a reader MAY first resolve the path to the CID of
    the file and skip a file it has already checked. It MUST NOT skip one on a gateway's word.
-4. If every bucket fails to fetch, the lookup fails as retriable and runs again with the next
-   community record.
+4. A path lookup that reports the post is missing from a folder establishes absence for that
+   bucket. Over gateways, the equivalent is an HTTP 404 from every configured gateway for that
+   path. A timeout, an unreachable provider, or a mix of 404s and failures leaves the result
+   uncertain.
+5. If no bucket yields an update and every eligible bucket reports absence, the lookup returns
+   **no update**. If at least one bucket could not be fetched, the lookup returns a **retriable
+   failure**. The reader chooses when to retry.
 
 A reply's comment update is read from verified reply pages
 ([BSIP-5](./bsip-5.md#fetching-comment-updates)), which are immutable records.
