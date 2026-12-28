@@ -562,14 +562,20 @@ State events carry `{ "state": <string> }`. The values are:
 | State | Values |
 | --- | --- |
 | Community updating state | `stopped`, `resolving-name`, `fetching-ipns`, `fetching-ipfs`, `succeeded`, `failed`, `waiting-retry` |
-| Community started state | `stopped`, `publishing-ipns`, `succeeded`, `failed` |
+| Community started state | `stopped`, `publishing-ipns`, `succeeded`, `failed`, `waiting-retry` |
 | Comment state | `stopped`, `updating`, `publishing` |
 | Comment updating state | `stopped`, `resolving-author-name`, `fetching-ipfs`, `fetching-update-ipfs`, `resolving-community-name`, `fetching-community-ipns`, `fetching-community-ipfs`, `succeeded`, `failed`, `waiting-retry` |
 | Publishing state | `stopped`, `resolving-community-name`, `fetching-community-ipns`, `fetching-community-ipfs`, `publishing-challenge-request`, `waiting-challenge`, `waiting-challenge-answers`, `publishing-challenge-answer`, `waiting-challenge-verification`, `succeeded`, `failed` |
 | Publication state | `stopped`, `publishing` |
 
-`succeeded` and `failed` in an updating state describe the last attempt; the subscription keeps
-updating. `waiting-retry` means the node loaded a record it did not use and will try again.
+In an updating state, `succeeded` and `failed` describe the last attempt. The subscription
+keeps updating. The value `waiting-retry` means the node will try again.
+
+In the community started state, `waiting-retry` means that the last publishing cycle failed
+and the next cycle will retry automatically. The community remains running. For a Kubo RPC
+connection failure or timeout, the accompanying `error` event carries
+`ERR_KUBO_RPC_CONNECTION_FAILED` with `details.retriableError: true`. Clients following the
+community SHOULD keep their subscriptions open.
 
 ### Errors
 
