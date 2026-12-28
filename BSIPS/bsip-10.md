@@ -252,16 +252,22 @@ proceeds in configured order:
    resolver that rejects the spelling is enough, so the result does not depend on which resolver
    would have answered first.
 3. Ask each remaining resolver in turn. The first one that returns a `publicKey` decides the result.
-   A resolver that returns `none` does not stop the search; a resolver that errors is recorded and
-   the next one is asked.
+   An **invalid record** also ends the search. If the resolver returns `none` or the lookup
+   fails without obtaining a record, record that outcome and try the next resolver.
 4. If a key was returned, the outcome is **found(key)**. If the key is not a valid key address
    ([Key addresses](#key-addresses)), the outcome is **invalid record** instead.
 5. Otherwise, if at least one resolver returned `none`, the outcome is **no record**.
 6. Otherwise every resolver errored, and the outcome is **failed**. A timeout or abort is also
    **failed**.
 
-An implementation whose resolver interface cannot express **invalid record** MAY report a malformed
-record as **failed**.
+A resolver that obtains a record with a malformed key MUST report **invalid record**. This
+ends the search, even if the resolver signals the condition with an error. A provider timeout or
+an unreadable transport response gives no such evidence about the record and falls under step 3.
+
+**Implementation note.** Some resolver interfaces expose a malformed record and a failed lookup
+as the same error. A caller using such an interface can continue to another resolver or end with
+**failed**, yielding a different verdict. Implementers need a distinct result or error code for
+an invalid record to preserve the ordering above.
 
 #### Resolving `.bso` names
 
@@ -274,8 +280,8 @@ A `.bso` name is resolved by reading its **`bitsocial`** text record from the re
    `key=value` with a non-empty key; the key `publicKey` is reserved and MUST NOT appear there. Other
    keys are metadata that this BSIP does not interpret, and readers MUST ignore keys they do not
    understand.
-3. A value that does not parse MUST NOT verify any name. A resolver SHOULD report it so that the
-   outcome is **invalid record**.
+3. A non-empty value that does not parse MUST yield **invalid record** and end the search.
+   The reader MUST NOT verify the name using a later resolver.
 
 The same record serves authors and communities. Example text record for `news.bso`:
 
