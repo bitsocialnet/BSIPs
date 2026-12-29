@@ -242,7 +242,9 @@ a new query and read from its answer.
   private one, and shows an empty queue. Such a client cannot moderate pending comments on that
   community until it implements this BSIP.
 - pkc-js makes the queue private by default for communities created with a version that implements
-  this BSIP, and leaves existing communities as they are. A community operator chooses either form.
+  this BSIP. A community created with an earlier version keeps its public queue, because pkc-js
+  writes the visibility `"public"` into its settings when it upgrades. A community operator chooses
+  either form.
 - A community that moves from a public queue to a private one stops publishing `modQueue`. Pages it
   published before, and that others fetched, cannot be recalled.
 
@@ -256,8 +258,10 @@ decrypts.
 
 An edit of the node settings replaces them as a whole. pkc-js stores the visibility with every edit
 and reads settings that leave it out as `"private"`, so a queue becomes public only when an edit
-says `"public"`. A community created before the setting existed keeps its public queue. A client
-SHOULD show the operator this choice as an explicit control.
+says `"public"`. The one exception is a community created before the setting existed: its stored
+settings have no visibility, so on upgrade pkc-js writes `"public"` into them once, and the community
+keeps its public queue until its operator chooses otherwise. A client SHOULD show the operator this
+choice as an explicit control.
 
 ## Security Considerations
 
