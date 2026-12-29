@@ -136,8 +136,8 @@ sequenceDiagram
    ([BSIP-5](./bsip-5.md#reduced-comment-updates)), so the author learns the CID and initial state of
    the accepted comment. When the comment was held for moderator approval, the reduced update carries
    `pendingApproval: true`. On success for a community query it carries `encrypted`, which decrypts
-   to `{ "queryResult": <encrypted value> }`, the answer encrypted again to the key that signed the
-   query ([BSIP-27](./bsip-27.md#the-answer)).
+   to `{ "queryResult": <encrypted value> }`, the answer encrypted again to the key the query
+   carries in its `encryption` ([BSIP-27](./bsip-27.md#the-answer)).
 
 A community MUST treat a challenge whose index is not a key of the request's `challengeAnswers` as
 having no pre-emptive answer, exactly as if the request carried none: it MUST NOT read another

@@ -1,7 +1,7 @@
 ---
 bsip: 27
 title: Community Queries
-description: A signed publication that asks a community for private data, answered in the challenge verification and encrypted to the signer.
+description: A signed publication that asks a community for private data, answered in the challenge verification, encrypted to a single-use key.
 author: Rinse (@Rinse12)
 discussions-to: https://github.com/bitsocialnet/BSIPs/issues/97
 status: Draft
@@ -16,8 +16,9 @@ requires: 2, 3, 4, 8
 A **community query** lets a key read data that a community does not publish. The key signs a
 `communityQuery` publication that names one query and sends it through the challenge
 exchange ([BSIP-4](./bsip-4.md)). The community authorizes the signer for that query, stores nothing,
-and answers inside the `CHALLENGEVERIFICATION`. The answer is encrypted a second time, to the key
-that signed the query, so that a party that only runs the exchange cannot read it. This BSIP
+and answers inside the `CHALLENGEVERIFICATION`. The answer is encrypted a second time, to a key the
+client makes for that one query, so that a party that only runs the exchange can neither read it nor
+pass off an earlier answer in its place. This BSIP
 defines the publication, how a community validates and answers it, how the answer is encrypted, and
 how a community record advertises the queries it answers. It defines no query itself: each query
 name is specified by its own BSIP.
@@ -53,7 +54,7 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
    not apply.
 4. The community runs its challenges as for any publication.
 5. The community answers the query and sends a `CHALLENGEVERIFICATION` whose `encrypted` payload
-   holds the answer, encrypted to the signer of the query.
+   holds the answer, encrypted to the key the query carries in `encryption`.
 
 A community stores nothing about a query. Reading again means publishing a new one.
 
@@ -69,6 +70,12 @@ A `communityQuery` publication is a JSON object with:
 
   `query` MUST NOT carry any other field. A publication asks exactly one query; a client that needs
   the answers to two queries publishes two.
+- `encryption` — REQUIRED. The key the community encrypts its answer to, an object with the shape of
+  a community record's `encryption` ([BSIP-3](./bsip-3.md#the-community-record)):
+  - `type` — REQUIRED. A non-empty string, the encryption scheme. The only scheme this BSIP defines
+    is `"ed25519-aes-gcm"` ([BSIP-4, Encryption](./bsip-4.md#encryption)).
+  - `publicKey` — REQUIRED. A 32-byte Ed25519 public key as standard base64 without padding, the
+    **query key** (see [The query key](#the-query-key)).
 
 and the [common publication fields](./bsip-2.md#common-publication-fields): `timestamp`,
 `protocolVersion`, and `signature` (REQUIRED), `author` (OPTIONAL), and `communityPublicKey` and
@@ -77,7 +84,7 @@ and the [common publication fields](./bsip-2.md#common-publication-fields): `tim
 The publication is signed following [BSIP-2, Signatures](./bsip-2.md#signatures). Every top-level
 field other than `signature` MUST be listed in `signedPropertyNames`. pkc-js lists the present fields
 in this order: `author`, `communityPublicKey`, `communityName`, `protocolVersion`, `timestamp`,
-`query`. Verifiers MUST NOT depend on the order.
+`query`, `encryption`. Verifiers MUST NOT depend on the order.
 
 A query name and the meaning of its options and of its answer are defined by the BSIP that specifies
 that query. A query is always named: there is no way to ask for a field of the community by path.
@@ -88,6 +95,7 @@ Example community query:
 ```jsonc
 {
   "query": { "name": "modQueue" },
+  "encryption": { "type": "ed25519-aes-gcm", "publicKey": "<base64, 32 bytes>" },
   "communityPublicKey": "12D3KooWBexQF4qDvyaxDgK4r2qPNk5z8s9b1eU5z2bnR6dExamPLe",
   "communityName": "jokes.bso",
   "timestamp": 1797242400,
@@ -96,10 +104,27 @@ Example community query:
     "type": "ed25519",
     "signature": "<base64>",
     "publicKey": "<base64, 32 bytes>",
-    "signedPropertyNames": ["communityPublicKey", "communityName", "protocolVersion", "timestamp", "query"]
+    "signedPropertyNames": ["communityPublicKey", "communityName", "protocolVersion", "timestamp", "query", "encryption"]
   }
 }
 ```
+
+### The query key
+
+The query key is a key pair the client makes for one query. Its public half is `encryption.publicKey`,
+signed into the query. Its private half is what decrypts the answer.
+
+A client:
+
+- MUST generate a new Ed25519 key pair for every `communityQuery`, from a cryptographically secure
+  generator, and MUST NOT use a query key for a second query or for anything else;
+- MUST NOT use as the query key the key that signs the query, or any other long-lived key;
+- MUST keep the private half to itself. A client that publishes through a node
+  ([Through a node](#through-a-node)) MUST NOT give it to the node; and
+- SHOULD discard the private half once the query is answered or abandoned.
+
+The key that signs the query says who is asking and decrypts nothing. A community cannot tell
+whether a query key is new, and is not required to try.
 
 ### Advertising queries
 
@@ -127,6 +152,8 @@ A community MUST reject a `communityQuery` that fails the common acceptance rule
 3. **Its signer is not allowed to ask its query**, under the authorization rule of the BSIP
    that specifies that query. Where a query is restricted to roles, roles are matched as in
    [BSIP-8, Role matching](./bsip-8.md#role-matching).
+4. **It has no `encryption`, or its `encryption.type` is a scheme the community does not
+   implement.** A community never answers a query in any other way than encrypted to the query key.
 
 The `reason` of a refusal under rule 2 or 3 SHOULD identify the query. pkc-js ends the reason with `: <queryName>`, for example
 `CommunityQuery asks a query this community does not answer: modQueue`.
@@ -173,22 +200,23 @@ strings: standard base64 ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/r
 [BSIP-4, Encryption](./bsip-4.md#encryption), where:
 
 - the sender is the community key, the key that signs the `CHALLENGEVERIFICATION`; and
-- the recipient is the `signature.publicKey` of the `communityQuery`.
+- the recipient is the query key, the `encryption.publicKey` of the `communityQuery`.
 
-The recipient is therefore the key that signed the query, not the exchange key that signed the
-`CHALLENGEREQUEST`. A community MUST NOT send the answer of a query outside `queryResult`, and MUST
-NOT encrypt `queryResult` to any other key.
+The recipient is therefore neither the exchange key that signed the `CHALLENGEREQUEST` nor the key
+that signed the query. A community MUST NOT send the answer of a query outside `queryResult`, and
+MUST NOT encrypt `queryResult` to any other key.
 
-The signer decrypts `queryResult` with its private key and the public key that signed the
-`CHALLENGEVERIFICATION`. The plaintext is a JSON object, the answer to the query that was asked. Its
+The client decrypts `queryResult` with the private half of the query key and the public key that
+signed the `CHALLENGEVERIFICATION`. The plaintext is a JSON object, the answer to the query that was asked. Its
 fields are defined by the BSIP that specifies that query. For example, for `modQueue`:
 
 ```jsonc
 { "stateId": "p7Xq2mE4vT9sKc1LhR8dZw" }
 ```
 
-A client MUST treat a verification whose `queryResult` it cannot decrypt, or whose plaintext is not
-a JSON object, as a failed query. Readers MUST ignore answer fields they do not know.
+A client MUST treat a verification whose `queryResult` it cannot decrypt with the key of the query
+it published, or whose plaintext is not a JSON object, as a failed query. An answer to an earlier
+query does not decrypt, which is how a client tells that an answer belongs to its query. Readers MUST ignore answer fields they do not know.
 
 ### Through a node
 
@@ -200,8 +228,8 @@ A client that publishes through a node ([BSIP-17](./bsip-17.md#publishing)) sign
   `publishCommunityQueryNotification` and the same events as the other publish methods.
 
 The node runs the exchange with its own exchange key and decrypts the outer payload. It MUST relay
-`queryResult` to the client unchanged in the `challengeverification` event. The node does not hold
-the key that signed the query and cannot decrypt it. The client decrypts `queryResult` itself.
+`queryResult` to the client unchanged in the `challengeverification` event. The node does not
+hold the private half of the query key and cannot decrypt it. The client decrypts `queryResult` itself.
 
 ## Rationale
 
@@ -218,10 +246,21 @@ the key that signed the query and cannot decrypt it. The client decrypts `queryR
   Queries change on different occasions, so a client rarely needs two at once, and a second exchange
   is cheap for a key the community already excuses from challenges. Several queries in one request
   can be added later as a new field without changing this one.
-- **Encrypted to the signer.** The verification is already encrypted, but to the exchange key. A
+- **Encrypted a second time.** The verification is already encrypted, but to the exchange key. A
   client that publishes through a node does not hold that key: the node does, and would read every
-  answer it relays. Encrypting the answer to the key that signed the query keeps it with the party
-  the community authorized, at the cost of one more small encryption per reply.
+  answer it relays. Encrypting the answer to a key only the client holds keeps it with the party the
+  community authorized, at the cost of one more small encryption per reply.
+- **A key per query, not the key that signed it.** The signing key would also keep a node from
+  reading the answer, but it never changes. A client behind a node verifies nothing about the
+  exchange, and the node chooses the exchange key and so the `challengeRequestId`: a node could
+  answer a query with a `queryResult` it kept from an earlier one, and it would decrypt. Binding the
+  answer to the request by an identifier the node chose would not help. A key made for one query
+  does: an earlier answer was encrypted to a key that no longer exists. It also means a signing key
+  obtained later opens no recorded answer, and that a signing key only ever signs, so a signer that
+  cannot decrypt can still ask. The key is signed into the query, so the answer still goes only to
+  the party the community authorized.
+- **`encryption` is an object with a `type`.** It is the shape a community record already uses to
+  say which key to encrypt to, and it leaves room for another scheme without a new field.
 - **A named object with optional `options`.** A query has one type, whether or not it takes options.
   `name` is always present, so the object is never empty and is not stripped before signing, which a
   map from query name to an empty options object would be.
@@ -254,15 +293,23 @@ in the community node.
   is answered. Without the second check, a key whose role was removed while it was solving a
   challenge would still be answered.
 - **Who can read an answer.** The outer payload is readable by whoever holds the exchange key, which
-  for a client behind a node is the node. Only `queryResult` is private to the signer. A community
+  for a client behind a node is the node. Only `queryResult` is private to the client. A community
   that put an answer anywhere else in the verification would expose it to that node.
-- **Recorded exchanges.** `queryResult` is encrypted with the community key as the sender, like the
-  rest of the exchange. Someone who records the verification and later obtains the community's
-  private key, or breaks the key agreement, can decrypt it. This is the exposure every challenge
-  exchange has, and the second layer does not reduce it.
-- **Replay.** A recorded `CHALLENGEREQUEST` can be sent again within the timestamp window. The
-  community answers it again, encrypted to the same two keys, so a replayer learns nothing. It does
-  cost the community the work of answering, which the community's challenges and rate limits bound.
+- **Recorded exchanges.** `queryResult` is encrypted with the community key as the sender and a
+  single-use key as the recipient, like the rest of the exchange. Someone who records it, which a
+  relaying node can, and later obtains the community's private key, or breaks the key agreement, can
+  decrypt it. This is the exposure every challenge exchange has, and the second layer does not
+  reduce it. The key that signed the query opens nothing, also when it is obtained later. A client
+  that kept the private half of a query key, or reused one, gives up that protection for the answers
+  it covers.
+- **Replayed answers.** A node could hand a client the `queryResult` of an earlier query. It does
+  not decrypt with the key of the new query, so the client sees a failed query and not an old
+  answer. A node can still withhold an answer, or serve an old community record, as it can for
+  everything else it relays.
+- **Replayed requests.** A recorded `CHALLENGEREQUEST` can be sent again within the timestamp
+  window. The community answers it again, encrypted to the query key it carries, whose private half
+  the replayer does not hold, so a replayer learns nothing. It does cost the community the work of
+  answering, which the community's challenges and rate limits bound.
 - **Privacy and metadata.** A query reveals to pubsub observers that an exchange took place with the
   community, and its timing, but not its type or content. A node that relays a query learns that its
   client asked, and when. Role keys are public in the record, so a query does not reveal a role that

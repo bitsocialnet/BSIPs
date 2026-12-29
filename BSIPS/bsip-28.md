@@ -123,7 +123,10 @@ A **state** of the queue is the set of comments pending approval together with w
 `stateId` names a state:
 
 - The community MUST replace `stateId` whenever a comment enters or leaves the queue, whenever its
-  `roles` change, and whenever `queries.modQueue.roles` changes.
+  `roles` change, whenever `queries.modQueue.roles` changes, and whenever the key that signs its
+  comment updates changes ([BSIP-11](./bsip-11.md#comment-updates-under-delegation)). A reader
+  rejects comment updates signed by a key other than the one of the record it holds, so pages built
+  under an earlier key are unreadable and a client must be told to ask again.
 - `stateId` MUST be generated at random, with at least 128 bits from a cryptographically secure
   generator. It MUST NOT be derived from the queue's content, from a key, or from a counter.
 - `stateId` MUST be present while the queue is empty.
@@ -231,7 +234,7 @@ a new query and read from its answer.
   content is capped at 1 MiB. Letting later pages grow, as public pages do, would make them
   unreadable.
 - **The client decrypts.** A node that relays the query never sees the key, because the answer is
-  encrypted to the signer. Handing the key to the node to get a readable page back would undo that.
+  encrypted to a key only the client holds. Handing the key to the node to get a readable page back would undo that.
 - **No empty `pageCids`.** An empty queue is answered without pages, as a record omits `modQueue`
   while a public queue is empty. Empty objects are also removed from signed records, so the protocol
   has no other place where one is meaningful.
@@ -277,7 +280,9 @@ choice as an explicit control.
   recorded that message, kept the encrypted pages, and later obtains the community's private key or
   breaks the key agreement of [BSIP-4](./bsip-4.md#encryption) can read that state of the queue. The
   pages themselves are not weakened by this: without the key, AES-256-GCM protects them. Because a
-  key covers one state, such a break exposes one state per recorded delivery.
+  key covers one state, such a break exposes one state per recorded delivery. A moderator's key does
+  not open a recorded delivery: the answer is encrypted to a key made for that one query
+  ([BSIP-27](./bsip-27.md#the-query-key)).
 - **Readers.** Any key allowed to read can copy and republish the queue, and a key whose role is
   removed keeps what it already fetched. The aim is that the queue is not public by default, not that
   it is secret from its moderators.

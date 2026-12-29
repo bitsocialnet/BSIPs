@@ -326,7 +326,7 @@ The six publish methods take the decrypted payload of a `CHALLENGEREQUEST`
 `challengeCommentCids`.
 
 The answer to a community query reaches the client as `queryResult` in the `challengeverification`
-event, still encrypted to the key that signed the query. The node cannot decrypt it and MUST relay
+event, still encrypted to the key the client made for that query. The node cannot decrypt it and MUST relay
 it unchanged ([BSIP-27](./bsip-27.md#through-a-node)).
 
 - The publication MUST be complete and signed by the client, `signature` included. The node MUST
