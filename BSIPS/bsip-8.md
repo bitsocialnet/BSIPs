@@ -121,7 +121,8 @@ name and resolves, without a cached result, to the signer address. A community d
 MUST apply that rule and MUST NOT match a role against a runtime author address. In addition:
 
 - Only the roles `owner`, `admin`, and `moderator` grant authority. Other role strings grant
-  nothing.
+  nothing, except what a list of roles in the community record grants each role it names, such as
+  reading a private moderation queue ([BSIP-28](./bsip-28.md#the-query)).
 - Roles are read from the community's current state when the publication is validated. A community
   SHOULD evaluate the match again immediately before applying a publication that waited on an
   interactive challenge.

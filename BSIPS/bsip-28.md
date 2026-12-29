@@ -64,7 +64,8 @@ A community with a private moderation queue MUST publish, in its record's `queri
 
 - `modQueue` — an object with:
   - `roles` — REQUIRED. A non-empty array of role strings ([BSIP-3, Roles](./bsip-3.md#roles)). A
-    signer holding any one of them may ask.
+    signer holding any one of them may ask. The strings are not limited to `owner`, `admin`, and
+    `moderator`: a community MAY list a role of its own.
   - `stateId` — REQUIRED. A non-empty string, opaque to readers (see [State](#state)).
 
 A record that carries `queries.modQueue` MUST NOT carry `modQueue`. A record that carries neither has
@@ -86,8 +87,11 @@ The query name is `modQueue`. It has no options, so the request carries
 `"query": { "name": "modQueue" }` ([BSIP-27, Fields](./bsip-27.md#fields)).
 
 Authorization: the signer of the `communityQuery` MUST hold one of the roles in
-`queries.modQueue.roles`, matched as in [BSIP-8, Role matching](./bsip-8.md#role-matching). Authority
-comes only from the community's `roles`: the key that signs the community record has no implicit
+`queries.modQueue.roles`, where "holds" is as defined in
+[BSIP-8, Role matching](./bsip-8.md#role-matching). Any role string listed there authorizes this
+query, including one other than `owner`, `admin`, and `moderator`. Being listed grants that role
+nothing else: BSIP-8's rule that only those three roles grant authority still decides who may
+moderate. Authority comes only from the community's `roles`: the key that signs the community record has no implicit
 role, and neither does whoever operates the node. A community whose `roles` grants none of the listed
 roles has a queue no one can read.
 

@@ -82,7 +82,8 @@ Metadata:
 - `roles` — a record mapping an author identity to a role object `{ "role": string }`. Keys are either
   a key-derived author address (an IPNS name) or an author domain name. The roles `owner`, `admin`,
   and `moderator` have the meaning given in [Roles](#roles); other role names MAY be used by
-  convention and grant nothing in this protocol. Role objects MAY carry additional fields.
+  convention and grant nothing in this protocol beyond what a list that names them grants, such as
+  `queries.modQueue.roles` ([BSIP-28](./bsip-28.md#the-query)). Role objects MAY carry additional fields.
 - `flairs` — a record mapping a flair scope to an array of [flair objects](./bsip-2.md#flairs). The
   scopes `post` and `author` list the flairs authors may choose when the corresponding feature is
   enabled.
