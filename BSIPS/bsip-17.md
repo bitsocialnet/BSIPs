@@ -160,8 +160,8 @@ a connection:
 - Exports ([Export](#export)) continue, and their files remain downloadable.
 
 **HTTP on the same port.** The HTTP server that carries the WebSocket upgrade also serves
-`GET /exports/<exportId>` ([Export](#export)). That route takes no auth key: the export id is the
-credential.
+`GET /exports/<exportId>` ([Export](#export)). That route needs the auth key wherever a connection
+would, in an `Authorization` header and not in the path.
 
 ### Records on the wire
 
@@ -503,7 +503,13 @@ These methods back up a local community's database. The reference node's backup 
   change. Ending the subscription does not cancel exports.
 - `cancelExport` cancels an export in progress. It succeeds for an unknown or finished export.
 - `GET /exports/<exportId>` returns the file with status 200 and `Content-Type:
-  application/vnd.sqlite3`, 404 when there is none, and 405 for other methods. After a complete
+  application/vnd.sqlite3`, 404 when there is none, and 405 for other methods. A node MUST ask this
+  request for the auth key whenever it would ask a WebSocket connection from the same peer, with the
+  same `Origin` and forwarding headers, for it ([Connection and authentication](#connection-and-authentication)).
+  The client sends the key as `Authorization: Bearer <authKey>`; a node MUST NOT accept it in the
+  request path or query. A request that needs the key and lacks it gets 401 with `WWW-Authenticate:
+  Bearer`. The node decides this before it looks the export up, so the answer does not reveal whether
+  the export exists, and it leaves the file and the record as they are. After a complete
   download the node deletes the file and the record. A node SHOULD delete export files that are never
   downloaded after a bounded time (the reference node: 24 hours, checked at startup).
 - `exportCommunityModLogs` returns the comment moderations ([BSIP-8](./bsip-8.md)) the community
@@ -824,9 +830,12 @@ set to a node's URL.
   connection that carries an `Origin` header. Pages on other origins, including sandboxed iframes
   (`Origin: null`), browser extensions, and sites whose names resolve to `127.0.0.1` (DNS
   rebinding), need the key: their `Origin` names their own origin, not a loopback host.
-- **Export URLs are credentials.** `GET /exports/<exportId>` takes no auth key. The 122-bit random
-  export id is the only protection, so it MUST be treated as a secret, especially for exports that
-  include a private key. Deleting files after download and after a bounded time limits exposure.
+- **Export URLs are credentials.** Where a node asks connections for no auth key, such as its own
+  machine by default, `GET /exports/<exportId>` asks for none either, and the 122-bit random export
+  id is the only protection. It MUST be treated as a secret, especially for exports that include a
+  private key. Deleting files after download and after a bounded time limits exposure. Elsewhere the
+  download needs the auth key too, in a header, so that the download URL does not carry the key into
+  logs and histories.
 - **Answers across connections.** The reference node looks up the publication named in
   `publishChallengeAnswers` on every connection, relying on the subscription id being unguessable. A
   node SHOULD accept answers only from the connection that started the publication.
