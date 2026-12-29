@@ -507,7 +507,11 @@ These methods back up a local community's database. The reference node's backup 
   request for the auth key whenever it would ask a WebSocket connection from the same peer, with the
   same `Origin` and forwarding headers, for it ([Connection and authentication](#connection-and-authentication)).
   The client sends the key as `Authorization: Bearer <authKey>`; a node MUST NOT accept it in the
-  request path or query. A request that needs the key and lacks it gets 401 with `WWW-Authenticate:
+  request path or query. A client that connects with the auth key SHOULD send it with every
+  download, since it cannot tell whether the node will ask for it; a node that does not need the key
+  ignores the header. This BSIP specifies no cross-origin access to the route: the reference node
+  sends no CORS headers and answers `OPTIONS` with 405, so a web page on an origin other than the
+  node's cannot send the header, and cannot download an export where the key is needed. A request that needs the key and lacks it gets 401 with `WWW-Authenticate:
   Bearer`. The node decides this before it looks the export up, so the answer does not reveal whether
   the export exists, and it leaves the file and the record as they are. After a complete
   download the node deletes the file and the record. A node SHOULD delete export files that are never
