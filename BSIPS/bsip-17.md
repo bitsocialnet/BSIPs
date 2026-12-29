@@ -509,9 +509,10 @@ These methods back up a local community's database. The reference node's backup 
   The client sends the key as `Authorization: Bearer <authKey>`; a node MUST NOT accept it in the
   request path or query. A client that connects with the auth key SHOULD send it with every
   download, since it cannot tell whether the node will ask for it; a node that does not need the key
-  ignores the header. This BSIP specifies no cross-origin access to the route: the reference node
-  sends no CORS headers and answers `OPTIONS` with 405, so a web page on an origin other than the
-  node's cannot send the header, and cannot download an export where the key is needed. A request that needs the key and lacks it gets 401 with `WWW-Authenticate:
+  ignores the header. This BSIP specifies no CORS for the route: the reference node sends no CORS
+  headers and answers `OPTIONS` with 405, so a script on a web page of an origin other than the
+  node's cannot send the header, and such a page cannot download an export where the key is needed.
+  Where no key is needed, a request from such a page still reaches the route. A request that needs the key and lacks it gets 401 with `WWW-Authenticate:
   Bearer`. The node decides this before it looks the export up, so the answer does not reveal whether
   the export exists, and it leaves the file and the record as they are. After a complete
   download the node deletes the file and the record. A node SHOULD delete export files that are never
@@ -765,6 +766,9 @@ any web page the user visits can call every method on them; they do not meet
 v0.0.136 a web client served from an untrusted origin, such as a hosted web app connecting to a node
 on the user's machine, receives 403 where it used to connect without the key, and has to obtain the
 auth key from its user.
+
+Earlier nodes served `GET /exports/<exportId>` without the auth key to anyone. A client that sends
+no `Authorization` header with the download now receives 401 from a node that asks it for the key.
 
 The pkc-js README for the RPC predates several of these changes and differs from this BSIP; where
 they disagree, this BSIP describes the implementation.
