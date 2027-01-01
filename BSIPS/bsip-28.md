@@ -123,14 +123,18 @@ them the same pages and key, so that the queue is encrypted once per state.
 
 ### State
 
-A **state** of the queue is the set of comments pending approval together with who may read them.
-`stateId` names a state:
+A **state** of the queue is the content of its pages, which is the comments pending approval and the
+comment update served with each, together with who may read them. `stateId` names a state:
 
 - The community MUST replace `stateId` whenever a comment enters or leaves the queue, whenever its
   `roles` change, whenever `queries.modQueue.roles` changes, and whenever the key that signs its
   comment updates changes ([BSIP-11](./bsip-11.md#comment-updates-under-delegation)). A reader
   rejects comment updates signed by a key other than the one of the record it holds, so pages built
   under an earlier key are unreadable and a client must be told to ask again.
+- The community MUST also replace `stateId` whenever the comment update it serves with a queued
+  comment changes, for example when the author of a queued comment is banned or given a flair. The
+  set of comments is then the same and the pages are not, and a client asks again only when
+  `stateId` changes.
 - `stateId` MUST be generated at random, with at least 128 bits from a cryptographically secure
   generator. It MUST NOT be derived from the queue's content, from a key, or from a counter.
 - `stateId` MUST be present while the queue is empty.
@@ -142,8 +146,8 @@ A client SHOULD remember the `stateId` of the last answer it received, per commu
 SHOULD publish a new query only when the record's `queries.modQueue.stateId` differs from it. A
 client MUST treat `stateId` as opaque and compare it only for equality.
 
-pkc-js identifies a state by the CIDs of the pending comments, its `roles`, and the roles allowed to
-read. It generates `stateId` as 16 random bytes in unpadded base64url.
+pkc-js identifies a state by the CIDs of the pending comments, the `author.community` of each
+comment's update, its `roles`, the roles allowed to read, and the key that signs comment updates. It generates `stateId` as 16 random bytes in unpadded base64url.
 
 ### Encrypted pages
 
