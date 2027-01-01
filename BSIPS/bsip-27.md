@@ -207,11 +207,13 @@ that signed the query. A community MUST NOT send the answer of a query outside `
 MUST NOT encrypt `queryResult` to any other key.
 
 The client decrypts `queryResult` with the private half of the query key and the public key that
-signed the `CHALLENGEVERIFICATION`. Before it does, the client MUST check that this public key is
-the community's, the key named by the `communityPublicKey` of the query it signed, and MUST treat
-the query as failed when it is not. A client that publishes through a node performs this check too:
-it is the only check it makes on the exchange. The plaintext is a JSON object, the answer to the
-query that was asked. Its fields are defined by the BSIP that specifies that query. For example, for `modQueue`:
+signed the `CHALLENGEVERIFICATION`. A client that runs the exchange itself has verified that
+message against the community record, like every verification
+([BSIP-4](./bsip-4.md)): the signing key is the `encryption.publicKey` of the record, which for a
+delegated community is not the key the community is addressed by. A client that publishes through a
+node holds no record and relies on the node for the answer, as it does for everything it reads
+([BSIP-17](./bsip-17.md)). The plaintext is a JSON object, the answer to the query that was asked.
+Its fields are defined by the BSIP that specifies that query. For example, for `modQueue`:
 
 ```jsonc
 { "stateId": "p7Xq2mE4vT9sKc1LhR8dZw" }
@@ -255,8 +257,7 @@ hold the private half of the query key and cannot decrypt it. The client decrypt
   community authorized, at the cost of one more small encryption per reply.
 - **A key per query, not the key that signed it.** The signing key would also keep a node from
   reading the answer, but it never changes. A client behind a node verifies nothing about the
-  exchange but the key that signed the verification, and the node chooses the exchange key and so
-  the `challengeRequestId`: a node could
+  exchange, and the node chooses the exchange key and so the `challengeRequestId`: a node could
   answer a query with a `queryResult` it kept from an earlier one, and it would decrypt. Binding the
   answer to the request by an identifier the node chose would not help. A key made for one query
   does: an earlier answer was encrypted to a key that no longer exists. It also means a signing key
@@ -311,11 +312,11 @@ in the community node.
   answer. A node can still withhold an answer, or serve an old community record, as it can for
   everything else it relays.
 - **Forged answers.** A node sees the query key, which is signed into the query, and hands its
-  client the verification. It could encrypt an answer of its own to the query key and name its own
-  key as the signer of the verification, and the answer would decrypt. The client therefore accepts
-  an answer only when the verification is signed by the community key the query was signed for. A
-  node cannot produce a `queryResult` that decrypts under the community's public key without the
-  community's private key.
+  client the verification. It can encrypt an answer of its own to the query key under a key of its
+  own, and its client reads it as the community's: a client behind a node holds no community record
+  to check the signer against. This is the trust such a client already places in its node, which
+  can as well serve it a made up community, page or comment. A client that runs the exchange itself
+  is not exposed: it accepts a verification only from the key of the record it verified.
 - **Replayed requests.** A recorded `CHALLENGEREQUEST` can be sent again within the timestamp
   window. The community answers it again, encrypted to the query key it carries, whose private half
   the replayer does not hold, so a replayer learns nothing. It does cost the community the work of
