@@ -207,8 +207,11 @@ that signed the query. A community MUST NOT send the answer of a query outside `
 MUST NOT encrypt `queryResult` to any other key.
 
 The client decrypts `queryResult` with the private half of the query key and the public key that
-signed the `CHALLENGEVERIFICATION`. The plaintext is a JSON object, the answer to the query that was asked. Its
-fields are defined by the BSIP that specifies that query. For example, for `modQueue`:
+signed the `CHALLENGEVERIFICATION`. Before it does, the client MUST check that this public key is
+the community's, the key named by the `communityPublicKey` of the query it signed, and MUST treat
+the query as failed when it is not. A client that publishes through a node performs this check too:
+it is the only check it makes on the exchange. The plaintext is a JSON object, the answer to the
+query that was asked. Its fields are defined by the BSIP that specifies that query. For example, for `modQueue`:
 
 ```jsonc
 { "stateId": "p7Xq2mE4vT9sKc1LhR8dZw" }
@@ -306,6 +309,12 @@ in the community node.
   not decrypt with the key of the new query, so the client sees a failed query and not an old
   answer. A node can still withhold an answer, or serve an old community record, as it can for
   everything else it relays.
+- **Forged answers.** A node sees the query key, which is signed into the query, and hands its
+  client the verification. It could encrypt an answer of its own to the query key and name its own
+  key as the signer of the verification, and the answer would decrypt. The client therefore accepts
+  an answer only when the verification is signed by the community key the query was signed for. A
+  node cannot produce a `queryResult` that decrypts under the community's public key without the
+  community's private key.
 - **Replayed requests.** A recorded `CHALLENGEREQUEST` can be sent again within the timestamp
   window. The community answers it again, encrypted to the query key it carries, whose private half
   the replayer does not hold, so a replayer learns nothing. It does cost the community the work of
