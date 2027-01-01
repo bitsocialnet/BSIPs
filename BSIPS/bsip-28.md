@@ -51,8 +51,8 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 3. The community answers with the `stateId` of the queue as it stands, and, unless the queue is
    empty, the CID of its first encrypted page and the key.
 4. The client fetches each page by CID, decrypts it, and verifies it.
-5. The client remembers the `stateId` of the answer and asks again only when the record shows a
-   different one.
+5. The client remembers the `stateId` of the answer and the one the record showed when it asked,
+   and asks again only when the record shows neither (see [State](#state)).
 
 A community's moderation queue is either public, as in [BSIP-3](./bsip-3.md#moderation-queue), or
 private, as defined here. It is never both.
@@ -142,8 +142,11 @@ comment update served with each, together with who may read them. `stateId` name
   same value once the community has published a record built after that state began. A queue can
   change between the record a client read and the answer it receives, so the two MAY differ.
 
-A client SHOULD remember the `stateId` of the last answer it received, per community and key, and
-SHOULD publish a new query only when the record's `queries.modQueue.stateId` differs from it. A
+A client SHOULD remember two values, per community and key: the `stateId` of the last answer it
+received, and the record's `queries.modQueue.stateId` at the moment it published the query that
+answer belongs to. It SHOULD publish a new query only when the record's `queries.modQueue.stateId`
+differs from both. The second value is what stops a client from asking on every refresh while the
+record has not caught up with an answer that named a newer state. A
 client MUST treat `stateId` as opaque and compare it only for equality.
 
 pkc-js identifies a state by the CIDs of the pending comments, the `author.community` of each
@@ -236,8 +239,10 @@ a new query and read from its answer.
   guess about what else is queued, the simplest being that theirs is the only one. A random value
   answers nothing but "it changed".
 - **`stateId` in the answer too.** The record and the answer are read at different moments. A client
-  that remembered the record's value would ask once more, for nothing, each time the queue moved in
-  between.
+  that remembered only the record's value would ask once more, for nothing, each time the queue
+  moved in between: the record then shows the state the client already holds. A client that
+  remembered only the answer's value would ask on every refresh until the record caught up. So it
+  remembers both, and asks when the record shows neither.
 - **A fixed page size.** A client reads a page as an opaque file by CID, and a fetch of arbitrary
   content is capped at 1 MiB. Letting later pages grow, as public pages do, would make them
   unreadable.
