@@ -255,7 +255,8 @@ hold the private half of the query key and cannot decrypt it. The client decrypt
   community authorized, at the cost of one more small encryption per reply.
 - **A key per query, not the key that signed it.** The signing key would also keep a node from
   reading the answer, but it never changes. A client behind a node verifies nothing about the
-  exchange, and the node chooses the exchange key and so the `challengeRequestId`: a node could
+  exchange but the key that signed the verification, and the node chooses the exchange key and so
+  the `challengeRequestId`: a node could
   answer a query with a `queryResult` it kept from an earlier one, and it would decrypt. Binding the
   answer to the request by an identifier the node chose would not help. A key made for one query
   does: an earlier answer was encrypted to a key that no longer exists. It also means a signing key
