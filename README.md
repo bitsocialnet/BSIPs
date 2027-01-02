@@ -105,6 +105,8 @@ Call.
 | [BSIP-24](./BSIPS/bsip-24.md) | Tipping (tipping/v1) | Standards Track | Application | Draft |
 | [BSIP-25](./BSIPS/bsip-25.md) | Wordfilter (wordfilter/v1) | Standards Track | Application | Draft |
 | [BSIP-26](./BSIPS/bsip-26.md) | Non-Custodial Email Accounts | Standards Track | Application | Draft |
+| [BSIP-27](./BSIPS/bsip-27.md) | Community Queries | Standards Track | Core | Draft |
+| [BSIP-28](./BSIPS/bsip-28.md) | Private Moderation Queue | Standards Track | Core | Draft |
 
 ## Contributing
 
