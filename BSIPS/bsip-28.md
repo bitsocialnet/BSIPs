@@ -152,7 +152,9 @@ A client SHOULD remember two values, per community and key: the `stateId` of the
 received, and the record's `queries.modQueue.stateId` at the moment it published the query that
 answer belongs to. It SHOULD publish a new query only when the record's `queries.modQueue.stateId`
 differs from both. The second value is what stops a client from asking on every refresh while the
-record has not caught up with an answer that named a newer state. A
+record has not caught up with an answer that named a newer state. The one exception is a page of
+the last answer that cannot be fetched or decrypted: the client SHOULD then publish a new query
+whatever the record shows, and SHOULD limit how often it retries. A
 client MUST treat `stateId` as opaque and compare it only for equality.
 
 pkc-js identifies a state by the CIDs of the pending comments, the `author.community` of each
@@ -286,7 +288,10 @@ An edit of the node settings replaces them as a whole. pkc-js stores the visibil
 and reads settings that leave it out as `"private"`, so a queue becomes public only when an edit
 says `"public"`. The one exception is a community created before the setting existed: its stored
 settings have no visibility, so on upgrade pkc-js writes `"public"` into them once, and the community
-keeps its public queue until its operator chooses otherwise. A client SHOULD show the operator this
+keeps its public queue until its operator chooses otherwise. A community that stops answering
+publications altogether cannot answer a query either, so pkc-js refuses a private queue on it: an
+edit that turns the challenge exchange off is refused unless the same edit says `"public"`, so
+that it never publishes held comments without being told to. A client SHOULD show the operator this
 choice as an explicit control.
 
 ## Security Considerations
