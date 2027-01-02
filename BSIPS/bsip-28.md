@@ -131,10 +131,16 @@ comment update served with each, together with who may read them. `stateId` name
   comment updates changes ([BSIP-11](./bsip-11.md#comment-updates-under-delegation)). A reader
   rejects comment updates signed by a key other than the one of the record it holds, so pages built
   under an earlier key are unreadable and a client must be told to ask again.
-- The community MUST also replace `stateId` whenever the comment update it serves with a queued
-  comment changes, for example when the author of a queued comment is banned or given a flair. The
-  set of comments is then the same and the pages are not, and a client asks again only when
-  `stateId` changes.
+- The community MUST also replace `stateId` whenever a moderator changes the comment update it
+  serves with a queued comment, for example when the author of a queued comment is banned or given
+  a flair. The set of comments is then the same and the pages are not, and a client asks again only
+  when `stateId` changes.
+- The community MUST NOT replace `stateId` because of a change that someone without a role can
+  cause in that comment update: the author's `postScore`, `replyScore` and `lastCommentCid`
+  ([BSIP-5](./bsip-5.md)), which move with every vote on, and every comment by, that author. A
+  `stateId` that moved with them would let anyone test whether an author has a comment in the
+  queue, by voting on a public comment of that author and reading the next record. A page
+  therefore shows these values as they were when it was built.
 - `stateId` MUST be generated at random, with at least 128 bits from a cryptographically secure
   generator. It MUST NOT be derived from the queue's content, from a key, or from a counter.
 - `stateId` MUST be present while the queue is empty.
@@ -150,7 +156,8 @@ record has not caught up with an answer that named a newer state. A
 client MUST treat `stateId` as opaque and compare it only for equality.
 
 pkc-js identifies a state by the CIDs of the pending comments, the `author.community` of each
-comment's update, its `roles`, the roles allowed to read, and the key that signs comment updates. It generates `stateId` as 16 random bytes in unpadded base64url.
+comment's update without `postScore`, `replyScore` and `lastCommentCid`, its `roles`, the roles
+allowed to read, and the key that signs comment updates. It generates `stateId` as 16 random bytes in unpadded base64url.
 
 ### Encrypted pages
 
@@ -185,6 +192,9 @@ The key:
 - MUST be replaced when the state changes. A community MUST NOT encrypt the pages of two states under
   one key.
 - SHOULD be kept in memory only, and discarded when its state ends.
+
+A client SHOULD keep the key in memory only too. The pages are public objects, so a key written to
+storage, a log or a serialized query opens them for whoever reads it.
 
 A community MUST NOT store a moderation queue page in plaintext where others can fetch it while its
 queue is private, and MUST NOT include the CID of an encrypted page, or the key, in its record or in
